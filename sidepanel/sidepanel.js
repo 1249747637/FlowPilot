@@ -8,6 +8,7 @@ const STATUS_ICONS = {
   stopped: '\u25A0',    // ■
   manual_completed: '跳',
   skipped: '跳',
+  disabled: '禁',
 };
 
 const logArea = document.getElementById('log-area');
@@ -24,7 +25,7 @@ const btnClearAccountRecords = document.getElementById('btn-clear-account-record
 const btnToggleAccountRecordsSelection = document.getElementById('btn-toggle-account-records-selection');
 const btnDeleteSelectedAccountRecords = document.getElementById('btn-delete-selected-account-records');
 const updateSection = document.getElementById('update-section');
-const btnRepoHome = document.getElementById('btn-repo-home');
+const linkRepoHome = document.getElementById('link-repo-home');
 const extensionUpdateStatus = document.getElementById('extension-update-status');
 const extensionVersionMeta = document.getElementById('extension-version-meta');
 const btnReleaseLog = document.getElementById('btn-release-log');
@@ -34,14 +35,17 @@ const updateReleaseList = document.getElementById('update-release-list');
 const btnIgnoreRelease = document.getElementById('btn-ignore-release');
 const btnOpenRelease = document.getElementById('btn-open-release');
 const settingsCard = document.getElementById('settings-card');
-const contributionModePanel = document.getElementById('contribution-mode-panel');
-const contributionModeBadge = document.getElementById('contribution-mode-badge');
-const contributionModeText = document.getElementById('contribution-mode-text');
+const selectFlow = document.getElementById('select-flow');
+const accountContributionPanel = document.getElementById('contribution-mode-panel');
+const accountContributionBadge = document.getElementById('contribution-mode-badge');
+const accountContributionText = document.getElementById('contribution-mode-text');
 const inputContributionNickname = document.getElementById('input-contribution-nickname');
 const inputContributionQq = document.getElementById('input-contribution-qq');
+const contributionPrimaryStatusLabel = document.getElementById('contribution-primary-status-label');
+const contributionSecondaryStatusLabel = document.getElementById('contribution-secondary-status-label');
 const contributionOauthStatus = document.getElementById('contribution-oauth-status');
 const contributionCallbackStatus = document.getElementById('contribution-callback-status');
-const contributionModeSummary = document.getElementById('contribution-mode-summary');
+const accountContributionSummary = document.getElementById('contribution-mode-summary');
 const btnStartContribution = document.getElementById('btn-start-contribution');
 const btnOpenContributionUpload = document.getElementById('btn-open-contribution-upload');
 const btnExitContributionMode = document.getElementById('btn-exit-contribution-mode');
@@ -56,7 +60,6 @@ const btnToggleVpsUrl = document.getElementById('btn-toggle-vps-url');
 const btnToggleVpsPassword = document.getElementById('btn-toggle-vps-password');
 const btnFetchEmail = document.getElementById('btn-fetch-email');
 const btnTogglePassword = document.getElementById('btn-toggle-password');
-const btnSaveSettings = document.getElementById('btn-save-settings');
 const btnStop = document.getElementById('btn-stop');
 const btnReset = document.getElementById('btn-reset');
 const btnContributionMode = document.getElementById('btn-contribution-mode');
@@ -64,15 +67,19 @@ const contributionUpdateLayer = document.getElementById('contribution-update-lay
 const contributionUpdateHint = document.getElementById('contribution-update-hint');
 const contributionUpdateHintText = document.getElementById('contribution-update-hint-text');
 const btnDismissContributionUpdateHint = document.getElementById('btn-dismiss-contribution-update-hint');
+const autoRunAdBar = document.getElementById('auto-run-ad-bar');
+const autoRunAdViewport = document.getElementById('auto-run-ad-viewport');
+const autoRunAdTrack = document.getElementById('auto-run-ad-track');
+const autoRunAdText = document.getElementById('auto-run-ad-text');
+const autoRunAdTextClone = document.getElementById('auto-run-ad-text-clone');
 const stepsProgress = document.getElementById('steps-progress');
 const btnAutoRun = document.getElementById('btn-auto-run');
 const btnAutoContinue = document.getElementById('btn-auto-continue');
 const autoContinueBar = document.getElementById('auto-continue-bar');
-const autoScheduleBar = document.getElementById('auto-schedule-bar');
-const autoScheduleTitle = document.getElementById('auto-schedule-title');
-const autoScheduleMeta = document.getElementById('auto-schedule-meta');
+const autoCountdownBar = document.getElementById('auto-countdown-bar');
+const autoCountdownTitle = document.getElementById('auto-countdown-title');
+const autoCountdownMeta = document.getElementById('auto-countdown-meta');
 const btnAutoRunNow = document.getElementById('btn-auto-run-now');
-const btnAutoCancelSchedule = document.getElementById('btn-auto-cancel-schedule');
 const btnClearLog = document.getElementById('btn-clear-log');
 const configMenuShell = document.getElementById('config-menu-shell');
 const btnConfigMenu = document.getElementById('btn-config-menu');
@@ -80,7 +87,9 @@ const configMenu = document.getElementById('config-menu');
 const btnExportSettings = document.getElementById('btn-export-settings');
 const btnImportSettings = document.getElementById('btn-import-settings');
 const inputImportSettingsFile = document.getElementById('input-import-settings-file');
+const labelSourceSelector = document.getElementById('label-source-selector');
 const selectPanelMode = document.getElementById('select-panel-mode');
+const btnOpenTargetRepository = document.getElementById('btn-open-target-repository');
 const rowVpsUrl = document.getElementById('row-vps-url');
 const inputVpsUrl = document.getElementById('input-vps-url');
 const rowVpsPassword = document.getElementById('row-vps-password');
@@ -168,6 +177,35 @@ const rowCodex2ApiUrl = document.getElementById('row-codex2api-url');
 const inputCodex2ApiUrl = document.getElementById('input-codex2api-url');
 const rowCodex2ApiAdminKey = document.getElementById('row-codex2api-admin-key');
 const inputCodex2ApiAdminKey = document.getElementById('input-codex2api-admin-key');
+const rowKiroRsUrl = document.getElementById('row-kiro-rs-url');
+const inputKiroRsUrl = document.getElementById('input-kiro-rs-url');
+const rowKiroRsKey = document.getElementById('row-kiro-rs-key');
+const inputKiroRsKey = document.getElementById('input-kiro-rs-key');
+const btnTestKiroRs = document.getElementById('btn-test-kiro-rs');
+const rowKiroRsTestStatus = document.getElementById('row-kiro-rs-test-status');
+const displayKiroRsTestStatus = document.getElementById('display-kiro-rs-test-status');
+const rowGrokWebchat2ApiUrl = document.getElementById('row-grok-webchat2api-url');
+const inputGrokWebchat2ApiUrl = document.getElementById('input-grok-webchat2api-url');
+const rowGrokWebchat2ApiKey = document.getElementById('row-grok-webchat2api-key');
+const inputGrokWebchat2ApiKey = document.getElementById('input-grok-webchat2api-key');
+const rowGrokWebchat2ApiPool = document.getElementById('row-grok-webchat2api-pool');
+const selectGrokWebchat2ApiPool = document.getElementById('select-grok-webchat2api-pool');
+const rowKiroWebStatus = document.getElementById('row-kiro-web-status');
+const displayKiroWebStatus = document.getElementById('display-kiro-web-status');
+const rowKiroLoginUrl = document.getElementById('row-kiro-login-url');
+const displayKiroLoginUrl = document.getElementById('display-kiro-login-url');
+const rowKiroUploadStatus = document.getElementById('row-kiro-upload-status');
+const displayKiroUploadStatus = document.getElementById('display-kiro-upload-status');
+const rowGrokRegisterStatus = document.getElementById('row-grok-register-status');
+const displayGrokRegisterStatus = document.getElementById('display-grok-register-status');
+const rowGrokSsoStatus = document.getElementById('row-grok-sso-status');
+const displayGrokSsoStatus = document.getElementById('display-grok-sso-status');
+const rowGrokWebchat2ApiUploadStatus = document.getElementById('row-grok-webchat2api-upload-status');
+const displayGrokWebchat2ApiUploadStatus = document.getElementById('display-grok-webchat2api-upload-status');
+const rowGrokSsoSettings = document.getElementById('row-grok-sso-settings');
+const displayGrokSsoCookie = document.getElementById('display-grok-sso-cookie');
+const btnCopyGrokSso = document.getElementById('btn-copy-grok-sso');
+const btnClearGrokSso = document.getElementById('btn-clear-grok-sso');
 const rowCustomPassword = document.getElementById('row-custom-password');
 const rowPlusMode = document.getElementById('row-plus-mode');
 const inputPlusModeEnabled = document.getElementById('input-plus-mode-enabled');
@@ -175,6 +213,9 @@ const rowPlusPaymentMethod = document.getElementById('row-plus-payment-method');
 const selectPlusPaymentMethod = document.getElementById('select-plus-payment-method');
 const btnGpcCardKeyPurchase = document.getElementById('btn-gpc-card-key-purchase');
 const plusPaymentMethodCaption = document.getElementById('plus-payment-method-caption');
+const rowPlusAccountAccessStrategy = document.getElementById('row-plus-account-access-strategy');
+const selectPlusAccountAccessStrategy = document.getElementById('select-plus-account-access-strategy');
+const plusAccountAccessStrategyCaption = document.getElementById('plus-account-access-strategy-caption');
 const rowPayPalAccount = document.getElementById('row-paypal-account');
 const selectPayPalAccount = document.getElementById('select-paypal-account');
 const payPalAccountPickerRoot = document.getElementById('paypal-account-picker');
@@ -182,29 +223,16 @@ const btnPayPalAccountMenu = document.getElementById('btn-paypal-account-menu');
 const payPalAccountCurrent = document.getElementById('paypal-account-current');
 const payPalAccountMenu = document.getElementById('paypal-account-menu');
 const btnAddPayPalAccount = document.getElementById('btn-add-paypal-account');
-const rowGpcHelperApi = document.getElementById('row-gpc-helper-api');
-const inputGpcHelperApi = document.getElementById('input-gpc-helper-api');
-const btnGpcHelperConvertApiKey = document.getElementById('btn-gpc-helper-convert-api-key');
-const rowGpcHelperCardKey = document.getElementById('row-gpc-helper-card-key');
-const inputGpcHelperCardKey = document.getElementById('input-gpc-helper-card-key');
-const btnToggleGpcHelperCardKey = document.getElementById('btn-toggle-gpc-helper-card-key');
-const btnGpcHelperBalance = document.getElementById('btn-gpc-helper-balance');
-const displayGpcHelperBalance = document.getElementById('display-gpc-helper-balance');
-const rowGpcHelperPhoneMode = document.getElementById('row-gpc-helper-phone-mode');
-const selectGpcHelperPhoneMode = document.getElementById('select-gpc-helper-phone-mode');
-const rowGpcHelperCountryCode = document.getElementById('row-gpc-helper-country-code');
-const selectGpcHelperCountryCode = document.getElementById('select-gpc-helper-country-code');
-const rowGpcHelperPhone = document.getElementById('row-gpc-helper-phone');
-const inputGpcHelperPhone = document.getElementById('input-gpc-helper-phone');
-const rowGpcHelperOtpChannel = document.getElementById('row-gpc-helper-otp-channel');
-const selectGpcHelperOtpChannel = document.getElementById('select-gpc-helper-otp-channel');
-const rowGpcHelperLocalSmsEnabled = document.getElementById('row-gpc-helper-local-sms-enabled');
-const inputGpcHelperLocalSmsEnabled = document.getElementById('input-gpc-helper-local-sms-enabled');
-const rowGpcHelperLocalSmsUrl = document.getElementById('row-gpc-helper-local-sms-url');
-const inputGpcHelperLocalSmsUrl = document.getElementById('input-gpc-helper-local-sms-url');
-const rowGpcHelperPin = document.getElementById('row-gpc-helper-pin');
-const inputGpcHelperPin = document.getElementById('input-gpc-helper-pin');
-const btnToggleGpcHelperPin = document.getElementById('btn-toggle-gpc-helper-pin');
+const rowHostedCheckoutVerificationUrl = document.getElementById('row-hosted-checkout-verification-url');
+const inputHostedCheckoutVerificationUrl = document.getElementById('input-hosted-checkout-verification-url');
+const rowHostedCheckoutPhone = document.getElementById('row-hosted-checkout-phone');
+const inputHostedCheckoutPhone = document.getElementById('input-hosted-checkout-phone');
+const rowPlusHostedCheckoutOauthDelay = document.getElementById('row-plus-hosted-checkout-oauth-delay');
+const inputPlusHostedCheckoutOauthDelaySeconds = document.getElementById('input-plus-hosted-checkout-oauth-delay-seconds');
+const rowGpcCardKey = document.getElementById('row-gpc-card-key');
+const inputGpcCardKey = document.getElementById('input-gpc-card-key');
+const displayGpcCardKeyStatus = document.getElementById('display-gpc-card-key-status');
+const btnGpcCardKeyQuery = document.getElementById('btn-gpc-card-key-query');
 const rowGoPayCountryCode = document.getElementById('row-gopay-country-code');
 const selectGoPayCountryCode = document.getElementById('select-gopay-country-code');
 const rowGoPayPhone = document.getElementById('row-gopay-phone');
@@ -215,6 +243,10 @@ const rowGoPayPin = document.getElementById('row-gopay-pin');
 const inputGoPayPin = document.getElementById('input-gopay-pin');
 const selectMailProvider = document.getElementById('select-mail-provider');
 const btnMailLogin = document.getElementById('btn-mail-login');
+const rowCustomMailReceiveMode = document.getElementById('row-custom-mail-receive-mode');
+const selectCustomMailReceiveMode = document.getElementById('select-custom-mail-receive-mode');
+const rowCustomMailHelperBaseUrl = document.getElementById('row-custom-mail-helper-base-url');
+const inputCustomMailHelperBaseUrl = document.getElementById('input-custom-mail-helper-base-url');
 const rowCustomMailProviderPool = document.getElementById('row-custom-mail-provider-pool');
 const inputCustomMailProviderPool = document.getElementById('input-custom-mail-provider-pool');
 const rowMail2925Mode = document.getElementById('row-mail-2925-mode');
@@ -250,9 +282,17 @@ const rowTempEmailLookupMode = document.getElementById('row-temp-email-lookup-mo
 const tempEmailLookupModeButtons = Array.from(document.querySelectorAll('[data-temp-email-lookup-mode]'));
 const rowTempEmailReceiveMailbox = document.getElementById('row-temp-email-receive-mailbox');
 const inputTempEmailReceiveMailbox = document.getElementById('input-temp-email-receive-mailbox');
-const rowTempEmailRandomSubdomainToggle = document.getElementById('row-temp-email-random-subdomain-toggle');
+const rowTempEmailSubdomainMode = document.getElementById('row-temp-email-subdomain-mode');
+const tempEmailSubdomainModeButtons = Array.from(document.querySelectorAll('[data-temp-email-subdomain-mode]'));
+const tempEmailSubdomainModeCaption = document.getElementById('temp-email-subdomain-mode-caption');
 const inputTempEmailUseRandomSubdomain = document.getElementById('input-temp-email-use-random-subdomain');
+const inputTempEmailUseFixedSubdomain = document.getElementById('input-temp-email-use-fixed-subdomain');
+const rowTempEmailFixedSubdomainPrefix = document.getElementById('row-temp-email-fixed-subdomain-prefix');
+const inputTempEmailSubdomainPrefix = document.getElementById('input-temp-email-subdomain-prefix');
+const tempEmailSubdomainPrefixFeedback = document.getElementById('temp-email-subdomain-prefix-feedback');
+const tempEmailEffectiveDomainPreview = document.getElementById('temp-email-effective-domain-preview');
 const rowTempEmailDomain = document.getElementById('row-temp-email-domain');
+const labelTempEmailDomain = document.getElementById('label-temp-email-domain');
 const selectTempEmailDomain = document.getElementById('select-temp-email-domain');
 const tempEmailDomainPickerRoot = document.getElementById('temp-email-domain-picker');
 const btnTempEmailDomainMenu = document.getElementById('btn-temp-email-domain-menu');
@@ -274,6 +314,9 @@ const inputCloudMailAdminEmail = document.getElementById('input-cloud-mail-admin
 const inputCloudMailAdminPassword = document.getElementById('input-cloud-mail-admin-password');
 const inputCloudMailReceiveMailbox = document.getElementById('input-cloud-mail-receive-mailbox');
 const inputCloudMailDomain = document.getElementById('input-cloud-mail-domain');
+const yydsMailSection = document.getElementById('yyds-mail-section');
+const inputYydsMailApiKey = document.getElementById('input-yyds-mail-api-key');
+const inputYydsMailBaseUrl = document.getElementById('input-yyds-mail-base-url');
 const hotmailSection = document.getElementById('hotmail-section');
 const mail2925Section = document.getElementById('mail2925-section');
 const luckmailSection = document.getElementById('luckmail-section');
@@ -342,6 +385,8 @@ const inputLuckmailApiKey = document.getElementById('input-luckmail-api-key');
 const inputLuckmailBaseUrl = document.getElementById('input-luckmail-base-url');
 const selectLuckmailEmailType = document.getElementById('select-luckmail-email-type');
 const inputLuckmailDomain = document.getElementById('input-luckmail-domain');
+const luckmailProjectValue = document.getElementById('luckmail-project-value');
+const luckmailProjectFilterLabel = document.getElementById('luckmail-project-filter-label');
 const btnLuckmailRefresh = document.getElementById('btn-luckmail-refresh');
 const btnLuckmailDisableUsed = document.getElementById('btn-luckmail-disable-used');
 const luckmailSummary = document.getElementById('luckmail-summary');
@@ -378,11 +423,11 @@ const inputRunCount = document.getElementById('input-run-count');
 const inputAutoSkipFailures = document.getElementById('input-auto-skip-failures');
 const inputAutoSkipFailuresThreadIntervalMinutes = document.getElementById('input-auto-skip-failures-thread-interval-minutes');
 const inputStep6CookieCleanupEnabled = document.getElementById('input-step6-cookie-cleanup-enabled');
-const inputAutoDelayEnabled = document.getElementById('input-auto-delay-enabled');
-const inputAutoDelayMinutes = document.getElementById('input-auto-delay-minutes');
 const inputAutoStepDelaySeconds = document.getElementById('input-auto-step-delay-seconds');
-const inputOperationDelayEnabled = document.getElementById('input-operation-delay-enabled');
-const inputOAuthFlowTimeoutEnabled = document.getElementById('input-oauth-flow-timeout-enabled');
+const rowStepExecutionRange = document.getElementById('row-step-execution-range');
+const inputStepExecutionRangeEnabled = document.getElementById('input-step-execution-range-enabled');
+const inputStepExecutionRangeFrom = document.getElementById('input-step-execution-range-from');
+const inputStepExecutionRangeTo = document.getElementById('input-step-execution-range-to');
 const inputVerificationResendCount = document.getElementById('input-verification-resend-count');
 const rowPhoneVerificationEnabled = document.getElementById('row-phone-verification-enabled');
 const btnTogglePhoneVerificationSection = document.getElementById('btn-toggle-phone-verification-section');
@@ -398,6 +443,7 @@ const rowHeroSmsPlatform = document.getElementById('row-hero-sms-platform');
 const rowHeroSmsCountry = document.getElementById('row-hero-sms-country');
 const rowHeroSmsCountryFallback = document.getElementById('row-hero-sms-country-fallback');
 const rowHeroSmsAcquirePriority = document.getElementById('row-hero-sms-acquire-priority');
+const rowHeroSmsOperator = document.getElementById('row-hero-sms-operator');
 const rowHeroSmsApiKey = document.getElementById('row-hero-sms-api-key');
 const rowHeroSmsMaxPrice = document.getElementById('row-hero-sms-max-price');
 const rowPhoneSmsProvider = document.getElementById('row-phone-sms-provider');
@@ -412,6 +458,16 @@ const rowNexSmsApiKey = document.getElementById('row-nex-sms-api-key');
 const rowNexSmsCountry = document.getElementById('row-nex-sms-country');
 const rowNexSmsCountryFallback = document.getElementById('row-nex-sms-country-fallback');
 const rowNexSmsServiceCode = document.getElementById('row-nex-sms-service-code');
+const rowMaDaoBaseUrl = document.getElementById('row-madao-base-url');
+const rowMaDaoHttpSecret = document.getElementById('row-madao-http-secret');
+const rowMaDaoMode = document.getElementById('row-madao-mode');
+const rowMaDaoRoutingPlanId = document.getElementById('row-madao-routing-plan-id');
+const rowMaDaoProviderId = document.getElementById('row-madao-provider-id');
+const rowMaDaoCountry = document.getElementById('row-madao-country');
+const rowMaDaoOperator = document.getElementById('row-madao-operator');
+const rowMaDaoAutoPickCountry = document.getElementById('row-madao-auto-pick-country');
+const rowMaDaoReusePhone = document.getElementById('row-madao-reuse-phone');
+const rowMaDaoPriceRange = document.getElementById('row-madao-price-range');
 const rowHeroSmsRuntimePair = document.getElementById('row-hero-sms-runtime-pair');
 const rowHeroSmsCurrentNumber = document.getElementById('row-hero-sms-current-number');
 const rowHeroSmsCurrentCountdown = document.getElementById('row-hero-sms-current-countdown');
@@ -428,6 +484,8 @@ const rowPhoneCodePollMaxRounds = document.getElementById('row-phone-code-poll-m
 const rowFreePhoneReuseEnabled = document.getElementById('row-free-phone-reuse-enabled');
 const rowFreePhoneReuseAutoEnabled = document.getElementById('row-free-phone-reuse-auto-enabled');
 const rowFreeReusablePhone = document.getElementById('row-free-reusable-phone');
+const rowPhoneSmsPreferredPriceControl = document.getElementById('row-phone-sms-preferred-price-control');
+const rowPhoneSmsReuseControl = document.getElementById('row-phone-sms-reuse-control');
 const inputHeroSmsApiKey = document.getElementById('input-hero-sms-api-key');
 const btnToggleHeroSmsApiKey = document.getElementById('btn-toggle-hero-sms-api-key');
 const inputFiveSimApiKey = document.getElementById('input-five-sim-api-key');
@@ -437,6 +495,22 @@ const inputFiveSimProduct = document.getElementById('input-five-sim-product');
 const inputNexSmsApiKey = document.getElementById('input-nex-sms-api-key');
 const btnToggleNexSmsApiKey = document.getElementById('btn-toggle-nex-sms-api-key');
 const inputNexSmsServiceCode = document.getElementById('input-nex-sms-service-code');
+const inputMaDaoBaseUrl = document.getElementById('input-madao-base-url');
+const inputMaDaoHttpSecret = document.getElementById('input-madao-http-secret');
+const btnToggleMaDaoHttpSecret = document.getElementById('btn-toggle-madao-http-secret');
+const selectMaDaoMode = document.getElementById('select-madao-mode');
+const selectMaDaoRoutingPlanId = document.getElementById('select-madao-routing-plan-id');
+const btnMaDaoRefreshRoutingPlans = document.getElementById('btn-madao-refresh-routing-plans');
+const selectMaDaoProviderId = document.getElementById('select-madao-provider-id');
+const btnMaDaoRefreshProviders = document.getElementById('btn-madao-refresh-providers');
+const selectMaDaoCountry = document.getElementById('select-madao-country');
+const btnMaDaoRefreshCountries = document.getElementById('btn-madao-refresh-countries');
+const selectMaDaoOperator = document.getElementById('select-madao-operator');
+const btnMaDaoRefreshOperators = document.getElementById('btn-madao-refresh-operators');
+const inputMaDaoAutoPickCountry = document.getElementById('input-madao-auto-pick-country');
+const inputMaDaoReusePhone = document.getElementById('input-madao-reuse-phone');
+const inputMaDaoMinPrice = document.getElementById('input-madao-min-price');
+const inputMaDaoMaxPrice = document.getElementById('input-madao-max-price');
 const inputHeroSmsMinPrice = document.getElementById('input-hero-sms-min-price');
 const inputHeroSmsMaxPrice = document.getElementById('input-hero-sms-max-price');
 const inputHeroSmsPreferredPrice = document.getElementById('input-hero-sms-preferred-price');
@@ -452,6 +526,7 @@ const inputFreeReusablePhone = document.getElementById('input-free-reusable-phon
 const selectHeroSmsCountry = document.getElementById('select-hero-sms-country');
 const selectHeroSmsCountryFallback = document.getElementById('select-hero-sms-country-fallback');
 const selectHeroSmsAcquirePriority = document.getElementById('select-hero-sms-acquire-priority');
+const selectHeroSmsOperator = document.getElementById('select-hero-sms-operator');
 const selectHeroSmsPreferredActivation = document.getElementById('select-hero-sms-preferred-activation');
 const selectFiveSimCountry = document.getElementById('select-five-sim-country');
 const heroSmsCountryMenuShell = document.getElementById('hero-sms-country-menu-shell');
@@ -512,13 +587,18 @@ const btnAutoStartContinue = document.getElementById('btn-auto-start-continue');
 const autoHintText = document.querySelector('.auto-hint');
 const stepsList = document.querySelector('.steps-list');
 const PLUS_PAYMENT_METHOD_PAYPAL = 'paypal';
+const PLUS_PAYMENT_METHOD_PAYPAL_HOSTED = 'paypal-hosted';
+const PLUS_PAYMENT_METHOD_NONE = 'none';
 const PLUS_PAYMENT_METHOD_GOPAY = 'gopay';
 const PLUS_PAYMENT_METHOD_GPC_HELPER = 'gpc-helper';
-const DEFAULT_GPC_HELPER_API_URL = 'https://gpc.qlhazycoder.top';
-const GPC_HELPER_PORTAL_URL = 'https://gpc.qlhazycoder.top/';
-const GPC_HELPER_PHONE_MODE_AUTO = 'auto';
-const GPC_HELPER_PHONE_MODE_MANUAL = 'manual';
-const DEFAULT_PLUS_PAYMENT_METHOD = PLUS_PAYMENT_METHOD_PAYPAL;
+const DEFAULT_GPC_BASE_URL = 'https://gpc.qlhazycoder.top';
+const DEFAULT_PLUS_HOSTED_CHECKOUT_OAUTH_DELAY_SECONDS = 3;
+const DEFAULT_PLUS_PAYMENT_METHOD = PLUS_PAYMENT_METHOD_PAYPAL_HOSTED;
+const PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH = 'oauth';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION = 'sub2api_codex_session';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION = 'cpa_codex_session';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI = 'codex_session';
+const DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY = PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
 const SIGNUP_METHOD_EMAIL = 'email';
 const SIGNUP_METHOD_PHONE = 'phone';
 const DEFAULT_SIGNUP_METHOD = SIGNUP_METHOD_EMAIL;
@@ -528,11 +608,18 @@ const PHONE_SIGNUP_REUSE_LOCK_TITLE = '手机号注册流程不使用号码复�
 let latestState = null;
 let currentPlusModeEnabled = false;
 let currentPlusPaymentMethod = DEFAULT_PLUS_PAYMENT_METHOD;
+let currentPlusAccountAccessStrategy = DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY;
 let currentSignupMethod = DEFAULT_SIGNUP_METHOD;
+let currentPhoneVerificationEnabled = false;
 let currentPhoneSignupReloginAfterBindEmailEnabled = DEFAULT_PHONE_SIGNUP_RELOGIN_AFTER_BIND_EMAIL_ENABLED;
+let currentStepDefinitionFlowId = DEFAULT_ACTIVE_FLOW_ID;
 let phoneSignupReuseUiWasLocked = false;
-let lastConfirmedOperationDelayEnabled = true;
+let kiroRsConnectionTestStatusText = '未测试';
+let lastPhoneSmsProviderBeforeChange = null;
 let heroSmsCountrySelectionOrder = [];
+let heroSmsOperatorsByCountryId = new Map();
+let heroSmsOperatorsLoadedAt = 0;
+let isRenderingHeroSmsOperatorOptions = false;
 let phoneSmsProviderOrderSelection = [];
 let heroSmsCountryMenuSearchKeyword = '';
 const heroSmsCountrySearchTextById = new Map();
@@ -549,12 +636,16 @@ let nexSmsCountryMenuSearchKeyword = '';
 const nexSmsCountrySearchTextById = new Map();
 let stepDefinitions = getStepDefinitionsForMode(false, {
   plusPaymentMethod: currentPlusPaymentMethod,
+  plusAccountAccessStrategy: currentPlusAccountAccessStrategy,
   signupMethod: currentSignupMethod,
+  phoneVerificationEnabled: currentPhoneVerificationEnabled,
   phoneSignupReloginAfterBindEmailEnabled: currentPhoneSignupReloginAfterBindEmailEnabled,
 });
 let workflowNodes = getWorkflowNodesForMode(false, {
   plusPaymentMethod: currentPlusPaymentMethod,
+  plusAccountAccessStrategy: currentPlusAccountAccessStrategy,
   signupMethod: currentSignupMethod,
+  phoneVerificationEnabled: currentPhoneVerificationEnabled,
   phoneSignupReloginAfterBindEmailEnabled: currentPhoneSignupReloginAfterBindEmailEnabled,
 });
 let STEP_IDS = stepDefinitions.map((step) => Number(step.id)).filter(Number.isFinite);
@@ -563,9 +654,6 @@ let SKIPPABLE_STEPS = new Set(STEP_IDS);
 let NODE_IDS = workflowNodes.map((node) => String(node.nodeId || '').trim()).filter(Boolean);
 let NODE_DEFAULT_STATUSES = Object.fromEntries(NODE_IDS.map((nodeId) => [nodeId, 'pending']));
 let SKIPPABLE_NODES = new Set(NODE_IDS);
-const AUTO_DELAY_MIN_MINUTES = 1;
-const AUTO_DELAY_MAX_MINUTES = 1440;
-const AUTO_DELAY_DEFAULT_MINUTES = 30;
 const AUTO_FALLBACK_THREAD_INTERVAL_MIN_MINUTES = 0;
 const AUTO_FALLBACK_THREAD_INTERVAL_MAX_MINUTES = 1440;
 const AUTO_FALLBACK_THREAD_INTERVAL_DEFAULT_MINUTES = 0;
@@ -594,18 +682,154 @@ const PHONE_SMS_PROVIDER_HERO = 'hero-sms';
 const PHONE_SMS_PROVIDER_FIVE_SIM = '5sim';
 const PHONE_SMS_PROVIDER_HERO_SMS = PHONE_SMS_PROVIDER_HERO;
 const PHONE_SMS_PROVIDER_NEXSMS = 'nexsms';
+const PHONE_SMS_PROVIDER_MADAO = 'madao';
 const DEFAULT_PHONE_SMS_PROVIDER = PHONE_SMS_PROVIDER_HERO;
 const DEFAULT_PHONE_SMS_PROVIDER_ORDER = Object.freeze([
   PHONE_SMS_PROVIDER_HERO,
   PHONE_SMS_PROVIDER_FIVE_SIM,
   PHONE_SMS_PROVIDER_NEXSMS,
+  PHONE_SMS_PROVIDER_MADAO,
 ]);
 const DEFAULT_FIVE_SIM_COUNTRY_ORDER = Object.freeze(['thailand']);
 const DEFAULT_FIVE_SIM_OPERATOR = 'any';
 const DEFAULT_FIVE_SIM_PRODUCT = 'openai';
 const DEFAULT_NEX_SMS_COUNTRY_ORDER = Object.freeze([1]);
 const DEFAULT_NEX_SMS_SERVICE_CODE = 'ot';
+const DEFAULT_MADAO_BASE_URL = 'http://127.0.0.1:7822';
+const MADAO_MODE_ROUTING_PLAN = 'routing_plan';
+const MADAO_MODE_DIRECT = 'direct';
+const DEFAULT_MADAO_MODE = MADAO_MODE_ROUTING_PLAN;
+let maDaoRoutingPlanOptions = [];
+let maDaoProviderOptions = [];
+let maDaoCountryOptions = [];
+let maDaoOperatorOptions = [];
+const PHONE_SMS_PROVIDER_UI_DESCRIPTORS = Object.freeze({
+  [PHONE_SMS_PROVIDER_HERO]: Object.freeze({
+    rowKeys: Object.freeze([
+      'rowHeroSmsCountry',
+      'rowHeroSmsCountryFallback',
+      'rowHeroSmsAcquirePriority',
+      'rowHeroSmsOperator',
+      'rowHeroSmsApiKey',
+      'rowHeroSmsMaxPrice',
+    ]),
+    priceControlKeys: Object.freeze([
+      'rowPhoneSmsPreferredPriceControl',
+      'rowPhoneSmsReuseControl',
+    ]),
+  }),
+  [PHONE_SMS_PROVIDER_FIVE_SIM]: Object.freeze({
+    rowKeys: Object.freeze([
+      'rowFiveSimApiKey',
+      'rowFiveSimCountry',
+      'rowFiveSimCountryFallback',
+      'rowFiveSimOperator',
+      'rowFiveSimProduct',
+      'rowHeroSmsMaxPrice',
+    ]),
+  }),
+  [PHONE_SMS_PROVIDER_NEXSMS]: Object.freeze({
+    rowKeys: Object.freeze([
+      'rowNexSmsApiKey',
+      'rowNexSmsCountry',
+      'rowNexSmsCountryFallback',
+      'rowNexSmsServiceCode',
+    ]),
+  }),
+  [PHONE_SMS_PROVIDER_MADAO]: Object.freeze({
+    rowKeys: Object.freeze([
+      'rowMaDaoBaseUrl',
+      'rowMaDaoHttpSecret',
+      'rowMaDaoMode',
+    ]),
+    routingRowKeys: Object.freeze([
+      'rowMaDaoRoutingPlanId',
+    ]),
+    directRowKeys: Object.freeze([
+      'rowMaDaoProviderId',
+      'rowMaDaoCountry',
+      'rowMaDaoOperator',
+      'rowMaDaoPriceRange',
+    ]),
+  }),
+});
 const HERO_SMS_COUNTRY_SELECTION_MAX = 3;
+
+function getPhoneSmsProviderUiRowMap() {
+  return {
+    rowHeroSmsCountry,
+    rowHeroSmsCountryFallback,
+    rowHeroSmsAcquirePriority,
+    rowHeroSmsOperator,
+    rowHeroSmsApiKey,
+    rowHeroSmsMaxPrice,
+    rowFiveSimApiKey,
+    rowFiveSimCountry,
+    rowFiveSimCountryFallback,
+    rowFiveSimOperator,
+    rowFiveSimProduct,
+    rowNexSmsApiKey,
+    rowNexSmsCountry,
+    rowNexSmsCountryFallback,
+    rowNexSmsServiceCode,
+    rowMaDaoBaseUrl,
+    rowMaDaoHttpSecret,
+    rowMaDaoMode,
+    rowMaDaoRoutingPlanId,
+    rowMaDaoProviderId,
+    rowMaDaoCountry,
+    rowMaDaoOperator,
+    rowMaDaoAutoPickCountry,
+    rowMaDaoReusePhone,
+    rowMaDaoPriceRange,
+    rowPhoneSmsPreferredPriceControl,
+    rowPhoneSmsReuseControl,
+  };
+}
+
+function getProviderUiRows(provider = DEFAULT_PHONE_SMS_PROVIDER) {
+  const rowMap = getPhoneSmsProviderUiRowMap();
+  const normalizedProvider = normalizePhoneSmsProviderValue(provider);
+  const descriptor = PHONE_SMS_PROVIDER_UI_DESCRIPTORS[normalizedProvider] || PHONE_SMS_PROVIDER_UI_DESCRIPTORS[PHONE_SMS_PROVIDER_HERO];
+  const rowKeys = [...(descriptor.rowKeys || [])];
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    const mode = typeof selectMaDaoMode !== 'undefined' && selectMaDaoMode
+      ? normalizeMaDaoModeValue(selectMaDaoMode.value)
+      : normalizeMaDaoModeValue(latestState?.madaoMode);
+    rowKeys.push(...(mode === MADAO_MODE_DIRECT ? descriptor.directRowKeys : descriptor.routingRowKeys));
+  }
+  return rowKeys.map((key) => rowMap[key]).filter(Boolean);
+}
+
+function getAllProviderUiRows() {
+  const rowMap = getPhoneSmsProviderUiRowMap();
+  const rowSet = new Set();
+  Object.values(PHONE_SMS_PROVIDER_UI_DESCRIPTORS).forEach((descriptor) => {
+    [
+      ...(descriptor.rowKeys || []),
+      ...(descriptor.routingRowKeys || []),
+      ...(descriptor.directRowKeys || []),
+      ...(descriptor.priceControlKeys || []),
+    ].forEach((key) => {
+      if (rowMap[key]) {
+        rowSet.add(rowMap[key]);
+      }
+    });
+  });
+  return Array.from(rowSet);
+}
+
+function updateProviderPriceControls(provider = DEFAULT_PHONE_SMS_PROVIDER, showSettings = false) {
+  const normalizedProvider = normalizePhoneSmsProviderValue(provider);
+  const showHeroOnlyControls = showSettings && normalizedProvider === PHONE_SMS_PROVIDER_HERO_SMS;
+  [rowPhoneSmsPreferredPriceControl, rowPhoneSmsReuseControl].forEach((row) => {
+    if (row) {
+      row.style.display = showHeroOnlyControls ? '' : 'none';
+    }
+  });
+}
+const DEFAULT_HERO_SMS_OPERATOR = 'any';
+const HERO_SMS_OPERATORS_URL = 'https://hero-sms.com/stubs/handler_api.php?action=getOperators';
 const DEFAULT_HERO_SMS_REUSE_ENABLED = true;
 const HERO_SMS_ACQUIRE_PRIORITY_COUNTRY = 'country';
 const HERO_SMS_ACQUIRE_PRIORITY_PRICE = 'price';
@@ -760,15 +984,23 @@ const DEFAULT_CPA_CALLBACK_MODE = 'step8';
 const MAIL_2925_MODE_PROVIDE = 'provide';
 const MAIL_2925_MODE_RECEIVE = 'receive';
 const DEFAULT_MAIL_2925_MODE = MAIL_2925_MODE_PROVIDE;
+const CUSTOM_MAIL_RECEIVE_MODE_MANUAL = 'manual';
+const CUSTOM_MAIL_RECEIVE_MODE_HELPER = 'helper';
+const DEFAULT_CUSTOM_MAIL_RECEIVE_MODE = CUSTOM_MAIL_RECEIVE_MODE_MANUAL;
+const DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL = 'http://127.0.0.1:17374';
 const CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_RECEIVE_MAILBOX = 'receive-mailbox';
 const CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL = 'registration-email';
 const DEFAULT_CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE = CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_RECEIVE_MAILBOX;
+const CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_NONE = 'none';
+const CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM = 'random';
+const CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED = 'fixed';
+const DEFAULT_CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE = CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_NONE;
 const NEW_USER_GUIDE_PROMPT_DISMISSED_STORAGE_KEY = 'multipage-new-user-guide-prompt-dismissed';
 const AUTO_SKIP_FAILURES_PROMPT_DISMISSED_STORAGE_KEY = 'multipage-auto-skip-failures-prompt-dismissed';
 const AUTO_RUN_FALLBACK_RISK_PROMPT_DISMISSED_STORAGE_KEY = 'multipage-auto-run-fallback-risk-prompt-dismissed';
 const CPA_PHONE_SIGNUP_PROMPT_DISMISSED_STORAGE_KEY = 'multipage-cpa-phone-signup-prompt-dismissed';
 const CLOUDFLARE_TEMP_EMAIL_REGISTRATION_LOOKUP_PROMPT_DISMISSED_STORAGE_KEY = 'multipage-cloudflare-temp-email-registration-lookup-prompt-dismissed';
-const CPA_PHONE_SIGNUP_WARNING_MESSAGE = 'CPA 未适配手机号注册模式，认证成功后无法使用。请使用 SUB2API，或者认证成功后重新登录一遍进行解决。';
+const CPA_PHONE_SIGNUP_WARNING_MESSAGE = '请确保打开手机接码设置中的“绑定后重登”开关，不然可能无法使用（有些版本无需开启）';
 const PHONE_VERIFICATION_SECTION_EXPANDED_STORAGE_KEY = 'multipage-phone-verification-section-expanded';
 let phoneVerificationSectionExpanded = false;
 
@@ -814,15 +1046,29 @@ function initPhoneVerificationSectionExpandedState() {
 function getStepDefinitionsForMode(plusModeEnabled = false, options = {}) {
   const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID !== 'undefined' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
   const defaultMethod = typeof DEFAULT_PLUS_PAYMENT_METHOD !== 'undefined' ? DEFAULT_PLUS_PAYMENT_METHOD : 'paypal';
+  const defaultStrategy = typeof DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY !== 'undefined' ? DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY : 'oauth';
   const rawPaymentMethod = typeof options === 'string'
     ? options
     : (options.plusPaymentMethod || currentPlusPaymentMethod || defaultMethod);
+  const rawPlusAccountAccessStrategy = typeof options === 'string'
+    ? currentPlusAccountAccessStrategy
+    : (options.plusAccountAccessStrategy || currentPlusAccountAccessStrategy || defaultStrategy);
   const rawSignupMethod = typeof options === 'string'
     ? currentSignupMethod
     : (options.signupMethod || currentSignupMethod || DEFAULT_SIGNUP_METHOD);
+  const phoneVerificationEnabled = typeof options === 'string'
+    ? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? Boolean(inputPhoneVerificationEnabled.checked)
+      : Boolean(typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false))
+    : Boolean(options.phoneVerificationEnabled ?? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? inputPhoneVerificationEnabled.checked
+      : (typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false)));
   const phoneSignupReloginAfterBindEmailEnabled = typeof options === 'string'
     ? currentPhoneSignupReloginAfterBindEmailEnabled
     : Boolean(options.phoneSignupReloginAfterBindEmailEnabled ?? currentPhoneSignupReloginAfterBindEmailEnabled);
+  const accountContributionEnabled = typeof options === 'string'
+    ? Boolean(typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false)
+    : Boolean(options.accountContributionEnabled ?? (typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false));
   const activeFlowId = typeof options === 'string'
     ? ((typeof latestState !== 'undefined' ? latestState?.activeFlowId : '') || defaultFlowId)
     : (options.activeFlowId || (typeof latestState !== 'undefined' ? latestState?.activeFlowId : '') || defaultFlowId);
@@ -830,8 +1076,11 @@ function getStepDefinitionsForMode(plusModeEnabled = false, options = {}) {
     activeFlowId: String(activeFlowId || '').trim().toLowerCase() || defaultFlowId,
     plusModeEnabled,
     plusPaymentMethod: normalizePlusPaymentMethod(rawPaymentMethod),
+    plusAccountAccessStrategy: normalizePlusAccountAccessStrategy(rawPlusAccountAccessStrategy),
     signupMethod: normalizeSignupMethod(rawSignupMethod),
+    phoneVerificationEnabled,
     phoneSignupReloginAfterBindEmailEnabled,
+    accountContributionEnabled,
   }) || [])
     .sort((left, right) => {
       const leftOrder = Number.isFinite(left.order) ? left.order : left.id;
@@ -844,15 +1093,29 @@ function getStepDefinitionsForMode(plusModeEnabled = false, options = {}) {
 function getWorkflowNodesForMode(plusModeEnabled = false, options = {}) {
   const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID !== 'undefined' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
   const defaultMethod = typeof DEFAULT_PLUS_PAYMENT_METHOD !== 'undefined' ? DEFAULT_PLUS_PAYMENT_METHOD : 'paypal';
+  const defaultStrategy = typeof DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY !== 'undefined' ? DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY : 'oauth';
   const rawPaymentMethod = typeof options === 'string'
     ? options
     : (options.plusPaymentMethod || currentPlusPaymentMethod || defaultMethod);
+  const rawPlusAccountAccessStrategy = typeof options === 'string'
+    ? currentPlusAccountAccessStrategy
+    : (options.plusAccountAccessStrategy || currentPlusAccountAccessStrategy || defaultStrategy);
   const rawSignupMethod = typeof options === 'string'
     ? currentSignupMethod
     : (options.signupMethod || currentSignupMethod || DEFAULT_SIGNUP_METHOD);
+  const phoneVerificationEnabled = typeof options === 'string'
+    ? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? Boolean(inputPhoneVerificationEnabled.checked)
+      : Boolean(typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false))
+    : Boolean(options.phoneVerificationEnabled ?? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? inputPhoneVerificationEnabled.checked
+      : (typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false)));
   const phoneSignupReloginAfterBindEmailEnabled = typeof options === 'string'
     ? currentPhoneSignupReloginAfterBindEmailEnabled
     : Boolean(options.phoneSignupReloginAfterBindEmailEnabled ?? currentPhoneSignupReloginAfterBindEmailEnabled);
+  const accountContributionEnabled = typeof options === 'string'
+    ? Boolean(typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false)
+    : Boolean(options.accountContributionEnabled ?? (typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false));
   const activeFlowId = typeof options === 'string'
     ? ((typeof latestState !== 'undefined' ? latestState?.activeFlowId : '') || defaultFlowId)
     : (options.activeFlowId || (typeof latestState !== 'undefined' ? latestState?.activeFlowId : '') || defaultFlowId);
@@ -860,23 +1123,25 @@ function getWorkflowNodesForMode(plusModeEnabled = false, options = {}) {
     activeFlowId: String(activeFlowId || '').trim().toLowerCase() || defaultFlowId,
     plusModeEnabled,
     plusPaymentMethod: normalizePlusPaymentMethod(rawPaymentMethod),
+    plusAccountAccessStrategy: normalizePlusAccountAccessStrategy(rawPlusAccountAccessStrategy),
     signupMethod: normalizeSignupMethod(rawSignupMethod),
+    phoneVerificationEnabled,
     phoneSignupReloginAfterBindEmailEnabled,
+    accountContributionEnabled,
   });
   if (Array.isArray(nodes) && nodes.length) {
     return nodes.slice().sort((left, right) => {
-      const leftOrder = Number.isFinite(Number(left.displayOrder)) ? Number(left.displayOrder) : Number(left.legacyStepId);
-      const rightOrder = Number.isFinite(Number(right.displayOrder)) ? Number(right.displayOrder) : Number(right.legacyStepId);
+      const leftOrder = Number.isFinite(Number(left.displayOrder)) ? Number(left.displayOrder) : 0;
+      const rightOrder = Number.isFinite(Number(right.displayOrder)) ? Number(right.displayOrder) : 0;
       if (leftOrder !== rightOrder) return leftOrder - rightOrder;
       return String(left.nodeId || '').localeCompare(String(right.nodeId || ''));
     });
   }
 
   return getStepDefinitionsForMode(plusModeEnabled, options).map((step) => ({
-    legacyStepId: Number(step.id),
     nodeId: String(step.key || '').trim(),
     title: step.title,
-    displayOrder: Number.isFinite(Number(step.order)) ? Number(step.order) : Number(step.id),
+    displayOrder: Number.isFinite(Number(step.id)) ? Number(step.id) : Number(step.order),
     executeKey: String(step.key || '').trim(),
   })).filter((node) => node.nodeId);
 }
@@ -892,7 +1157,7 @@ function getStepIdByKeyForCurrentMode(stepKey = '') {
 
 function getNodeIdByStepForCurrentMode(step) {
   const numericStep = Number(step);
-  const node = (workflowNodes || []).find((candidate) => Number(candidate?.legacyStepId) === numericStep);
+  const node = (workflowNodes || []).find((candidate) => Number(candidate?.displayOrder) === numericStep);
   if (node?.nodeId) {
     return String(node.nodeId).trim();
   }
@@ -906,46 +1171,77 @@ function getStepIdByNodeIdForCurrentMode(nodeId = '') {
     return 0;
   }
   const node = (workflowNodes || []).find((candidate) => String(candidate?.nodeId || '').trim() === normalizedNodeId);
-  const legacyStepId = Number(node?.legacyStepId);
-  if (Number.isInteger(legacyStepId) && legacyStepId > 0) {
-    return legacyStepId;
+  const displayOrder = Number(node?.displayOrder);
+  if (Number.isInteger(displayOrder) && displayOrder > 0) {
+    return displayOrder;
   }
   return getStepIdByKeyForCurrentMode(normalizedNodeId);
 }
 
 function rebuildStepDefinitionState(plusModeEnabled = false, options = {}) {
   currentPlusModeEnabled = Boolean(plusModeEnabled);
+  const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID !== 'undefined' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
   const defaultMethod = typeof DEFAULT_PLUS_PAYMENT_METHOD !== 'undefined' ? DEFAULT_PLUS_PAYMENT_METHOD : 'paypal';
+  const defaultStrategy = typeof DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY !== 'undefined' ? DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY : 'oauth';
   const rawPaymentMethod = typeof options === 'string'
     ? options
     : (options.plusPaymentMethod || currentPlusPaymentMethod || defaultMethod);
+  const rawPlusAccountAccessStrategy = typeof options === 'string'
+    ? currentPlusAccountAccessStrategy
+    : (options.plusAccountAccessStrategy || currentPlusAccountAccessStrategy || defaultStrategy);
   const rawSignupMethod = typeof options === 'string'
     ? currentSignupMethod
     : (options.signupMethod || currentSignupMethod || DEFAULT_SIGNUP_METHOD);
+  const phoneVerificationEnabled = typeof options === 'string'
+    ? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? Boolean(inputPhoneVerificationEnabled.checked)
+      : Boolean(typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false))
+    : Boolean(options.phoneVerificationEnabled ?? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+      ? inputPhoneVerificationEnabled.checked
+      : (typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false)));
   const phoneSignupReloginAfterBindEmailEnabled = typeof options === 'string'
     ? currentPhoneSignupReloginAfterBindEmailEnabled
     : Boolean(options.phoneSignupReloginAfterBindEmailEnabled ?? currentPhoneSignupReloginAfterBindEmailEnabled);
+  const accountContributionEnabled = Boolean(
+    options.accountContributionEnabled
+    ?? (typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false)
+  );
   currentPlusPaymentMethod = normalizePlusPaymentMethod(rawPaymentMethod);
+  currentPlusAccountAccessStrategy = normalizePlusAccountAccessStrategy(rawPlusAccountAccessStrategy);
   currentSignupMethod = normalizeSignupMethod(rawSignupMethod);
+  currentPhoneVerificationEnabled = Boolean(phoneVerificationEnabled);
   currentPhoneSignupReloginAfterBindEmailEnabled = phoneSignupReloginAfterBindEmailEnabled;
+  const nextActiveFlowId = String(
+    options?.activeFlowId
+    || (typeof latestState !== 'undefined' ? latestState?.activeFlowId : '')
+    || defaultFlowId
+  ).trim().toLowerCase() || defaultFlowId;
+  if (typeof currentStepDefinitionFlowId !== 'undefined') {
+    currentStepDefinitionFlowId = nextActiveFlowId;
+  }
   stepDefinitions = getStepDefinitionsForMode(currentPlusModeEnabled, {
-    activeFlowId: options?.activeFlowId,
+    activeFlowId: nextActiveFlowId,
     plusPaymentMethod: currentPlusPaymentMethod,
+    plusAccountAccessStrategy: currentPlusAccountAccessStrategy,
     signupMethod: currentSignupMethod,
+    phoneVerificationEnabled,
     phoneSignupReloginAfterBindEmailEnabled: currentPhoneSignupReloginAfterBindEmailEnabled,
+    accountContributionEnabled,
   });
   const nextWorkflowNodes = typeof getWorkflowNodesForMode === 'function'
     ? getWorkflowNodesForMode(currentPlusModeEnabled, {
-      activeFlowId: options?.activeFlowId,
+      activeFlowId: nextActiveFlowId,
       plusPaymentMethod: currentPlusPaymentMethod,
+      plusAccountAccessStrategy: currentPlusAccountAccessStrategy,
       signupMethod: currentSignupMethod,
+      phoneVerificationEnabled,
       phoneSignupReloginAfterBindEmailEnabled: currentPhoneSignupReloginAfterBindEmailEnabled,
+      accountContributionEnabled,
     })
     : stepDefinitions.map((step) => ({
-      legacyStepId: Number(step.id),
       nodeId: String(step.key || step.id || '').trim(),
       title: step.title,
-      displayOrder: Number.isFinite(Number(step.order)) ? Number(step.order) : Number(step.id),
+      displayOrder: Number.isFinite(Number(step.id)) ? Number(step.id) : Number(step.order),
     }));
   if (typeof workflowNodes !== 'undefined') {
     workflowNodes = nextWorkflowNodes;
@@ -971,12 +1267,14 @@ const ICLOUD_PROVIDER = 'icloud';
 const GMAIL_PROVIDER = 'gmail';
 const GMAIL_ALIAS_GENERATOR = 'gmail-alias';
 const LUCKMAIL_PROVIDER = 'luckmail-api';
+const YYDS_MAIL_PROVIDER = 'yyds-mail';
 const CUSTOM_EMAIL_POOL_GENERATOR = 'custom-pool';
 const DEFAULT_LUCKMAIL_BASE_URL = 'https://mails.luckyous.com';
 const DEFAULT_LUCKMAIL_EMAIL_TYPE = 'ms_graph';
+const DEFAULT_YYDS_MAIL_BASE_URL = window.YydsMailUtils?.DEFAULT_YYDS_MAIL_BASE_URL || 'https://maliapi.215.im/v1';
 const DISPLAY_TIMEZONE = 'Asia/Shanghai';
 const DEFAULT_ACCOUNT_RUN_HISTORY_HELPER_BASE_URL = 'http://127.0.0.1:17373';
-const CONTRIBUTION_UPLOAD_URL = 'https://apikey.qzz.io/';
+const CONTRIBUTION_UPLOAD_URL = 'https://flowpilot.qlhazycoder.top/';
 const DEFAULT_PHONE_VERIFICATION_ENABLED = false;
 const DEFAULT_HERO_SMS_COUNTRY_ID = 52;
 const DEFAULT_HERO_SMS_COUNTRY_LABEL = 'Thailand';
@@ -1210,6 +1508,17 @@ function getCurrentRegistrationEmailUiCopy() {
   if (isCustomMailProvider()) {
     return getCustomMailProviderUiCopy();
   }
+  const useYydsMail = typeof isYydsMailProvider === 'function'
+    ? isYydsMailProvider()
+    : String(selectMailProvider.value || '').trim().toLowerCase() === 'yyds-mail';
+  if (useYydsMail) {
+    return {
+      buttonLabel: '获取',
+      placeholder: '点击获取 YYDS Mail 邮箱，或手动粘贴邮箱',
+      successVerb: '获取',
+      label: 'YYDS Mail',
+    };
+  }
   if (usesGeneratedAliasMailProvider()) {
     return getManagedAliasProviderUiCopy();
   }
@@ -1249,7 +1558,6 @@ let currentAutoRun = {
   currentRun: 0,
   totalRuns: 1,
   attemptRun: 0,
-  scheduledAt: null,
   countdownAt: null,
   countdownTitle: '',
   countdownNote: '',
@@ -1270,12 +1578,13 @@ let currentModalActions = [];
 let modalResultBuilder = null;
 let activePlusManualConfirmationRequestId = '';
 let plusManualConfirmationDialogInFlight = false;
-let scheduledCountdownTimer = null;
+let autoRunCountdownTimer = null;
 let configMenuOpen = false;
 let configActionInFlight = false;
 let currentReleaseSnapshot = null;
 let currentContributionContentSnapshot = null;
 let contributionContentSnapshotRequestInFlight = null;
+let autoRunAdScrollSyncFrame = 0;
 
 function normalizeAutomationWindowId(value) {
   if (value === null || value === undefined || value === '') {
@@ -1309,9 +1618,7 @@ function shouldAttachAutomationWindow(message = {}) {
   return [
     'EXECUTE_NODE',
     'AUTO_RUN',
-    'SCHEDULE_AUTO_RUN',
     'RESUME_AUTO_RUN',
-    'START_SCHEDULED_AUTO_RUN_NOW',
     'SKIP_AUTO_RUN_COUNTDOWN',
     'PROBE_IP_PROXY_EXIT',
   ].includes(String(message?.type || '').trim());
@@ -1457,6 +1764,60 @@ let customEmailPoolEntriesState = [];
 
 const EYE_OPEN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_CLOSED_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19C5 19 1 12 1 12a21.77 21.77 0 0 1 5.06-6.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.86 21.86 0 0 1-2.16 3.19"/><path d="M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>';
+const TARGET_REPOSITORY_URLS = Object.freeze({
+  openai: Object.freeze({
+    cpa: 'https://github.com/router-for-me/CLIProxyAPI',
+    sub2api: 'https://github.com/Wei-Shaw/sub2api',
+  }),
+  kiro: Object.freeze({
+    'kiro-rs': 'https://github.com/QLHazyCoder/kiro.rs',
+  }),
+  grok: Object.freeze({
+    webchat2api: 'https://github.com/zqbxdev/webchat2api',
+    grok2api: 'https://github.com/chenyme/grok2api',
+  }),
+});
+const PRIVACY_MASKED_INPUT_IDS = Object.freeze([
+  'input-contribution-qq',
+  'input-sub2api-url',
+  'input-sub2api-email',
+  'input-sub2api-default-proxy',
+  'input-codex2api-url',
+  'input-kiro-rs-url',
+  'input-grok-webchat2api-url',
+  'input-gopay-phone',
+  'input-gopay-otp',
+  'input-email-prefix',
+  'input-inbucket-host',
+  'input-inbucket-mailbox',
+  'input-email',
+  'input-temp-email-base-url',
+  'input-temp-email-receive-mailbox',
+  'input-cloud-mail-base-url',
+  'input-cloud-mail-admin-email',
+  'input-cloud-mail-receive-mailbox',
+  'input-cloud-mail-domain',
+  'input-yyds-mail-base-url',
+  'input-hotmail-remote-base-url',
+  'input-hotmail-local-base-url',
+  'input-hotmail-email',
+  'input-hotmail-client-id',
+  'input-mail2925-email',
+  'input-luckmail-base-url',
+  'input-luckmail-domain',
+  'input-ip-proxy-account-session-prefix',
+  'input-ip-proxy-host',
+  'input-ip-proxy-region',
+  'input-account-run-history-helper-base-url',
+  'input-signup-phone',
+]);
+const PRIVACY_MASKED_TEXTAREA_IDS = Object.freeze([
+  'input-custom-mail-provider-pool',
+  'input-custom-email-pool-import',
+  'input-hotmail-import',
+  'input-mail2925-import',
+  'input-ip-proxy-account-list',
+]);
 const COPY_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const parseHotmailImportText = window.HotmailUtils?.parseHotmailImportText;
 const normalizeHotmailServiceModeFromUtils = window.HotmailUtils?.normalizeHotmailServiceMode;
@@ -1518,7 +1879,6 @@ const ICLOUD_FORWARD_MAIL_PROVIDER_LABELS = Object.fromEntries(
 const getIcloudLoginUrlForHost = window.IcloudUtils?.getIcloudLoginUrlForHost
   || ((host) => host === 'icloud.com.cn' ? 'https://www.icloud.com.cn/' : (host === 'icloud.com' ? 'https://www.icloud.com/' : ''));
 
-btnAutoCancelSchedule?.remove();
 const MAIL_PROVIDER_LOGIN_CONFIGS = {
   [ICLOUD_PROVIDER]: {
     label: 'iCloud 邮箱',
@@ -1553,6 +1913,11 @@ const MAIL_PROVIDER_LOGIN_CONFIGS = {
     label: 'Cloudflare Temp Email 部署',
     url: 'https://github.com/QLHazyCoder/cloudflare_temp_email',
     buttonLabel: '部署',
+  },
+  [YYDS_MAIL_PROVIDER]: {
+    label: 'YYDS Mail',
+    url: 'https://vip.215.im/docs',
+    buttonLabel: '文档',
   },
   '2925': {
     label: '2925 邮箱',
@@ -1850,6 +2215,50 @@ async function openConfirmModalWithOption({
 
 async function openPlusManualConfirmationDialog(options = {}) {
   const method = String(options.method || '').trim().toLowerCase();
+  const activeFlowId = String(latestState?.activeFlowId || latestState?.flowId || 'openai').trim().toLowerCase();
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || 'openai';
+      if (normalizedFlowId === 'openai') {
+        const normalizedTargetId = String(targetId || fallback || '').trim().toLowerCase();
+        return normalizedTargetId === 'sub2api' || normalizedTargetId === 'codex2api' ? normalizedTargetId : 'cpa';
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const getDefaultTargetIdForFlowSafe = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow
+    : ((flowId = 'openai') => (String(flowId || '').trim().toLowerCase() === 'openai' ? 'cpa' : 'kiro-rs'));
+  const normalizePlusStrategyTargetIdSafe = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api' || normalized === 'codex2api') {
+        return normalized;
+      }
+      return 'cpa';
+    });
+  const targetId = normalizePlusStrategyTargetIdSafe(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(latestState, activeFlowId)
+      : normalizeTargetIdForFlowSafe(
+        activeFlowId,
+        latestState?.targetId || '',
+        getDefaultTargetIdForFlowSafe(activeFlowId)
+      )
+  );
+  const signupMethod = String(latestState?.resolvedSignupMethod || latestState?.signupMethod || 'email').trim().toLowerCase();
+  const plusModeEnabled = latestState?.plusModeEnabled === undefined ? true : Boolean(latestState.plusModeEnabled);
+  const plusAccountAccessStrategy = String(latestState?.plusAccountAccessStrategy || 'oauth').trim().toLowerCase();
+  const useSub2ApiSessionImport = plusModeEnabled
+    && activeFlowId === 'openai'
+    && targetId === 'sub2api'
+    && signupMethod === 'email'
+    && plusAccountAccessStrategy === 'sub2api_codex_session';
+  const continuationActionLabel = useSub2ApiSessionImport
+    ? '导入当前 ChatGPT 会话到 SUB2API'
+    : 'OAuth 登录';
   const title = String(options.title || '').trim() || (method === 'gopay' ? 'GoPay 订阅确认' : '手动确认');
   const message = String(options.message || '').trim()
     || (method === 'gopay'
@@ -1863,7 +2272,7 @@ async function openPlusManualConfirmationDialog(options = {}) {
       { id: 'confirm', label: '我已完成订阅', variant: 'btn-primary' },
     ],
     alert: method === 'gopay'
-      ? { text: '确认后流程会直接继续到 Plus 模式第 10 步 OAuth 登录。', tone: 'info' }
+      ? { text: `确认后流程会直接继续到 Plus 模式后续的${continuationActionLabel}。`, tone: 'info' }
       : null,
   });
 }
@@ -1877,6 +2286,50 @@ async function syncPlusManualConfirmationDialog() {
 
   const step = Number(latestState?.plusManualConfirmationStep) || 0;
   const method = String(latestState?.plusManualConfirmationMethod || '').trim().toLowerCase();
+  const activeFlowId = String(latestState?.activeFlowId || latestState?.flowId || 'openai').trim().toLowerCase();
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || 'openai';
+      if (normalizedFlowId === 'openai') {
+        const normalizedTargetId = String(targetId || fallback || '').trim().toLowerCase();
+        return normalizedTargetId === 'sub2api' || normalizedTargetId === 'codex2api' ? normalizedTargetId : 'cpa';
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const getDefaultTargetIdForFlowSafe = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow
+    : ((flowId = 'openai') => (String(flowId || '').trim().toLowerCase() === 'openai' ? 'cpa' : 'kiro-rs'));
+  const normalizePlusStrategyTargetIdSafe = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api' || normalized === 'codex2api') {
+        return normalized;
+      }
+      return 'cpa';
+    });
+  const targetId = normalizePlusStrategyTargetIdSafe(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(latestState, activeFlowId)
+      : normalizeTargetIdForFlowSafe(
+        activeFlowId,
+        latestState?.targetId || '',
+        getDefaultTargetIdForFlowSafe(activeFlowId)
+      )
+  );
+  const signupMethod = String(latestState?.resolvedSignupMethod || latestState?.signupMethod || 'email').trim().toLowerCase();
+  const plusModeEnabled = latestState?.plusModeEnabled === undefined ? true : Boolean(latestState.plusModeEnabled);
+  const plusAccountAccessStrategy = String(latestState?.plusAccountAccessStrategy || 'oauth').trim().toLowerCase();
+  const useSub2ApiSessionImport = plusModeEnabled
+    && activeFlowId === 'openai'
+    && targetId === 'sub2api'
+    && signupMethod === 'email'
+    && plusAccountAccessStrategy === 'sub2api_codex_session';
+  const continuationActionLabel = useSub2ApiSessionImport
+    ? '导入当前 ChatGPT 会话到 SUB2API'
+    : 'OAuth 登录';
   const title = latestState?.plusManualConfirmationTitle;
   const message = latestState?.plusManualConfirmationMessage;
   activePlusManualConfirmationRequestId = requestId;
@@ -1914,7 +2367,7 @@ async function syncPlusManualConfirmationDialog() {
       throw new Error(response.error);
     }
     if (confirmed) {
-      showToast(method === 'gopay' ? 'GoPay 订阅已确认，正在继续 OAuth 登录...' : '已确认，流程继续执行中...', 'info', 2200);
+      showToast(method === 'gopay' ? `GoPay 订阅已确认，正在继续${continuationActionLabel}...` : '已确认，流程继续执行中...', 'info', 2200);
     } else {
       showToast(method === 'gopay' ? '已取消 GoPay 订阅等待。' : '已取消当前手动确认。', 'warn', 2200);
     }
@@ -1964,14 +2417,28 @@ function shouldPromptNewUserGuide() {
   if (!btnContributionMode || btnContributionMode.disabled) {
     return false;
   }
-  if (latestState?.contributionMode) {
+  if (typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState)
+    : Boolean(latestState?.accountContributionEnabled)) {
     return false;
   }
   return true;
 }
 
 function getContributionPortalUrl() {
-  return String(contributionContentService?.portalUrl || 'https://apikey.qzz.io').trim();
+  return String(contributionContentService?.portalUrl || 'https://flowpilot.qlhazycoder.top').trim();
+}
+
+function getContributionContentFlowId(state = latestState) {
+  return String(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID;
+}
+
+function getContributionContentTargetId(state = latestState) {
+  const flowId = getContributionContentFlowId(state);
+  if (typeof getSelectedTargetIdForState === 'function') {
+    return getSelectedTargetIdForState(state, flowId);
+  }
+  return normalizeTargetIdForFlow(flowId, state?.targetId || '', getDefaultTargetIdForFlow(flowId));
 }
 
 function openNewUserGuidePrompt() {
@@ -2002,16 +2469,29 @@ async function maybeShowNewUserGuidePrompt() {
   return false;
 }
 
-function getDismissedContributionContentPromptVersion() {
-  return String(localStorage.getItem(CONTRIBUTION_CONTENT_PROMPT_DISMISSED_VERSION_STORAGE_KEY) || '').trim();
+function getContributionContentPromptScope(snapshot = currentContributionContentSnapshot) {
+  return {
+    flowId: String(snapshot?.flowId || getContributionContentFlowId()).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID,
+    targetId: String(snapshot?.targetId || getContributionContentTargetId()).trim().toLowerCase() || 'cpa',
+  };
 }
 
-function setDismissedContributionContentPromptVersion(version) {
+function getContributionContentPromptDismissedStorageKey(snapshot = currentContributionContentSnapshot) {
+  const scope = getContributionContentPromptScope(snapshot);
+  return `${CONTRIBUTION_CONTENT_PROMPT_DISMISSED_VERSION_STORAGE_KEY}:${scope.flowId}:${scope.targetId}`;
+}
+
+function getDismissedContributionContentPromptVersion(snapshot = currentContributionContentSnapshot) {
+  return String(localStorage.getItem(getContributionContentPromptDismissedStorageKey(snapshot)) || '').trim();
+}
+
+function setDismissedContributionContentPromptVersion(version, snapshot = currentContributionContentSnapshot) {
   const normalized = String(version || '').trim();
+  const storageKey = getContributionContentPromptDismissedStorageKey(snapshot);
   if (normalized) {
-    localStorage.setItem(CONTRIBUTION_CONTENT_PROMPT_DISMISSED_VERSION_STORAGE_KEY, normalized);
+    localStorage.setItem(storageKey, normalized);
   } else {
-    localStorage.removeItem(CONTRIBUTION_CONTENT_PROMPT_DISMISSED_VERSION_STORAGE_KEY);
+    localStorage.removeItem(storageKey);
   }
 }
 
@@ -2051,29 +2531,54 @@ function shouldWarnAutoRunFallbackRisk(totalRuns, autoRunSkipFailures) {
   return totalRuns >= AUTO_RUN_FALLBACK_RISK_WARNING_MIN_RUNS;
 }
 
-function shouldWarnCpaPhoneSignup(signupMethod = null, panelMode = null) {
+function shouldWarnCpaPhoneSignup(signupMethod = null, targetId = null) {
+  const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
   const resolvedSignupMethod = normalizeSignupMethod(
     signupMethod ?? (
       typeof getSelectedSignupMethod === 'function'
         ? getSelectedSignupMethod()
         : DEFAULT_SIGNUP_METHOD
-    )
+      )
   );
-  const resolvedPanelMode = normalizePanelMode(
-    panelMode ?? (
-      typeof getSelectedPanelMode === 'function'
-        ? getSelectedPanelMode()
-        : 'cpa'
-    )
+  const activeFlowId = typeof getSelectedFlowId === 'function'
+    ? getSelectedFlowId(latestState)
+    : (
+      typeof normalizeFlowId === 'function'
+        ? normalizeFlowId(latestState?.activeFlowId || latestState?.flowId || defaultFlowId)
+        : (String(latestState?.activeFlowId || latestState?.flowId || defaultFlowId).trim().toLowerCase() || defaultFlowId)
+    );
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, value = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || defaultFlowId;
+      if (normalizedFlowId === defaultFlowId) {
+        return normalizePanelMode(value || fallback);
+      }
+      const normalizedValue = String(value || '').trim().toLowerCase();
+      return normalizedValue || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const resolvedTargetId = normalizeTargetIdForFlowSafe(
+    activeFlowId,
+    targetId ?? (
+      typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(activeFlowId)
+        : getSelectedTargetIdForState(latestState, activeFlowId)
+    ),
+    typeof getDefaultTargetIdForFlow === 'function'
+      ? getDefaultTargetIdForFlow(activeFlowId)
+      : (activeFlowId === defaultFlowId ? 'cpa' : 'kiro-rs')
   );
 
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: resolvedPanelMode,
+      activeFlowId,
+      targetId: resolvedTargetId,
       signupMethod: resolvedSignupMethod,
       state: {
         ...(typeof latestState !== 'undefined' ? latestState : {}),
-        panelMode: resolvedPanelMode,
+        activeFlowId,
+        flowId: activeFlowId,
+        targetId: resolvedTargetId,
         signupMethod: resolvedSignupMethod,
       },
     })
@@ -2084,12 +2589,14 @@ function shouldWarnCpaPhoneSignup(signupMethod = null, panelMode = null) {
       }) || null;
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
-          activeFlowId: typeof latestState !== 'undefined' ? latestState?.activeFlowId : '',
-          panelMode: resolvedPanelMode,
+          activeFlowId,
+          targetId: resolvedTargetId,
           signupMethod: resolvedSignupMethod,
           state: {
             ...(typeof latestState !== 'undefined' ? latestState : {}),
-            panelMode: resolvedPanelMode,
+            activeFlowId,
+            flowId: activeFlowId,
+            targetId: resolvedTargetId,
             signupMethod: resolvedSignupMethod,
           },
         })
@@ -2101,7 +2608,7 @@ function shouldWarnCpaPhoneSignup(signupMethod = null, panelMode = null) {
   }
 
   return resolvedSignupMethod === SIGNUP_METHOD_PHONE
-    && resolvedPanelMode === 'cpa'
+    && resolvedTargetId === 'cpa'
     && !isCpaPhoneSignupPromptDismissed();
 }
 
@@ -2123,11 +2630,11 @@ async function confirmCpaPhoneSignupIfNeeded(options = {}) {
   const signupMethod = Object.prototype.hasOwnProperty.call(options, 'signupMethod')
     ? options.signupMethod
     : null;
-  const panelMode = Object.prototype.hasOwnProperty.call(options, 'panelMode')
-    ? options.panelMode
+  const targetId = Object.prototype.hasOwnProperty.call(options, 'targetId')
+    ? options.targetId
     : null;
 
-  if (!shouldWarnCpaPhoneSignup(signupMethod, panelMode)) {
+  if (!shouldWarnCpaPhoneSignup(signupMethod, targetId)) {
     return true;
   }
 
@@ -2191,23 +2698,25 @@ async function openAutoRunFallbackRiskConfirmModal(totalRuns) {
 
 function updateConfigMenuControls() {
   const disabled = configActionInFlight || settingsSaveInFlight;
-  const contributionModeEnabled = Boolean(latestState?.contributionMode);
-  if (contributionModeEnabled && configMenuOpen) {
+  const accountContributionEnabled = typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState)
+    : Boolean(latestState?.accountContributionEnabled);
+  if (accountContributionEnabled && configMenuOpen) {
     configMenuOpen = false;
   }
   const importLocked = disabled
-    || contributionModeEnabled
+    || accountContributionEnabled
     || currentAutoRun.autoRunning
     || Object.values(getStepStatuses()).some((status) => status === 'running');
   if (btnConfigMenu) {
-    btnConfigMenu.disabled = disabled || contributionModeEnabled;
+    btnConfigMenu.disabled = disabled || accountContributionEnabled;
     btnConfigMenu.setAttribute('aria-expanded', String(configMenuOpen));
   }
   if (configMenu) {
-    configMenu.hidden = contributionModeEnabled || !configMenuOpen;
+    configMenu.hidden = accountContributionEnabled || !configMenuOpen;
   }
   if (btnExportSettings) {
-    btnExportSettings.disabled = disabled || contributionModeEnabled;
+    btnExportSettings.disabled = disabled || accountContributionEnabled;
   }
   if (btnImportSettings) {
     btnImportSettings.disabled = importLocked;
@@ -2263,6 +2772,424 @@ function isDoneStatus(status) {
   return status === 'completed' || status === 'manual_completed' || status === 'skipped';
 }
 
+function isPlainObjectValue(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function normalizeStepExecutionRangeFlowId(value = '', fallback = DEFAULT_ACTIVE_FLOW_ID) {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === 'codex') {
+    return DEFAULT_ACTIVE_FLOW_ID;
+  }
+  const fallbackValue = String(fallback || '').trim().toLowerCase();
+  return normalized || fallbackValue || DEFAULT_ACTIVE_FLOW_ID;
+}
+
+function getCurrentStepExecutionRangeFlowId(state = latestState) {
+  const selectedFlow = String(selectFlow?.value || '').trim().toLowerCase();
+  if (selectedFlow) {
+    return normalizeStepExecutionRangeFlowId(selectedFlow);
+  }
+  return normalizeStepExecutionRangeFlowId(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID);
+}
+
+function hasStepExecutionRangeShape(value) {
+  return isPlainObjectValue(value) && (
+    Object.prototype.hasOwnProperty.call(value, 'enabled')
+    || Object.prototype.hasOwnProperty.call(value, 'fromStep')
+    || Object.prototype.hasOwnProperty.call(value, 'toStep')
+    || Object.prototype.hasOwnProperty.call(value, 'from')
+    || Object.prototype.hasOwnProperty.call(value, 'to')
+  );
+}
+
+function normalizePositiveStepNumber(value, fallback = 0) {
+  const numeric = Math.floor(Number(value));
+  if (Number.isInteger(numeric) && numeric > 0) {
+    return numeric;
+  }
+  const fallbackNumber = Math.floor(Number(fallback));
+  return Number.isInteger(fallbackNumber) && fallbackNumber > 0 ? fallbackNumber : 0;
+}
+
+function normalizeStepExecutionRangeEntry(value = {}) {
+  const source = isPlainObjectValue(value) ? value : {};
+  const rawFrom = Object.prototype.hasOwnProperty.call(source, 'fromStep') ? source.fromStep : source.from;
+  const rawTo = Object.prototype.hasOwnProperty.call(source, 'toStep') ? source.toStep : source.to;
+  let fromStep = normalizePositiveStepNumber(rawFrom, 1);
+  let toStep = normalizePositiveStepNumber(rawTo, fromStep || 1);
+  if (fromStep > 0 && toStep > 0 && fromStep > toStep) {
+    [fromStep, toStep] = [toStep, fromStep];
+  }
+  const hasBounds = fromStep > 0 && toStep > 0;
+  const enabled = Object.prototype.hasOwnProperty.call(source, 'enabled')
+    ? Boolean(source.enabled)
+    : hasBounds;
+  return {
+    enabled: Boolean(enabled && hasBounds),
+    fromStep: fromStep || 1,
+    toStep: toStep || fromStep || 1,
+  };
+}
+
+function getKiroUploadStatusLabel(value = '') {
+  const rawValue = String(value || '').trim();
+  if (!rawValue) {
+    return '未开始';
+  }
+
+  const normalizedValue = rawValue.toLowerCase();
+  switch (normalizedValue) {
+    case 'waiting_login':
+      return '等待登录授权';
+    case 'ready_to_upload':
+      return '等待上传';
+    case 'uploading':
+      return '上传中';
+    case 'uploaded':
+    case 'credential uploaded.':
+      return '上传成功';
+    case 'error':
+      return '上传失败';
+    case 'waiting_user':
+      return '等待用户确认';
+    case 'authorized':
+      return '已授权';
+    case 'expired':
+      return '已过期';
+    default:
+      return rawValue;
+  }
+}
+
+function getKiroRuntimeState(state = {}) {
+  const runtimeState = state?.runtimeState?.flowState?.kiro;
+  if (runtimeState && typeof runtimeState === 'object' && !Array.isArray(runtimeState)) {
+    return runtimeState;
+  }
+  const flowState = state?.flowState?.kiro;
+  if (flowState && typeof flowState === 'object' && !Array.isArray(flowState)) {
+    return flowState;
+  }
+  return {};
+}
+
+function getGrokRuntimeState(state = {}) {
+  const runtimeState = state?.runtimeState?.flowState?.grok;
+  if (runtimeState && typeof runtimeState === 'object' && !Array.isArray(runtimeState)) {
+    return runtimeState;
+  }
+  const flowState = state?.flowState?.grok;
+  if (flowState && typeof flowState === 'object' && !Array.isArray(flowState)) {
+    return flowState;
+  }
+  return {};
+}
+
+function normalizeGrokSsoCookies(state = latestState) {
+  const runtimeState = getGrokRuntimeState(state);
+  const rawCookies = Array.isArray(runtimeState?.sso?.cookies)
+    ? runtimeState.sso.cookies
+    : (Array.isArray(state?.grokSsoCookies) ? state.grokSsoCookies : []);
+  const currentCookie = String(runtimeState?.sso?.currentCookie || state?.grokSsoCookie || '').trim();
+  return Array.from(new Set([
+    currentCookie,
+    ...rawCookies,
+  ].map((entry) => String(entry || '').trim()).filter(Boolean)));
+}
+
+function getGrokRegisterStatusLabel(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  switch (normalized) {
+    case 'signup_page_opened':
+      return '注册页已打开';
+    case 'email_submitting':
+      return '正在提交邮箱';
+    case 'verification_requested':
+      return '等待验证码';
+    case 'verified':
+      return '验证码已提交';
+    case 'profile_submitting':
+      return '正在提交资料';
+    case 'profile_submitted':
+      return '资料已提交';
+    case 'completed':
+      return '已完成';
+    case 'error':
+      return '失败';
+    default:
+      return String(value || '').trim() || '未开始';
+  }
+}
+
+function getGrokWebchat2ApiUploadStatusLabel(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  switch (normalized) {
+    case 'uploading':
+      return '正在上传';
+    case 'uploaded':
+      return '已上传';
+    case 'error':
+      return '上传失败';
+    default:
+      return String(value || '').trim() || '未开始';
+  }
+}
+
+function renderGrokRuntimeState(state = latestState) {
+  const runtimeState = getGrokRuntimeState(state);
+  const registerStatus = String(
+    runtimeState?.register?.status
+    || state?.grokRegisterStatus
+    || ''
+  ).trim();
+  const cookies = normalizeGrokSsoCookies(state);
+  const currentCookie = String(
+    runtimeState?.sso?.currentCookie
+    || state?.grokSsoCookie
+    || cookies[0]
+    || ''
+  ).trim();
+  const extractedAt = Number(
+    runtimeState?.sso?.extractedAt
+    || state?.grokSsoExtractedAt
+    || 0
+  ) || 0;
+  const uploadState = runtimeState?.upload || {};
+  const uploadStatus = String(
+    uploadState.status
+    || state?.grokWebchat2ApiUploadStatus
+    || ''
+  ).trim();
+  const uploadedAt = Number(
+    uploadState.uploadedAt
+    || state?.grokWebchat2ApiUploadedAt
+    || 0
+  ) || 0;
+  const uploadMessage = String(
+    uploadState.message
+    || state?.grokWebchat2ApiUploadMessage
+    || ''
+  ).trim();
+  const uploadTargetUrl = String(
+    uploadState.targetUrl
+    || state?.grokWebchat2ApiTargetUrl
+    || ''
+  ).trim();
+
+  if (displayGrokRegisterStatus) {
+    displayGrokRegisterStatus.textContent = getGrokRegisterStatusLabel(registerStatus);
+  }
+  if (displayGrokSsoStatus) {
+    displayGrokSsoStatus.textContent = currentCookie
+      ? `已提取 ${cookies.length || 1} 条${extractedAt ? `，${new Date(extractedAt).toLocaleString()}` : ''}`
+      : '未提取';
+  }
+  if (displayGrokSsoCookie) {
+    displayGrokSsoCookie.textContent = currentCookie
+      ? `${currentCookie.slice(0, 8)}...${currentCookie.slice(-6)}`
+      : '未提取';
+    displayGrokSsoCookie.title = currentCookie ? '已隐藏完整 SSO Cookie，可使用复制' : '';
+  }
+  if (displayGrokWebchat2ApiUploadStatus) {
+    const label = getGrokWebchat2ApiUploadStatusLabel(uploadStatus);
+    const suffix = uploadedAt ? `，${new Date(uploadedAt).toLocaleString()}` : '';
+    displayGrokWebchat2ApiUploadStatus.textContent = `${label}${uploadMessage ? `：${uploadMessage}` : ''}${suffix}`;
+    displayGrokWebchat2ApiUploadStatus.title = uploadTargetUrl || '';
+  }
+  [btnCopyGrokSso, btnClearGrokSso].forEach((button) => {
+    if (button) {
+      button.disabled = cookies.length === 0;
+    }
+  });
+}
+
+function setKiroRsConnectionTestStatus(message = '') {
+  const nextText = String(message || '').trim() || '未测试';
+  kiroRsConnectionTestStatusText = nextText;
+  if (typeof displayKiroRsTestStatus !== 'undefined' && displayKiroRsTestStatus) {
+    displayKiroRsTestStatus.textContent = nextText;
+  }
+}
+
+function normalizeStepExecutionRangeByFlow(value = {}) {
+  const source = isPlainObjectValue(value) ? value : {};
+  const next = {};
+
+  if (hasStepExecutionRangeShape(source)) {
+    next[DEFAULT_ACTIVE_FLOW_ID] = normalizeStepExecutionRangeEntry(source);
+    return next;
+  }
+
+  for (const [rawFlowId, rawEntry] of Object.entries(source)) {
+    if (!hasStepExecutionRangeShape(rawEntry)) {
+      continue;
+    }
+    const flowId = normalizeStepExecutionRangeFlowId(rawFlowId, '');
+    if (!flowId) {
+      continue;
+    }
+    next[flowId] = normalizeStepExecutionRangeEntry(rawEntry);
+  }
+
+  return next;
+}
+
+function getStepExecutionRangeForCurrentFlow(state = latestState) {
+  const config = normalizeStepExecutionRangeByFlow(state?.stepExecutionRangeByFlow || {});
+  const flowId = getCurrentStepExecutionRangeFlowId(state);
+  return config[flowId] || { enabled: false, fromStep: 1, toStep: getLastCurrentStepId() || 1 };
+}
+
+function getLastCurrentStepId() {
+  return STEP_IDS.length ? Math.max(...STEP_IDS) : 1;
+}
+
+function getStepExecutionRangeNodes() {
+  return Array.isArray(workflowNodes)
+    ? workflowNodes.filter((node) => String(node?.nodeId || '').trim())
+    : [];
+}
+
+function getStepExecutionRangeNodeLabel(node = {}) {
+  const nodeId = String(node?.nodeId || '').trim();
+  const displayOrder = Number(node?.displayOrder);
+  const title = String(node?.title || nodeId).trim();
+  const orderLabel = Number.isInteger(displayOrder) && displayOrder > 0
+    ? `步骤 ${displayOrder}`
+    : nodeId;
+  return title ? `${orderLabel} · ${title}` : orderLabel;
+}
+
+function getStepExecutionRangeBoundaryNodeId(stepNumber, boundary = 'start') {
+  const nodes = getStepExecutionRangeNodes();
+  const fallbackNode = boundary === 'end' ? nodes[nodes.length - 1] : nodes[0];
+  const resolvedNodeId = getNodeIdByStepForCurrentMode(stepNumber);
+  return String(resolvedNodeId || fallbackNode?.nodeId || '').trim();
+}
+
+function getStepExecutionRangeStepOptionLabel(node = {}) {
+  const nodeId = String(node?.nodeId || '').trim();
+  const step = getStepIdByNodeIdForCurrentMode(nodeId);
+  const displayOrder = Number(node?.displayOrder);
+  if (Number.isInteger(step) && step > 0) {
+    return String(step);
+  }
+  if (Number.isInteger(displayOrder) && displayOrder > 0) {
+    return String(displayOrder);
+  }
+  return nodeId;
+}
+
+function syncStepExecutionRangeSelectOptions(selectedFromNodeId = '', selectedToNodeId = '') {
+  const nodes = getStepExecutionRangeNodes();
+  const fromSelect = inputStepExecutionRangeFrom;
+  const toSelect = inputStepExecutionRangeTo;
+  if (!fromSelect || !toSelect) {
+    return;
+  }
+
+  const buildOptions = (selectedValue) => nodes.map((node) => {
+    const nodeId = String(node?.nodeId || '').trim();
+    const label = getStepExecutionRangeStepOptionLabel(node);
+    return `<option value="${escapeHtml(nodeId)}"${nodeId === selectedValue ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+  }).join('');
+
+  fromSelect.innerHTML = buildOptions(String(selectedFromNodeId || nodes[0]?.nodeId || '').trim());
+  toSelect.innerHTML = buildOptions(String(selectedToNodeId || nodes[nodes.length - 1]?.nodeId || '').trim());
+}
+
+function isStepExecutionRangeUiAvailable(state = latestState) {
+  return getCurrentStepExecutionRangeFlowId(state) === DEFAULT_ACTIVE_FLOW_ID;
+}
+
+function clampStepExecutionRangeInputs() {
+  const nodes = getStepExecutionRangeNodes();
+  const firstNodeId = String(nodes[0]?.nodeId || '').trim();
+  const lastNodeId = String(nodes[nodes.length - 1]?.nodeId || '').trim();
+  const selectedFromNodeId = String(inputStepExecutionRangeFrom?.value || firstNodeId).trim() || firstNodeId;
+  const selectedToNodeId = String(inputStepExecutionRangeTo?.value || lastNodeId).trim() || lastNodeId;
+  const fromStep = Math.max(1, getStepIdByNodeIdForCurrentMode(selectedFromNodeId) || 1);
+  const toStep = Math.max(1, getStepIdByNodeIdForCurrentMode(selectedToNodeId) || fromStep);
+  const normalizedFromStep = Math.min(fromStep, toStep);
+  const normalizedToStep = Math.max(fromStep, toStep);
+  const normalizedFromNodeId = getStepExecutionRangeBoundaryNodeId(normalizedFromStep, 'start');
+  const normalizedToNodeId = getStepExecutionRangeBoundaryNodeId(normalizedToStep, 'end');
+  syncStepExecutionRangeSelectOptions(normalizedFromNodeId, normalizedToNodeId);
+  if (inputStepExecutionRangeFrom) {
+    inputStepExecutionRangeFrom.value = normalizedFromNodeId;
+  }
+  if (inputStepExecutionRangeTo) {
+    inputStepExecutionRangeTo.value = normalizedToNodeId;
+  }
+  return {
+    fromNodeId: normalizedFromNodeId,
+    toNodeId: normalizedToNodeId,
+    fromStep: normalizedFromStep,
+    toStep: normalizedToStep,
+  };
+}
+
+function buildStepExecutionRangeByFlowPayload(existingConfig = latestState?.stepExecutionRangeByFlow || {}) {
+  const config = normalizeStepExecutionRangeByFlow(existingConfig);
+  if (!isStepExecutionRangeUiAvailable(latestState)) {
+    return config;
+  }
+  const normalizedRange = clampStepExecutionRangeInputs();
+  const flowId = getCurrentStepExecutionRangeFlowId(latestState);
+  config[flowId] = normalizeStepExecutionRangeEntry({
+    enabled: Boolean(inputStepExecutionRangeEnabled?.checked),
+    fromStep: normalizedRange?.fromStep,
+    toStep: normalizedRange?.toStep,
+  });
+  return config;
+}
+
+function isNodeDisabledByStepExecutionRange(nodeId, state = latestState) {
+  const range = getStepExecutionRangeForCurrentFlow(state);
+  if (!range.enabled) {
+    return false;
+  }
+  const step = getStepIdByNodeIdForCurrentMode(nodeId);
+  if (!Number.isInteger(step) || step <= 0) {
+    return false;
+  }
+  return step < range.fromStep || step > range.toStep;
+}
+
+function getEnabledNodeIdsForStepExecutionRange(state = latestState) {
+  return NODE_IDS.filter((nodeId) => !isNodeDisabledByStepExecutionRange(nodeId, state));
+}
+
+function applyStepExecutionRangeState(state = latestState) {
+  if (!rowStepExecutionRange) {
+    return;
+  }
+  const available = isStepExecutionRangeUiAvailable(state);
+  rowStepExecutionRange.style.display = available ? '' : 'none';
+  const range = getStepExecutionRangeForCurrentFlow(state);
+  const fromNodeId = getStepExecutionRangeBoundaryNodeId(range.fromStep, 'start');
+  const toNodeId = getStepExecutionRangeBoundaryNodeId(range.toStep, 'end');
+  syncStepExecutionRangeSelectOptions(fromNodeId, toNodeId);
+  if (inputStepExecutionRangeFrom) {
+    inputStepExecutionRangeFrom.value = fromNodeId;
+  }
+  if (inputStepExecutionRangeTo) {
+    inputStepExecutionRangeTo.value = toNodeId;
+  }
+  if (inputStepExecutionRangeEnabled) {
+    inputStepExecutionRangeEnabled.checked = Boolean(range.enabled);
+  }
+  const controlsDisabled = !available || isAutoRunLockedPhase();
+  if (inputStepExecutionRangeEnabled) inputStepExecutionRangeEnabled.disabled = controlsDisabled;
+  if (inputStepExecutionRangeFrom) inputStepExecutionRangeFrom.disabled = controlsDisabled || !inputStepExecutionRangeEnabled?.checked;
+  if (inputStepExecutionRangeTo) inputStepExecutionRangeTo.disabled = controlsDisabled || !inputStepExecutionRangeEnabled?.checked;
+}
+
+function getDisplayNodeStatus(nodeId, status, state = latestState) {
+  return isNodeDisabledByStepExecutionRange(nodeId, state) ? 'disabled' : (status || 'pending');
+}
+
 function escapeCssValue(value = '') {
   const raw = String(value || '');
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
@@ -2271,9 +3198,33 @@ function escapeCssValue(value = '') {
   return raw.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-function getNodeStatuses(state = latestState) {
+function normalizeStoredNodeStatus(status = '') {
+  const normalized = String(status || '').trim() || 'pending';
+  return normalized === 'disabled' ? 'pending' : normalized;
+}
+
+function getStoredNodeStatuses(state = latestState) {
   const merged = { ...NODE_DEFAULT_STATUSES, ...(state?.nodeStatuses || {}) };
-  return Object.fromEntries(NODE_IDS.map((nodeId) => [nodeId, merged[nodeId] || 'pending']));
+  return Object.fromEntries(NODE_IDS.map((nodeId) => [
+    nodeId,
+    normalizeStoredNodeStatus(merged[nodeId]),
+  ]));
+}
+
+function getNodeStatuses(state = latestState) {
+  const merged = typeof getStoredNodeStatuses === 'function'
+    ? getStoredNodeStatuses(state)
+    : Object.fromEntries(NODE_IDS.map((nodeId) => {
+      const source = { ...NODE_DEFAULT_STATUSES, ...(state?.nodeStatuses || {}) };
+      const status = String(source[nodeId] || '').trim() || 'pending';
+      return [nodeId, status === 'disabled' ? 'pending' : status];
+    }));
+  return Object.fromEntries(NODE_IDS.map((nodeId) => [
+    nodeId,
+    typeof getDisplayNodeStatus === 'function'
+      ? getDisplayNodeStatus(nodeId, merged[nodeId] || 'pending', state)
+      : (merged[nodeId] || 'pending'),
+  ]));
 }
 
 function getStepStatuses(state = latestState) {
@@ -2293,6 +3244,9 @@ function getStepStatuses(state = latestState) {
 function getFirstUnfinishedNode(state = latestState) {
   const statuses = getNodeStatuses(state);
   for (const nodeId of NODE_IDS) {
+    if (statuses[nodeId] === 'disabled') {
+      continue;
+    }
     if (!isDoneStatus(statuses[nodeId])) {
       return nodeId;
     }
@@ -2321,13 +3275,13 @@ function getRunningSteps(state = latestState) {
 
 function hasSavedProgress(state = latestState) {
   const statuses = getNodeStatuses(state);
-  return Object.values(statuses).some((status) => status !== 'pending');
+  return Object.values(statuses).some((status) => status !== 'pending' && status !== 'disabled');
 }
 
 function isContributionModeSwitchBlocked(state = latestState) {
   const statuses = getStepStatuses(state);
   const anyRunning = Object.values(statuses).some((status) => status === 'running');
-  return anyRunning || isAutoRunLockedPhase() || isAutoRunPausedPhase() || isAutoRunScheduledPhase();
+  return anyRunning || isAutoRunLockedPhase() || isAutoRunPausedPhase();
 }
 
 function shouldOfferAutoModeChoice(state = latestState) {
@@ -2335,17 +3289,61 @@ function shouldOfferAutoModeChoice(state = latestState) {
 }
 
 function syncLatestState(nextState) {
-  const mergedNodeStatuses = nextState?.nodeStatuses
-    ? { ...NODE_DEFAULT_STATUSES, ...(latestState?.nodeStatuses || {}), ...nextState.nodeStatuses }
-    : getNodeStatuses(latestState);
+  const normalizedNextState = {
+    ...(nextState || {}),
+  };
+  if (
+    Object.prototype.hasOwnProperty.call(normalizedNextState, 'activeFlowId')
+    || Object.prototype.hasOwnProperty.call(normalizedNextState, 'flowId')
+  ) {
+    const fallbackFlowId = latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID;
+    const rawFlowId = Object.prototype.hasOwnProperty.call(normalizedNextState, 'activeFlowId')
+      ? normalizedNextState.activeFlowId
+      : normalizedNextState.flowId;
+    const normalizedFlowId = typeof normalizeFlowId === 'function'
+      ? normalizeFlowId(rawFlowId, fallbackFlowId)
+      : (String(rawFlowId || fallbackFlowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+    normalizedNextState.activeFlowId = normalizedFlowId;
+    normalizedNextState.flowId = normalizedFlowId;
+  }
+  const mergedNodeStatuses = normalizedNextState?.nodeStatuses
+    ? getStoredNodeStatuses({
+      nodeStatuses: { ...NODE_DEFAULT_STATUSES, ...(latestState?.nodeStatuses || {}), ...normalizedNextState.nodeStatuses },
+    })
+    : getStoredNodeStatuses(latestState);
 
   latestState = {
     ...(latestState || {}),
-    ...(nextState || {}),
+    ...normalizedNextState,
     nodeStatuses: mergedNodeStatuses,
   };
 
+  const activeFlowId = typeof normalizeFlowId === 'function'
+    ? normalizeFlowId(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID, DEFAULT_ACTIVE_FLOW_ID)
+    : (String(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+  const schema = typeof getSettingsSchema === 'function' ? getSettingsSchema() : null;
+  const selectedTargetId = schema?.getSelectedTargetId
+    ? schema.getSelectedTargetId(latestState, activeFlowId)
+    : (String(latestState?.targetId || '').trim().toLowerCase()
+      || (activeFlowId === 'kiro' ? 'kiro-rs' : 'cpa'));
+  latestState.targetId = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow(activeFlowId, selectedTargetId)
+    : selectedTargetId;
+
   renderAccountRecords(latestState);
+}
+
+function isContributionModeActiveForFlow(state = latestState, flowId = undefined) {
+  const rawFlowId = flowId !== undefined
+    ? flowId
+    : (state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID);
+  const normalizedFlowId = typeof normalizeFlowId === 'function'
+    ? normalizeFlowId(rawFlowId, DEFAULT_ACTIVE_FLOW_ID)
+    : (String(rawFlowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+  const stateFlowId = typeof normalizeFlowId === 'function'
+    ? normalizeFlowId(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID, DEFAULT_ACTIVE_FLOW_ID)
+    : (String(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+  return normalizedFlowId === stateFlowId && Boolean(state?.accountContributionEnabled);
 }
 
 let accountRunHistoryRefreshTimer = null;
@@ -2366,7 +3364,7 @@ function scheduleAccountRunHistoryRefresh(delayMs = 150) {
 }
 
 function normalizeOperationDelayEnabled(value) {
-  return typeof value === 'boolean' ? value : true;
+  return true;
 }
 
 function appendOperationDelayLog(enabled, level = 'info', message = '') {
@@ -2374,15 +3372,13 @@ function appendOperationDelayLog(enabled, level = 'info', message = '') {
     timestamp: Date.now(),
     level,
     message: message || (enabled
-      ? '操作间延迟已开启：页面输入、选择、点击、提交、继续、授权后等待 2 秒。'
-      : '操作间延迟已关闭：页面操作将连续执行。'),
+      ? '操作间延迟已固定开启。'
+      : '操作间延迟保持固定开启。'),
   });
 }
 
 function applyOperationDelayState(state = latestState, options = {}) {
   const enabled = options.restoreFailed ? true : normalizeOperationDelayEnabled(state?.operationDelayEnabled);
-  lastConfirmedOperationDelayEnabled = enabled;
-  if (inputOperationDelayEnabled) inputOperationDelayEnabled.checked = enabled;
   if (typeof syncLatestState === 'function') {
     syncLatestState({ operationDelayEnabled: enabled });
   }
@@ -2392,6 +3388,8 @@ function applyOperationDelayState(state = latestState, options = {}) {
 }
 
 async function persistOperationDelayToggle() {
+  applyOperationDelayState({ operationDelayEnabled: true });
+  return true;
   const nextEnabled = normalizeOperationDelayEnabled(inputOperationDelayEnabled?.checked);
   try {
     const response = await chrome.runtime.sendMessage({
@@ -2420,11 +3418,69 @@ function normalizePlusPaymentMethod(value = '') {
   const gopayValue = typeof PLUS_PAYMENT_METHOD_GOPAY !== 'undefined' ? PLUS_PAYMENT_METHOD_GOPAY : 'gopay';
   const gpcValue = typeof PLUS_PAYMENT_METHOD_GPC_HELPER !== 'undefined' ? PLUS_PAYMENT_METHOD_GPC_HELPER : 'gpc-helper';
   const paypalValue = typeof PLUS_PAYMENT_METHOD_PAYPAL !== 'undefined' ? PLUS_PAYMENT_METHOD_PAYPAL : 'paypal';
+  const paypalHostedValue = typeof PLUS_PAYMENT_METHOD_PAYPAL_HOSTED !== 'undefined' ? PLUS_PAYMENT_METHOD_PAYPAL_HOSTED : 'paypal-hosted';
+  const noneValue = typeof PLUS_PAYMENT_METHOD_NONE !== 'undefined' ? PLUS_PAYMENT_METHOD_NONE : 'none';
   const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === noneValue || normalized === 'no-payment' || normalized === 'skip-payment') {
+    return noneValue;
+  }
+  if (normalized === paypalHostedValue || normalized === 'paypal_direct' || normalized === 'paypal-direct') {
+    return paypalHostedValue;
+  }
   if (normalized === gpcValue) {
     return gpcValue;
   }
   return normalized === gopayValue ? gopayValue : paypalValue;
+}
+
+function normalizePlusHostedCheckoutOauthDelaySeconds(value) {
+  const numeric = Number(String(value ?? '').trim());
+  if (!Number.isFinite(numeric)) {
+    return DEFAULT_PLUS_HOSTED_CHECKOUT_OAUTH_DELAY_SECONDS;
+  }
+  return Math.min(120, Math.max(0, Math.floor(numeric)));
+}
+
+function normalizePlusAccountAccessStrategy(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION;
+  }
+  if (normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION;
+  }
+  return PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
+}
+
+function normalizePlusAccountAccessStrategyUiValue(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (
+    normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI
+    || normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+    || normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+  ) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI;
+  }
+  return PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
+}
+
+function getPlusAccountSessionStrategyForTarget(targetId = '') {
+  const normalizedTargetId = normalizePlusStrategyTargetId(targetId);
+  if (normalizedTargetId === 'sub2api') {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION;
+  }
+  if (normalizedTargetId === 'cpa') {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION;
+  }
+  return PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
+}
+
+function resolvePlusAccountAccessStrategyForTarget(value = '', targetId = '') {
+  const normalizedUiValue = normalizePlusAccountAccessStrategyUiValue(value);
+  if (normalizedUiValue !== PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
+  }
+  return getPlusAccountSessionStrategyForTarget(targetId);
 }
 
 function getSelectedPlusPaymentMethod(state = latestState) {
@@ -2435,145 +3491,154 @@ function getSelectedPlusPaymentMethod(state = latestState) {
   return normalizePlusPaymentMethod(state?.plusPaymentMethod || currentPlusPaymentMethod || defaultMethod);
 }
 
-function normalizeGpcHelperPhoneModeValue(value = '') {
-  const rootScope = typeof window !== 'undefined' ? window : globalThis;
-  if (rootScope.GoPayUtils?.normalizeGpcHelperPhoneMode) {
-    return rootScope.GoPayUtils.normalizeGpcHelperPhoneMode(value);
+function getRequestedPlusAccountAccessStrategy(state = latestState) {
+  const defaultStrategy = typeof DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY !== 'undefined'
+    ? DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY
+    : 'oauth';
+  const oauthStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH
+    : 'oauth';
+  const sub2apiSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+    : 'sub2api_codex_session';
+  const cpaSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+    : 'cpa_codex_session';
+  const sessionUiValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI
+    : 'codex_session';
+  const resolveTargetId = () => {
+    if (typeof getSelectedPanelMode === 'function') {
+      return getSelectedPanelMode();
+    }
+    if (typeof selectPanelMode !== 'undefined' && selectPanelMode?.value) {
+      return selectPanelMode.value;
+    }
+    return getSelectedTargetIdForState({
+      ...(latestState || {}),
+      ...(state || {}),
+      activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+      flowId: DEFAULT_ACTIVE_FLOW_ID,
+    }, DEFAULT_ACTIVE_FLOW_ID);
+  };
+  const resolveStrategyForTarget = typeof resolvePlusAccountAccessStrategyForTarget === 'function'
+    ? resolvePlusAccountAccessStrategyForTarget
+    : ((value = '', targetId = '') => {
+      const normalizedValue = String(value || '').trim().toLowerCase();
+      const isSessionImport = normalizedValue === sessionUiValue
+        || normalizedValue === sub2apiSessionStrategyValue
+        || normalizedValue === cpaSessionStrategyValue;
+      if (!isSessionImport) {
+        return oauthStrategyValue;
+      }
+      const normalizedTargetId = typeof normalizePlusStrategyTargetId === 'function'
+        ? normalizePlusStrategyTargetId(targetId)
+        : String(targetId || '').trim().toLowerCase();
+      if (normalizedTargetId === 'sub2api') {
+        return sub2apiSessionStrategyValue;
+      }
+      if (normalizedTargetId === 'cpa') {
+        return cpaSessionStrategyValue;
+      }
+      return oauthStrategyValue;
+    });
+  const fallbackStrategy = normalizePlusAccountAccessStrategy(
+    (typeof selectPlusAccountAccessStrategy !== 'undefined' && selectPlusAccountAccessStrategy?.dataset?.requestedValue)
+    || state?.plusAccountAccessStrategy
+    || currentPlusAccountAccessStrategy
+    || defaultStrategy
+  );
+  if (
+    typeof selectPlusAccountAccessStrategy !== 'undefined'
+    && selectPlusAccountAccessStrategy
+    && !selectPlusAccountAccessStrategy.disabled
+  ) {
+    return resolveStrategyForTarget(selectPlusAccountAccessStrategy.value || fallbackStrategy, resolveTargetId());
   }
+  return fallbackStrategy;
+}
+
+function normalizePlusStrategyTargetId(value = '') {
   const normalized = String(value || '').trim().toLowerCase();
-  return normalized === GPC_HELPER_PHONE_MODE_AUTO || normalized === 'builtin'
-    ? GPC_HELPER_PHONE_MODE_AUTO
-    : GPC_HELPER_PHONE_MODE_MANUAL;
+  if (normalized === 'sub2api') {
+    return 'sub2api';
+  }
+  if (normalized === 'codex2api') {
+    return 'codex2api';
+  }
+  return 'cpa';
 }
 
-function getGpcHelperAutoModeEnabled(state = latestState) {
-  return Boolean(state?.gopayHelperAutoModeEnabled);
+function getPlusAccountAccessStrategyContinuationLabel(strategy = '', targetId = '') {
+  const normalizedStrategy = normalizePlusAccountAccessStrategy(strategy);
+  if (normalizedStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION) {
+    return '导入当前 ChatGPT 会话到 SUB2API';
+  }
+  if (normalizedStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION) {
+    return '导入当前 ChatGPT 会话到 CPA';
+  }
+  return 'OAuth 登录';
 }
 
-function normalizeGpcAutoModePermissionValue(value) {
-  if (typeof value === 'boolean') {
-    return value;
+function getPlusAccountAccessStrategyDescription(strategy = '', targetId = '') {
+  const normalizedStrategy = normalizePlusAccountAccessStrategy(strategy);
+  const normalizedTargetId = normalizePlusStrategyTargetId(targetId);
+  if (normalizedStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION) {
+    return '复用当前 Plus 已登录会话，直接导入到 SUB2API';
   }
-  if (typeof value === 'number') {
-    if (value === 1) return true;
-    if (value === 0) return false;
+  if (normalizedStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION) {
+    return '复用当前 Plus 已登录会话，直接导入到 CPA';
   }
-  const normalized = String(value ?? '').trim().toLowerCase();
-  if (!normalized) {
-    return null;
+  if (normalizedTargetId === 'sub2api') {
+    return '通过 OAuth 回调创建 SUB2API 账号';
   }
-  if (['true', '1', 'yes', 'y', 'on', 'enabled', 'enable'].includes(normalized)) {
-    return true;
+  if (normalizedTargetId === 'codex2api') {
+    return '通过 OAuth 回调创建 Codex2API 账号';
   }
-  if (['false', '0', 'no', 'n', 'off', 'disabled', 'disable'].includes(normalized)) {
-    return false;
-  }
-  return null;
+  return '通过 OAuth 回调创建 CPA 账号';
 }
 
-function getGpcAutoModePermissionFromPayload(payload = {}) {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return null;
-  }
-  for (const key of ['auto_mode_enabled', 'autoModeEnabled', 'auto_enabled', 'autoEnabled']) {
-    if (payload[key] !== undefined) {
-      return normalizeGpcAutoModePermissionValue(payload[key]);
-    }
-  }
-  if (payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)) {
-    return getGpcAutoModePermissionFromPayload(payload.data);
-  }
-  return null;
-}
-
-function shouldPreserveSelectedGpcAutoMode(state = latestState) {
-  const payloadPermission = getGpcAutoModePermissionFromPayload(state?.gopayHelperBalancePayload);
-  return normalizeGpcHelperPhoneModeValue(state?.gopayHelperPhoneMode) === GPC_HELPER_PHONE_MODE_AUTO
-    && (Boolean(state?.gopayHelperAutoModeEnabled) || payloadPermission === true);
-}
-
-function hasGpcAutoModePermissionField(payload = {}) {
-  return getGpcAutoModePermissionFromPayload(payload) !== null;
-}
-
-function isGpcAutoModePermissionDenied(state = latestState) {
-  const payloadPermission = getGpcAutoModePermissionFromPayload(state?.gopayHelperBalancePayload);
-  return payloadPermission === false;
-}
-
-function normalizeGpcRemainingUsesValue(value) {
-  const rootScope = typeof window !== 'undefined' ? window : globalThis;
-  if (rootScope.GoPayUtils?.normalizeGpcRemainingUses) {
-    return rootScope.GoPayUtils.normalizeGpcRemainingUses(value);
-  }
-  if (value === undefined || value === null || String(value).trim() === '') {
-    return null;
-  }
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? Math.max(0, Math.floor(numeric)) : null;
-}
-
-function getGpcBalanceRemainingUsesFromResponse(response = {}) {
-  const rootScope = typeof window !== 'undefined' ? window : globalThis;
-  if (rootScope.GoPayUtils?.getGpcBalanceRemainingUses) {
-    const remaining = rootScope.GoPayUtils.getGpcBalanceRemainingUses(response?.data || response?.payload || response);
-    if (remaining !== null && remaining !== undefined) {
-      return remaining;
-    }
-  }
-  return normalizeGpcRemainingUsesValue(
-    response?.remainingUses
-    ?? response?.data?.remaining_uses
-    ?? response?.data?.remainingUses
-    ?? response?.payload?.data?.remaining_uses
-    ?? response?.payload?.remaining_uses
-    ?? response?.payload?.remainingUses
+function resolvePlusManualContinuationActionLabelFromState(state = latestState) {
+  const activeFlowId = String(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase();
+  const signupMethod = normalizeSignupMethod(state?.resolvedSignupMethod || state?.signupMethod || DEFAULT_SIGNUP_METHOD);
+  const plusModeEnabled = state?.plusModeEnabled === undefined ? true : Boolean(state?.plusModeEnabled);
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID;
+      if (normalizedFlowId === DEFAULT_ACTIVE_FLOW_ID) {
+        const normalizedTargetId = String(targetId || fallback || '').trim().toLowerCase();
+        return normalizedTargetId === 'sub2api' || normalizedTargetId === 'codex2api' ? normalizedTargetId : 'cpa';
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const getDefaultTargetIdForFlowSafe = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow
+    : ((flowId = DEFAULT_ACTIVE_FLOW_ID) => (String(flowId || '').trim().toLowerCase() === DEFAULT_ACTIVE_FLOW_ID ? 'cpa' : 'kiro-rs'));
+  const normalizePlusStrategyTargetIdSafe = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api' || normalized === 'codex2api') {
+        return normalized;
+      }
+      return 'cpa';
+    });
+  const targetId = normalizePlusStrategyTargetIdSafe(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(state, activeFlowId)
+      : normalizeTargetIdForFlowSafe(
+        activeFlowId,
+        state?.targetId || '',
+        getDefaultTargetIdForFlowSafe(activeFlowId)
+      )
   );
-}
-
-function getGpcAutoModeEnabledFromResponse(response = {}) {
-  if (typeof response?.autoModeEnabled === 'boolean') {
-    return response.autoModeEnabled;
-  }
-  const rootScope = typeof window !== 'undefined' ? window : globalThis;
-  if (rootScope.GoPayUtils?.isGpcAutoModeEnabled) {
-    return rootScope.GoPayUtils.isGpcAutoModeEnabled(response?.data || response?.payload || response);
-  }
-  return Boolean(
-    response?.data?.auto_mode_enabled
-    ?? response?.data?.autoModeEnabled
-    ?? response?.payload?.data?.auto_mode_enabled
-    ?? response?.payload?.auto_mode_enabled
-    ?? response?.payload?.autoModeEnabled
-  );
-}
-
-function normalizeGpcOtpChannelValue(value = '') {
-  const rootScope = typeof window !== 'undefined' ? window : globalThis;
-  if (rootScope.GoPayUtils?.normalizeGpcOtpChannel) {
-    return rootScope.GoPayUtils.normalizeGpcOtpChannel(value);
-  }
-  return String(value || '').trim().toLowerCase() === 'sms' ? 'sms' : 'whatsapp';
-}
-
-function normalizeGpcLocalSmsHelperBaseUrlValue(value = '') {
-  const fallback = 'http://127.0.0.1:18767';
-  const rawValue = String(value || fallback).trim();
-  try {
-    const parsed = new URL(rawValue);
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return fallback;
-    }
-    const endpointPath = parsed.pathname.replace(/\/+$/g, '') || '/';
-    if (['/otp', '/latest-otp', '/health'].includes(endpointPath)) {
-      parsed.pathname = '';
-      parsed.search = '';
-      parsed.hash = '';
-    }
-    return parsed.toString().replace(/\/$/, '');
-  } catch {
-    return fallback;
-  }
+  const strategy = normalizePlusAccountAccessStrategy(state?.plusAccountAccessStrategy || DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY);
+  const effectiveStrategy = plusModeEnabled && activeFlowId === DEFAULT_ACTIVE_FLOW_ID && signupMethod === SIGNUP_METHOD_EMAIL
+    ? strategy
+    : PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
+  return getPlusAccountAccessStrategyContinuationLabel(effectiveStrategy, targetId);
 }
 
 function hasOwnStateValue(source, key) {
@@ -2622,7 +3687,7 @@ function syncAutoRunState(source = {}) {
   const autoRunning = source.autoRunning !== undefined
     ? Boolean(source.autoRunning)
     : (source.autoRunPhase !== undefined || source.phase !== undefined
-      ? ['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase)
+      ? ['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase)
       : currentAutoRun.autoRunning);
 
   currentAutoRun = {
@@ -2631,7 +3696,6 @@ function syncAutoRunState(source = {}) {
     currentRun: readAutoRunStateValue(source, ['autoRunCurrentRun', 'currentRun'], currentAutoRun.currentRun),
     totalRuns: readAutoRunStateValue(source, ['autoRunTotalRuns', 'totalRuns'], currentAutoRun.totalRuns),
     attemptRun: readAutoRunStateValue(source, ['autoRunAttemptRun', 'attemptRun'], currentAutoRun.attemptRun),
-    scheduledAt: readAutoRunStateValue(source, ['scheduledAutoRunAt', 'scheduledAt'], currentAutoRun.scheduledAt),
     countdownAt: readAutoRunStateValue(source, ['autoRunCountdownAt', 'countdownAt'], currentAutoRun.countdownAt),
     countdownTitle: readAutoRunStateValue(source, ['autoRunCountdownTitle', 'countdownTitle'], currentAutoRun.countdownTitle),
     countdownNote: readAutoRunStateValue(source, ['autoRunCountdownNote', 'countdownNote'], currentAutoRun.countdownNote),
@@ -2641,8 +3705,7 @@ function syncAutoRunState(source = {}) {
 function isContributionButtonLocked() {
   const autoActive = currentAutoRun.autoRunning
     || isAutoRunLockedPhase()
-    || isAutoRunPausedPhase()
-    || isAutoRunScheduledPhase();
+    || isAutoRunPausedPhase();
   if (autoActive) {
     return false;
   }
@@ -2667,12 +3730,8 @@ function isAutoRunWaitingStepPhase() {
   return currentAutoRun.phase === 'waiting_step';
 }
 
-function isAutoRunScheduledPhase() {
-  return currentAutoRun.phase === 'scheduled';
-}
-
 function isAutoRunSourceSyncPhase(phase) {
-  return ['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
+  return ['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
 }
 
 function shouldSyncRunCountFromAutoRunSource(source = {}) {
@@ -2707,14 +3766,6 @@ function getAutoRunLabel(payload = currentAutoRun) {
     return ` (${payload.currentRun}/${payload.totalRuns}${attemptLabel})`;
   }
   return attemptLabel ? ` (${attemptLabel.slice(3)})` : '';
-}
-
-function normalizeAutoDelayMinutes(value) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) {
-    return AUTO_DELAY_DEFAULT_MINUTES;
-  }
-  return Math.min(AUTO_DELAY_MAX_MINUTES, Math.max(AUTO_DELAY_MIN_MINUTES, Math.floor(numeric)));
 }
 
 function normalizeAutoRunThreadIntervalMinutes(value) {
@@ -2860,8 +3911,12 @@ function restoreCustomEmailPoolEntriesFromState(state = {}) {
 }
 
 function usesCustomEmailPoolGenerator(provider = selectMailProvider.value) {
+  const providerUsesYydsMail = typeof isYydsMailProvider === 'function'
+    ? isYydsMailProvider(provider)
+    : String(provider || '').trim().toLowerCase() === 'yyds-mail';
   return !isCustomMailProvider(provider)
     && !isLuckmailProvider(provider)
+    && !providerUsesYydsMail
     && getSelectedEmailGenerator() === CUSTOM_EMAIL_POOL_GENERATOR;
 }
 
@@ -2936,12 +3991,6 @@ function updateFallbackThreadIntervalInputState() {
   inputAutoSkipFailuresThreadIntervalMinutes.disabled = Boolean(inputAutoSkipFailures.disabled);
 }
 
-function updateAutoDelayInputState() {
-  const scheduled = isAutoRunScheduledPhase();
-  inputAutoDelayEnabled.disabled = scheduled;
-  inputAutoDelayMinutes.disabled = scheduled || !inputAutoDelayEnabled.checked;
-}
-
 function formatCountdown(remainingMs) {
   const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
   const hours = Math.floor(totalSeconds / 3600);
@@ -2962,21 +4011,12 @@ function formatScheduleTime(timestamp) {
   });
 }
 
-function stopScheduledCountdownTicker() {
-  clearInterval(scheduledCountdownTimer);
-  scheduledCountdownTimer = null;
+function stopAutoRunCountdownTicker() {
+  clearInterval(autoRunCountdownTimer);
+  autoRunCountdownTimer = null;
 }
 
 function getActiveAutoRunCountdown() {
-  if (isAutoRunScheduledPhase() && Number.isFinite(currentAutoRun.scheduledAt)) {
-    return {
-      at: currentAutoRun.scheduledAt,
-      title: '已计划自动运行',
-      note: `计划于 ${formatScheduleTime(currentAutoRun.scheduledAt)} 开始`,
-      tone: 'scheduled',
-    };
-  }
-
   if (currentAutoRun.phase !== 'waiting_interval') {
     return null;
   }
@@ -2993,55 +4033,52 @@ function getActiveAutoRunCountdown() {
   };
 }
 
-function renderScheduledAutoRunInfo() {
-  if (!autoScheduleBar) {
+function renderAutoRunCountdownInfo() {
+  if (!autoCountdownBar) {
     return;
   }
 
   const countdown = getActiveAutoRunCountdown();
   if (!countdown) {
-    autoScheduleBar.style.display = 'none';
+    autoCountdownBar.style.display = 'none';
     return;
   }
 
   const remainingMs = countdown.at - Date.now();
-  autoScheduleBar.style.display = 'flex';
+  autoCountdownBar.style.display = 'flex';
   if (btnAutoRunNow) {
     btnAutoRunNow.hidden = false;
-    btnAutoRunNow.textContent = currentAutoRun.phase === 'waiting_interval' ? '立即继续' : '立即开始';
+    btnAutoRunNow.textContent = '立即继续';
   }
-  if (btnAutoCancelSchedule) {
-    btnAutoCancelSchedule.hidden = true;
-  }
-  autoScheduleTitle.textContent = countdown.title;
-  autoScheduleMeta.textContent = remainingMs > 0
+  autoCountdownTitle.textContent = countdown.title;
+  autoCountdownMeta.textContent = remainingMs > 0
     ? `${countdown.note ? `${countdown.note}，` : ''}剩余 ${formatCountdown(remainingMs)}`
     : '倒计时即将结束，正在准备继续...';
   return;
 }
 
-function syncScheduledCountdownTicker() {
-  renderScheduledAutoRunInfo();
+function syncAutoRunCountdownTicker() {
+  renderAutoRunCountdownInfo();
   if (getActiveAutoRunCountdown()) {
-    if (scheduledCountdownTimer) {
+    if (autoRunCountdownTimer) {
       return;
     }
 
-    scheduledCountdownTimer = setInterval(() => {
-      renderScheduledAutoRunInfo();
+    autoRunCountdownTimer = setInterval(() => {
+      renderAutoRunCountdownInfo();
       updateStatusDisplay(latestState);
     }, 1000);
     return;
   }
 
-  stopScheduledCountdownTicker();
+  stopAutoRunCountdownTicker();
   return;
 }
 
 function setDefaultAutoRunButton() {
   btnAutoRun.disabled = false;
   inputRunCount.disabled = shouldLockRunCountToEmailPool();
-  btnAutoRun.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> 自动';
+  btnAutoRun.textContent = '自动';
 }
 
 function normalizeCloudflareDomainValue(value = '') {
@@ -3091,6 +4128,54 @@ function normalizeCloudflareTempEmailReceiveMailboxValue(value = '') {
 
 function normalizeCloudflareTempEmailDomainValue(value = '') {
   return normalizeCloudflareDomainValue(value);
+}
+
+function normalizeCloudflareTempEmailSubdomainPrefixValue(value = '') {
+  let normalized = String(value || '').trim().toLowerCase();
+  if (!normalized) return '';
+  normalized = normalized.replace(/^@+/, '');
+  normalized = normalized.replace(/^https?:\/\//, '');
+  normalized = normalized.replace(/\/.*$/, '');
+  normalized = normalized.replace(/^\.+|\.+$/g, '');
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(normalized)) {
+    return '';
+  }
+  return normalized;
+}
+
+function buildCloudflareTempEmailEffectiveDomainValue(domain = '', subdomainPrefix = '', options = {}) {
+  const normalizedDomain = normalizeCloudflareTempEmailDomainValue(domain);
+  if (!normalizedDomain) return '';
+  const normalizedPrefix = normalizeCloudflareTempEmailSubdomainPrefixValue(subdomainPrefix);
+  if (options.requirePrefix && !normalizedPrefix) return '';
+  return normalizedPrefix ? `${normalizedPrefix}.${normalizedDomain}` : normalizedDomain;
+}
+
+function getCloudflareTempEmailSubdomainPrefixValidation(value = '') {
+  const raw = String(value || '').trim();
+  if (!raw) {
+    return {
+      raw,
+      normalized: '',
+      valid: false,
+      message: '请填写子域前缀',
+    };
+  }
+  const normalized = normalizeCloudflareTempEmailSubdomainPrefixValue(raw);
+  if (!normalized) {
+    return {
+      raw,
+      normalized: '',
+      valid: false,
+      message: '仅支持 1-63 位字母、数字或中划线，且不能以中划线开头或结尾',
+    };
+  }
+  return {
+    raw,
+    normalized,
+    valid: true,
+    message: '',
+  };
 }
 
 function normalizeCloudflareTempEmailDomains(values = []) {
@@ -3182,8 +4267,17 @@ function applyCloudflareTempEmailSettingsState(state = {}) {
   inputTempEmailCustomAuth.value = state?.cloudflareTempEmailCustomAuth || '';
   inputTempEmailReceiveMailbox.value = state?.cloudflareTempEmailReceiveMailbox || '';
   setCloudflareTempEmailLookupMode(state?.cloudflareTempEmailLookupMode);
-  if (inputTempEmailUseRandomSubdomain) {
-    inputTempEmailUseRandomSubdomain.checked = Boolean(state?.cloudflareTempEmailUseRandomSubdomain);
+  setCloudflareTempEmailSubdomainMode(
+    state?.cloudflareTempEmailUseFixedSubdomain
+      ? CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED
+      : (state?.cloudflareTempEmailUseRandomSubdomain
+        ? CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM
+        : CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_NONE)
+  );
+  if (inputTempEmailSubdomainPrefix) {
+    inputTempEmailSubdomainPrefix.value = normalizeCloudflareTempEmailSubdomainPrefixValue(
+      state?.cloudflareTempEmailSubdomainPrefix || ''
+    );
   }
   renderCloudflareTempEmailDomainOptions(state?.cloudflareTempEmailDomain || '');
   setCloudflareTempEmailDomainEditMode(false, { clearInput: true });
@@ -3207,10 +4301,25 @@ function applyCloudMailSettingsState(state = {}) {
   }
 }
 
+function applyYydsMailSettingsState(state = {}) {
+  const normalizeYydsBaseUrlValue = typeof normalizeYydsMailBaseUrl === 'function'
+    ? normalizeYydsMailBaseUrl
+    : ((value) => String(value || '').trim() || 'https://maliapi.215.im/v1');
+  if (inputYydsMailApiKey) {
+    inputYydsMailApiKey.value = state?.yydsMailApiKey || '';
+  }
+  if (inputYydsMailBaseUrl) {
+    inputYydsMailBaseUrl.value = normalizeYydsBaseUrlValue(state?.yydsMailBaseUrl);
+  }
+}
+
 function collectSettingsPayload() {
-  const defaultGpcHelperApiUrl = typeof DEFAULT_GPC_HELPER_API_URL !== 'undefined'
-    ? DEFAULT_GPC_HELPER_API_URL
+  const defaultGpcBaseUrl = typeof DEFAULT_GPC_BASE_URL !== 'undefined'
+    ? DEFAULT_GPC_BASE_URL
     : 'https://gpc.qlhazycoder.top';
+  const normalizeYydsBaseUrlValue = typeof normalizeYydsMailBaseUrl === 'function'
+    ? normalizeYydsMailBaseUrl
+    : ((value) => String(value || '').trim() || 'https://maliapi.215.im/v1');
   const { domains, activeDomain } = getCloudflareDomainsFromState();
   const selectedCloudflareDomain = normalizeCloudflareDomainValue(
     !cloudflareDomainEditMode ? selectCfDomain.value : activeDomain
@@ -3219,6 +4328,7 @@ function collectSettingsPayload() {
   const selectedCloudflareTempEmailDomain = normalizeCloudflareTempEmailDomainValue(
     !cloudflareTempEmailDomainEditMode ? selectTempEmailDomain.value : tempEmailActiveDomain
   ) || tempEmailActiveDomain;
+  const cloudflareTempEmailSubdomainMode = getSelectedCloudflareTempEmailSubdomainMode();
   const normalizeCloudMailBaseUrlInput = typeof normalizeCloudMailBaseUrlValue === 'function'
     ? normalizeCloudMailBaseUrlValue
     : normalizeCloudflareTempEmailBaseUrlValue;
@@ -3228,7 +4338,23 @@ function collectSettingsPayload() {
   const normalizeCloudMailDomainInput = typeof normalizeCloudMailDomainValue === 'function'
     ? normalizeCloudMailDomainValue
     : normalizeCloudflareTempEmailDomainValue;
-  const contributionModeEnabled = Boolean(latestState?.contributionMode);
+  const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID !== 'undefined'
+    ? DEFAULT_ACTIVE_FLOW_ID
+    : 'openai';
+  const activeFlowId = typeof getSelectedFlowId === 'function'
+    ? getSelectedFlowId(latestState)
+    : (() => {
+      const normalized = String(
+        latestState?.activeFlowId || latestState?.flowId || defaultFlowId
+      ).trim().toLowerCase();
+      if (normalized === 'codex') {
+        return defaultFlowId;
+      }
+      return normalized || defaultFlowId;
+    })();
+  const accountContributionEnabled = typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState, activeFlowId)
+    : (activeFlowId === defaultFlowId && Boolean(latestState?.accountContributionEnabled));
   const icloudFetchModeRawValue = typeof selectIcloudFetchMode !== 'undefined'
     ? String(selectIcloudFetchMode?.value || '')
     : '';
@@ -3317,35 +4443,51 @@ function collectSettingsPayload() {
       .map((line) => line.trim())
       .filter(Boolean)
       .join('\n'));
-  const normalizeGpcOtpChannelSafe = typeof normalizeGpcOtpChannelValue === 'function'
-    ? normalizeGpcOtpChannelValue
+  const normalizeMaDaoBaseUrlSafe = typeof normalizeMaDaoBaseUrlValue === 'function'
+    ? normalizeMaDaoBaseUrlValue
     : ((value = '') => {
-      const rootScope = typeof window !== 'undefined' ? window : globalThis;
-      if (rootScope.GoPayUtils?.normalizeGpcOtpChannel) {
-        return rootScope.GoPayUtils.normalizeGpcOtpChannel(value);
-      }
-      return String(value || '').trim().toLowerCase() === 'sms' ? 'sms' : 'whatsapp';
-    });
-  const normalizeGpcLocalSmsHelperBaseUrlSafe = typeof normalizeGpcLocalSmsHelperBaseUrlValue === 'function'
-    ? normalizeGpcLocalSmsHelperBaseUrlValue
-    : ((value = '') => {
-      const fallback = 'http://127.0.0.1:18767';
+      const fallback = 'http://127.0.0.1:7822';
       const rawValue = String(value || fallback).trim();
       try {
         const parsed = new URL(rawValue);
         if (!['http:', 'https:'].includes(parsed.protocol)) {
           return fallback;
         }
-        const endpointPath = parsed.pathname.replace(/\/+$/g, '') || '/';
-        if (['/otp', '/latest-otp', '/health'].includes(endpointPath)) {
-          parsed.pathname = '';
-          parsed.search = '';
-          parsed.hash = '';
-        }
+        parsed.pathname = parsed.pathname.replace(/\/api\/(?:acquire|poll|release|routing\/replace)$/i, '');
+        parsed.search = '';
+        parsed.hash = '';
         return parsed.toString().replace(/\/$/, '');
       } catch {
         return fallback;
       }
+    });
+  const normalizeMaDaoModeSafe = typeof normalizeMaDaoModeValue === 'function'
+    ? normalizeMaDaoModeValue
+    : ((value = '') => (String(value || '').trim().toLowerCase() === 'direct' ? 'direct' : 'routing_plan'));
+  const normalizeMaDaoIdentifierSafe = typeof normalizeMaDaoIdentifierValue === 'function'
+    ? normalizeMaDaoIdentifierValue
+    : ((value = '') => String(value || '').trim());
+  const normalizeMaDaoProviderIdSafe = typeof normalizeMaDaoProviderIdValue === 'function'
+    ? normalizeMaDaoProviderIdValue
+    : ((value = '') => String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, ''));
+  const normalizeMaDaoOperatorSafe = typeof normalizeMaDaoOperatorValue === 'function'
+    ? normalizeMaDaoOperatorValue
+    : ((value = '') => String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, ''));
+  const normalizeMaDaoCountrySafe = typeof normalizeMaDaoCountry === 'function'
+    ? normalizeMaDaoCountry
+    : ((value = '') => {
+      const trimmed = String(value || '').trim();
+      if (!trimmed) return '';
+      const lowered = trimmed.toLowerCase();
+      if (lowered === 'any' || lowered === 'local') return lowered;
+      if (/^[a-z]{2}$/i.test(trimmed)) return trimmed.toUpperCase();
+      return lowered.replace(/[^a-z0-9_-]+/g, '');
+    });
+  const normalizeMaDaoPriceSafe = typeof normalizeMaDaoPriceValue === 'function'
+    ? normalizeMaDaoPriceValue
+    : ((value = '') => {
+      const numeric = Number(String(value ?? '').trim());
+      return Number.isFinite(numeric) && numeric > 0 ? String(Math.round(numeric * 10000) / 10000) : '';
     });
   const getSelectedIpProxyEnabledSafe = typeof getSelectedIpProxyEnabled === 'function'
     ? getSelectedIpProxyEnabled
@@ -3505,6 +4647,43 @@ function collectSettingsPayload() {
   const nexSmsApiKeyValue = typeof inputNexSmsApiKey !== 'undefined' && inputNexSmsApiKey
     ? String(inputNexSmsApiKey.value || '')
     : String(latestState?.nexSmsApiKey || '');
+  const maDaoBaseUrlValue = typeof inputMaDaoBaseUrl !== 'undefined' && inputMaDaoBaseUrl
+    ? normalizeMaDaoBaseUrlSafe(inputMaDaoBaseUrl.value || latestState?.madaoBaseUrl)
+    : normalizeMaDaoBaseUrlSafe(latestState?.madaoBaseUrl);
+  const maDaoHttpSecretValue = typeof inputMaDaoHttpSecret !== 'undefined' && inputMaDaoHttpSecret
+    ? String(inputMaDaoHttpSecret.value || '')
+    : String(latestState?.madaoHttpSecret || '');
+  const maDaoModeValue = typeof selectMaDaoMode !== 'undefined' && selectMaDaoMode
+    ? normalizeMaDaoModeSafe(selectMaDaoMode.value || latestState?.madaoMode)
+    : normalizeMaDaoModeSafe(latestState?.madaoMode);
+  const maDaoRoutingPlanIdValue = typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId
+    ? normalizeMaDaoIdentifierSafe(selectMaDaoRoutingPlanId.value || '')
+    : normalizeMaDaoIdentifierSafe(latestState?.madaoRoutingPlanId || '');
+  const maDaoDirectModeValue = typeof MADAO_MODE_DIRECT !== 'undefined'
+    ? MADAO_MODE_DIRECT
+    : 'direct';
+  const shouldReadMaDaoDirectControls = maDaoModeValue === maDaoDirectModeValue;
+  const maDaoProviderIdValue = shouldReadMaDaoDirectControls && typeof selectMaDaoProviderId !== 'undefined' && selectMaDaoProviderId
+    ? normalizeMaDaoProviderIdSafe(selectMaDaoProviderId.value || '')
+    : normalizeMaDaoProviderIdSafe(latestState?.madaoProviderId || '');
+  const maDaoCountryValue = shouldReadMaDaoDirectControls && typeof selectMaDaoCountry !== 'undefined' && selectMaDaoCountry
+    ? normalizeMaDaoCountrySafe(selectMaDaoCountry.value || '')
+    : normalizeMaDaoCountrySafe(latestState?.madaoCountry || '');
+  const maDaoOperatorValue = shouldReadMaDaoDirectControls && typeof selectMaDaoOperator !== 'undefined' && selectMaDaoOperator
+    ? normalizeMaDaoOperatorSafe(selectMaDaoOperator.value || '')
+    : normalizeMaDaoOperatorSafe(latestState?.madaoOperator || '');
+  const maDaoAutoPickCountryValue = typeof inputMaDaoAutoPickCountry !== 'undefined' && inputMaDaoAutoPickCountry
+    ? Boolean(inputMaDaoAutoPickCountry.checked)
+    : (latestState?.madaoAutoPickCountry !== undefined ? Boolean(latestState.madaoAutoPickCountry) : true);
+  const maDaoReusePhoneValue = typeof inputMaDaoReusePhone !== 'undefined' && inputMaDaoReusePhone
+    ? Boolean(inputMaDaoReusePhone.checked)
+    : (latestState?.madaoReusePhone !== undefined ? Boolean(latestState.madaoReusePhone) : true);
+  const maDaoMinPriceValue = typeof inputMaDaoMinPrice !== 'undefined' && inputMaDaoMinPrice
+    ? normalizeMaDaoPriceSafe(inputMaDaoMinPrice.value)
+    : normalizeMaDaoPriceSafe(latestState?.madaoMinPrice || '');
+  const maDaoMaxPriceValue = typeof inputMaDaoMaxPrice !== 'undefined' && inputMaDaoMaxPrice
+    ? normalizeMaDaoPriceSafe(inputMaDaoMaxPrice.value)
+    : normalizeMaDaoPriceSafe(latestState?.madaoMaxPrice || '');
   const defaultHeroSmsReuseEnabled = typeof DEFAULT_HERO_SMS_REUSE_ENABLED !== 'undefined'
     ? DEFAULT_HERO_SMS_REUSE_ENABLED
     : true;
@@ -3552,6 +4731,9 @@ function collectSettingsPayload() {
   const defaultHeroSmsAcquirePriority = typeof DEFAULT_HERO_SMS_ACQUIRE_PRIORITY !== 'undefined'
     ? DEFAULT_HERO_SMS_ACQUIRE_PRIORITY
     : (typeof HERO_SMS_ACQUIRE_PRIORITY_COUNTRY !== 'undefined' ? HERO_SMS_ACQUIRE_PRIORITY_COUNTRY : 'country');
+  const normalizeHeroSmsOperatorSafe = typeof normalizeHeroSmsOperatorValue === 'function'
+    ? normalizeHeroSmsOperatorValue
+    : ((value = '') => String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '') || 'any');
   const heroSmsAcquirePriorityValue = typeof selectHeroSmsAcquirePriority !== 'undefined' && selectHeroSmsAcquirePriority
     ? normalizeHeroSmsAcquirePriority(selectHeroSmsAcquirePriority.value)
     : normalizeHeroSmsAcquirePriority(
@@ -3559,6 +4741,9 @@ function collectSettingsPayload() {
         ? DEFAULT_HERO_SMS_ACQUIRE_PRIORITY
         : 'country'
     );
+  const heroSmsOperatorValue = typeof selectHeroSmsOperator !== 'undefined' && selectHeroSmsOperator
+    ? normalizeHeroSmsOperatorSafe(selectHeroSmsOperator.value || latestState?.heroSmsOperator)
+    : normalizeHeroSmsOperatorSafe(latestState?.heroSmsOperator);
   const currentPhoneSmsMaxPriceValue = typeof inputHeroSmsMaxPrice !== 'undefined' && inputHeroSmsMaxPrice
     ? normalizePhoneSmsMaxPriceValue(inputHeroSmsMaxPrice.value, phoneSmsProviderValue)
     : '';
@@ -3734,19 +4919,82 @@ function collectSettingsPayload() {
       const normalized = String(value || '').trim().toLowerCase();
       return normalized === 'sub2api' || normalized === 'codex2api' ? normalized : 'cpa';
     });
-  const rawPanelMode = normalizePanelModeSafe(selectPanelMode?.value || latestState?.panelMode || 'cpa');
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || defaultFlowId;
+      if (normalizedFlowId === defaultFlowId) {
+        return normalizePanelModeSafe(targetId || fallback);
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const resolvePlusAccountAccessStrategyForTargetSafe = typeof resolvePlusAccountAccessStrategyForTarget === 'function'
+    ? resolvePlusAccountAccessStrategyForTarget
+    : ((value = '', targetId = '') => {
+      const oauthStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH !== 'undefined'
+        ? PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH
+        : 'oauth';
+      const sub2apiSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION !== 'undefined'
+        ? PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+        : 'sub2api_codex_session';
+      const cpaSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION !== 'undefined'
+        ? PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+        : 'cpa_codex_session';
+      const sessionUiValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI !== 'undefined'
+        ? PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI
+        : 'codex_session';
+      const normalizedValue = String(value || '').trim().toLowerCase();
+      const isSessionImport = normalizedValue === sessionUiValue
+        || normalizedValue === sub2apiSessionStrategyValue
+        || normalizedValue === cpaSessionStrategyValue;
+      if (!isSessionImport) {
+        return oauthStrategyValue;
+      }
+      const normalizedTargetId = typeof normalizePlusStrategyTargetId === 'function'
+        ? normalizePlusStrategyTargetId(targetId)
+        : normalizePanelModeSafe(targetId || '');
+      if (normalizedTargetId === 'sub2api') {
+        return sub2apiSessionStrategyValue;
+      }
+      if (normalizedTargetId === 'cpa') {
+        return cpaSessionStrategyValue;
+      }
+      return oauthStrategyValue;
+    });
+  const selectedTargetId = typeof getSelectedTargetId === 'function'
+    ? getSelectedTargetId(activeFlowId)
+    : normalizeTargetIdForFlowSafe(
+      activeFlowId,
+      selectPanelMode?.value || latestState?.targetId || '',
+      typeof getDefaultTargetIdForFlow === 'function'
+        ? getDefaultTargetIdForFlow(activeFlowId)
+        : (activeFlowId === defaultFlowId ? 'cpa' : 'kiro-rs')
+    );
+  const openAiTargetId = normalizePanelModeSafe(
+    activeFlowId === defaultFlowId
+      ? selectedTargetId
+      : getSelectedPanelMode(latestState)
+  );
   const rawPlusModeEnabled = typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
     ? Boolean(inputPlusModeEnabled.checked)
     : Boolean(latestState?.plusModeEnabled);
+  const requestedPlusAccountAccessStrategy = typeof getRequestedPlusAccountAccessStrategy === 'function'
+    ? getRequestedPlusAccountAccessStrategy(latestState)
+    : normalizePlusAccountAccessStrategy(latestState?.plusAccountAccessStrategy || DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY);
   const rawPhoneVerificationEnabled = Boolean(inputPhoneVerificationEnabled?.checked);
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: rawPanelMode,
+      activeFlowId,
+      targetId: selectedTargetId,
       signupMethod: selectedSignupMethod,
       state: {
         ...(latestState || {}),
-        panelMode: rawPanelMode,
+        activeFlowId,
+        flowId: activeFlowId,
+        targetId: selectedTargetId,
         plusModeEnabled: rawPlusModeEnabled,
+        plusAccountAccessStrategy: requestedPlusAccountAccessStrategy,
         phoneVerificationEnabled: rawPhoneVerificationEnabled,
         signupMethod: selectedSignupMethod,
       },
@@ -3758,20 +5006,28 @@ function collectSettingsPayload() {
       }) || null;
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
-          activeFlowId: latestState?.activeFlowId,
-          panelMode: rawPanelMode,
+          activeFlowId,
+          targetId: selectedTargetId,
           signupMethod: selectedSignupMethod,
           state: {
             ...(latestState || {}),
-            panelMode: rawPanelMode,
+            activeFlowId,
+            flowId: activeFlowId,
+            targetId: selectedTargetId,
             plusModeEnabled: rawPlusModeEnabled,
+            plusAccountAccessStrategy: requestedPlusAccountAccessStrategy,
             phoneVerificationEnabled: rawPhoneVerificationEnabled,
             signupMethod: selectedSignupMethod,
           },
         })
         : null;
     })();
-  const effectivePanelMode = capabilityState?.effectivePanelMode || capabilityState?.panelMode || rawPanelMode;
+  const effectiveTargetId = capabilityState?.effectiveTargetId || selectedTargetId;
+  const effectiveOpenAiTargetId = normalizePanelModeSafe(
+    activeFlowId === defaultFlowId
+      ? effectiveTargetId
+      : openAiTargetId
+  );
   const effectivePlusModeEnabled = capabilityState
     ? Boolean(capabilityState.runtimeLocks?.plusModeEnabled)
     : rawPlusModeEnabled;
@@ -3780,25 +5036,6 @@ function collectSettingsPayload() {
     : rawPhoneVerificationEnabled;
   const effectiveSignupMethod = capabilityState?.effectiveSignupMethod || selectedSignupMethod;
   const plusPaymentMethod = getSelectedPlusPaymentMethod();
-  const normalizeGpcHelperPhoneModeSafe = typeof normalizeGpcHelperPhoneModeValue === 'function'
-    ? normalizeGpcHelperPhoneModeValue
-    : ((value = '') => String(value || '').trim().toLowerCase() === 'auto' || String(value || '').trim().toLowerCase() === 'builtin' ? 'auto' : 'manual');
-  const selectedGpcPhoneMode = normalizeGpcHelperPhoneModeSafe(
-    typeof selectGpcHelperPhoneMode !== 'undefined' && selectGpcHelperPhoneMode
-      ? selectGpcHelperPhoneMode.value
-      : (latestState?.gopayHelperPhoneMode || 'manual')
-  );
-  const effectiveGpcPhoneMode = selectedGpcPhoneMode;
-  const selectedGpcOtpChannel = normalizeGpcOtpChannelSafe(
-    typeof selectGpcHelperOtpChannel !== 'undefined' && selectGpcHelperOtpChannel
-      ? selectGpcHelperOtpChannel.value
-      : (latestState?.gopayHelperOtpChannel || 'whatsapp')
-  );
-  const selectedGpcLocalSmsHelperEnabled = effectiveGpcPhoneMode === 'auto' ? false : Boolean(
-    typeof inputGpcHelperLocalSmsEnabled !== 'undefined' && inputGpcHelperLocalSmsEnabled
-      ? inputGpcHelperLocalSmsEnabled.checked
-      : latestState?.gopayHelperLocalSmsHelperEnabled
-  );
   const selectedSub2ApiGroupName = String(inputSub2ApiGroup.value || '').trim();
   const sub2apiGroupNames = [];
   const seenSub2ApiGroupNames = new Set();
@@ -3834,10 +5071,56 @@ function collectSettingsPayload() {
       const numeric = Number(String(value ?? '').trim());
       return Number.isSafeInteger(numeric) && numeric >= 1 ? numeric : 1;
     });
+  const flowRegistryApi = typeof getFlowRegistry === 'function' ? getFlowRegistry() : null;
+  const defaultKiroRsUrl = String(flowRegistryApi?.DEFAULT_KIRO_RS_URL || '').trim();
+  const normalizeKiroTargetIdSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((_flowId, targetId = '', fallback = 'kiro-rs') => {
+      const normalized = String(targetId || '').trim().toLowerCase();
+      return normalized || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const currentKiroRsUrlValue = typeof inputKiroRsUrl !== 'undefined' && inputKiroRsUrl
+    ? String(inputKiroRsUrl.value ?? '').trim()
+    : null;
+  const currentKiroRsKeyValue = typeof inputKiroRsKey !== 'undefined' && inputKiroRsKey
+    ? String(inputKiroRsKey.value ?? '').trim()
+    : null;
+  const currentGrokWebchat2ApiUrlValue = typeof inputGrokWebchat2ApiUrl !== 'undefined' && inputGrokWebchat2ApiUrl
+    ? String(inputGrokWebchat2ApiUrl.value ?? '').trim()
+    : null;
+  const currentGrokWebchat2ApiKeyValue = typeof inputGrokWebchat2ApiKey !== 'undefined' && inputGrokWebchat2ApiKey
+    ? String(inputGrokWebchat2ApiKey.value ?? '').trim()
+    : null;
+  const currentGrokWebchat2ApiPoolValue = typeof selectGrokWebchat2ApiPool !== 'undefined' && selectGrokWebchat2ApiPool
+    ? String(selectGrokWebchat2ApiPool.value ?? '').trim().toLowerCase()
+    : null;
+  const normalizeHostedCheckoutDelaySecondsSafe = typeof normalizePlusHostedCheckoutOauthDelaySeconds === 'function'
+    ? normalizePlusHostedCheckoutOauthDelaySeconds
+    : ((value) => {
+      const numeric = Number(String(value ?? '').trim());
+      if (!Number.isFinite(numeric)) {
+        return 3;
+      }
+      return Math.min(120, Math.max(0, Math.floor(numeric)));
+    });
   return {
-    ...(contributionModeEnabled ? {} : {
-      panelMode: effectivePanelMode,
-    }),
+    activeFlowId,
+    targetId: effectiveTargetId,
+    kiroRsUrl: currentKiroRsUrlValue !== null
+      ? (currentKiroRsUrlValue || defaultKiroRsUrl)
+      : (String(latestState?.kiroRsUrl || defaultKiroRsUrl).trim() || defaultKiroRsUrl),
+    kiroRsKey: currentKiroRsKeyValue !== null
+      ? currentKiroRsKeyValue
+      : String(latestState?.kiroRsKey || '').trim(),
+    grokWebchat2ApiUrl: currentGrokWebchat2ApiUrlValue !== null
+      ? currentGrokWebchat2ApiUrlValue
+      : String(latestState?.grokWebchat2ApiUrl || '').trim(),
+    grokWebchat2ApiAdminKey: currentGrokWebchat2ApiKeyValue !== null
+      ? currentGrokWebchat2ApiKeyValue
+      : String(latestState?.grokWebchat2ApiAdminKey || '').trim(),
+    grokWebchat2ApiPool: currentGrokWebchat2ApiPoolValue !== null
+      ? currentGrokWebchat2ApiPoolValue
+      : String(latestState?.grokWebchat2ApiPool || 'auto').trim().toLowerCase(),
     vpsUrl: inputVpsUrl.value.trim(),
     vpsPassword: inputVpsPassword.value,
     localCpaStep9Mode: getSelectedLocalCpaStep9Mode(),
@@ -3876,6 +5159,20 @@ function collectSettingsPayload() {
     codex2apiAdminKey: inputCodex2ApiAdminKey.value.trim(),
     plusModeEnabled: effectivePlusModeEnabled,
     plusPaymentMethod,
+    plusAccountAccessStrategy: activeFlowId === defaultFlowId
+      ? resolvePlusAccountAccessStrategyForTargetSafe(requestedPlusAccountAccessStrategy, effectiveOpenAiTargetId)
+      : requestedPlusAccountAccessStrategy,
+    hostedCheckoutVerificationUrl: typeof inputHostedCheckoutVerificationUrl !== 'undefined' && inputHostedCheckoutVerificationUrl
+      ? String(inputHostedCheckoutVerificationUrl.value || '').trim()
+      : String(latestState?.hostedCheckoutVerificationUrl || '').trim(),
+    hostedCheckoutPhoneNumber: typeof inputHostedCheckoutPhone !== 'undefined' && inputHostedCheckoutPhone
+      ? String(inputHostedCheckoutPhone.value || '').trim()
+      : String(latestState?.hostedCheckoutPhoneNumber || '').trim(),
+    plusHostedCheckoutOauthDelaySeconds: normalizeHostedCheckoutDelaySecondsSafe(
+      typeof inputPlusHostedCheckoutOauthDelaySeconds !== 'undefined' && inputPlusHostedCheckoutOauthDelaySeconds
+        ? inputPlusHostedCheckoutOauthDelaySeconds.value
+        : latestState?.plusHostedCheckoutOauthDelaySeconds
+    ),
     paypalEmail: String(currentPayPalAccount?.email || latestState?.paypalEmail || '').trim(),
     paypalPassword: String(currentPayPalAccount?.password || latestState?.paypalPassword || ''),
     currentPayPalAccountId: String(latestState?.currentPayPalAccountId || '').trim(),
@@ -3900,42 +5197,26 @@ function collectSettingsPayload() {
       : (typeof inputGoPayPin !== 'undefined' && inputGoPayPin
         ? String(inputGoPayPin.value || '')
         : String(latestState?.gopayPin || '')),
-    gopayHelperApiUrl: window.GoPayUtils?.normalizeGpcHelperBaseUrl
-      ? window.GoPayUtils.normalizeGpcHelperBaseUrl(defaultGpcHelperApiUrl)
-      : String(defaultGpcHelperApiUrl).trim().replace(/\/+$/g, ''),
-    gopayHelperApiKey: typeof inputGpcHelperCardKey !== 'undefined' && inputGpcHelperCardKey
-      ? String(inputGpcHelperCardKey.value || '').trim()
-      : String(latestState?.gopayHelperApiKey || latestState?.gopayHelperCardKey || '').trim(),
-    gopayHelperCardKey: '',
-    gopayHelperPhoneMode: effectiveGpcPhoneMode,
-    gopayHelperCountryCode: window.GoPayUtils?.normalizeGoPayCountryCode
-      ? window.GoPayUtils.normalizeGoPayCountryCode(typeof selectGpcHelperCountryCode !== 'undefined' && selectGpcHelperCountryCode ? selectGpcHelperCountryCode.value : latestState?.gopayHelperCountryCode)
-      : (typeof selectGpcHelperCountryCode !== 'undefined' && selectGpcHelperCountryCode
-        ? String(selectGpcHelperCountryCode.value || '+86').trim()
-        : String(latestState?.gopayHelperCountryCode || '+86').trim()),
-    gopayHelperPhoneNumber: window.GoPayUtils?.normalizeGoPayPhone
-      ? window.GoPayUtils.normalizeGoPayPhone(typeof inputGpcHelperPhone !== 'undefined' && inputGpcHelperPhone ? inputGpcHelperPhone.value : latestState?.gopayHelperPhoneNumber)
-      : (typeof inputGpcHelperPhone !== 'undefined' && inputGpcHelperPhone
-        ? String(inputGpcHelperPhone.value || '').trim()
-        : String(latestState?.gopayHelperPhoneNumber || '').trim()),
-    gopayHelperPin: window.GoPayUtils?.normalizeGoPayPin
-      ? window.GoPayUtils.normalizeGoPayPin(typeof inputGpcHelperPin !== 'undefined' && inputGpcHelperPin ? inputGpcHelperPin.value : latestState?.gopayHelperPin)
-      : (typeof inputGpcHelperPin !== 'undefined' && inputGpcHelperPin
-        ? String(inputGpcHelperPin.value || '')
-        : String(latestState?.gopayHelperPin || '')),
-    gopayHelperOtpChannel: selectedGpcOtpChannel,
-    gopayHelperLocalSmsHelperEnabled: selectedGpcLocalSmsHelperEnabled,
-    gopayHelperLocalSmsHelperUrl: normalizeGpcLocalSmsHelperBaseUrlSafe(
-      typeof inputGpcHelperLocalSmsUrl !== 'undefined' && inputGpcHelperLocalSmsUrl
-        ? inputGpcHelperLocalSmsUrl.value
-        : (latestState?.gopayHelperLocalSmsHelperUrl || '')
-    ),
-    ...(contributionModeEnabled ? {} : {
+    gpcBaseUrl: window.GoPayUtils?.normalizeGpcBaseUrl
+      ? window.GoPayUtils.normalizeGpcBaseUrl(defaultGpcBaseUrl)
+      : String(defaultGpcBaseUrl).trim().replace(/\/+$/g, ''),
+    gpcCardKey: typeof inputGpcCardKey !== 'undefined' && inputGpcCardKey
+      ? normalizeGpcCardKeyInput(inputGpcCardKey.value || '')
+      : normalizeGpcCardKeyInput(latestState?.gpcCardKey || ''),
+    ...(accountContributionEnabled ? {} : {
       customPassword: inputPassword.value,
     }),
     mailProvider: selectMailProvider.value,
     mail2925Mode: getSelectedMail2925Mode(),
     mail2925UseAccountPool,
+    customMailReceiveMode: typeof getSelectedCustomMailReceiveMode === 'function'
+      ? getSelectedCustomMailReceiveMode()
+      : 'manual',
+    customMailHelperBaseUrl: typeof normalizeCustomMailHelperBaseUrl === 'function'
+      ? normalizeCustomMailHelperBaseUrl(typeof inputCustomMailHelperBaseUrl !== 'undefined' && inputCustomMailHelperBaseUrl
+        ? inputCustomMailHelperBaseUrl.value
+        : '')
+      : 'http://127.0.0.1:17374',
     currentMail2925AccountId: String(latestState?.currentMail2925AccountId || '').trim(),
     emailGenerator: selectEmailGenerator.value,
     customMailProviderPool: typeof normalizeCustomEmailPoolEntries === 'function'
@@ -3950,7 +5231,7 @@ function collectSettingsPayload() {
     icloudFetchMode: (icloudFetchModeRawValue.trim().toLowerCase() === 'always_new'
       ? 'always_new'
       : 'reuse_existing'),
-    ...(contributionModeEnabled ? {} : {
+    ...(accountContributionEnabled ? {} : {
       accountRunHistoryTextEnabled: true,
       accountRunHistoryHelperBaseUrl: normalizeAccountRunHistoryHelperBaseUrlValue(inputAccountRunHistoryHelperBaseUrl?.value),
     }),
@@ -3973,7 +5254,13 @@ function collectSettingsPayload() {
       ? getSelectedCloudflareTempEmailLookupMode()
       : 'receive-mailbox',
     cloudflareTempEmailReceiveMailbox: normalizeCloudflareTempEmailReceiveMailboxValue(inputTempEmailReceiveMailbox.value),
-    cloudflareTempEmailUseRandomSubdomain: Boolean(inputTempEmailUseRandomSubdomain?.checked),
+    cloudflareTempEmailUseRandomSubdomain: cloudflareTempEmailSubdomainMode
+      === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM,
+    cloudflareTempEmailUseFixedSubdomain: cloudflareTempEmailSubdomainMode
+      === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED,
+    cloudflareTempEmailSubdomainPrefix: normalizeCloudflareTempEmailSubdomainPrefixValue(
+      inputTempEmailSubdomainPrefix?.value || ''
+    ),
     cloudflareTempEmailDomain: selectedCloudflareTempEmailDomain,
     cloudflareTempEmailDomains: tempEmailDomains,
     cloudMailBaseUrl: normalizeCloudMailBaseUrlInput((typeof inputCloudMailBaseUrl !== 'undefined' && inputCloudMailBaseUrl) ? inputCloudMailBaseUrl.value : ''),
@@ -3981,17 +5268,17 @@ function collectSettingsPayload() {
     cloudMailAdminPassword: (typeof inputCloudMailAdminPassword !== 'undefined' && inputCloudMailAdminPassword) ? inputCloudMailAdminPassword.value : '',
     cloudMailReceiveMailbox: normalizeCloudMailReceiveMailboxInput((typeof inputCloudMailReceiveMailbox !== 'undefined' && inputCloudMailReceiveMailbox) ? inputCloudMailReceiveMailbox.value : ''),
     cloudMailDomain: normalizeCloudMailDomainInput((typeof inputCloudMailDomain !== 'undefined' && inputCloudMailDomain) ? inputCloudMailDomain.value : ''),
+    yydsMailApiKey: (typeof inputYydsMailApiKey !== 'undefined' && inputYydsMailApiKey) ? inputYydsMailApiKey.value.trim() : '',
+    yydsMailBaseUrl: normalizeYydsBaseUrlValue((typeof inputYydsMailBaseUrl !== 'undefined' && inputYydsMailBaseUrl) ? inputYydsMailBaseUrl.value : ''),
     autoRunSkipFailures: inputAutoSkipFailures.checked,
     autoRunFallbackThreadIntervalMinutes: normalizeAutoRunThreadIntervalMinutes(inputAutoSkipFailuresThreadIntervalMinutes.value),
     step6CookieCleanupEnabled: typeof inputStep6CookieCleanupEnabled !== 'undefined' && inputStep6CookieCleanupEnabled
       ? Boolean(inputStep6CookieCleanupEnabled.checked)
       : false,
-    autoRunDelayEnabled: inputAutoDelayEnabled.checked,
-    autoRunDelayMinutes: normalizeAutoDelayMinutes(inputAutoDelayMinutes.value),
+    stepExecutionRangeByFlow: typeof buildStepExecutionRangeByFlowPayload === 'function'
+      ? buildStepExecutionRangeByFlowPayload(latestState?.stepExecutionRangeByFlow)
+      : (latestState?.stepExecutionRangeByFlow || {}),
     autoStepDelaySeconds: normalizeAutoStepDelaySeconds(inputAutoStepDelaySeconds.value),
-    oauthFlowTimeoutEnabled: typeof inputOAuthFlowTimeoutEnabled !== 'undefined' && inputOAuthFlowTimeoutEnabled
-      ? Boolean(inputOAuthFlowTimeoutEnabled.checked)
-      : true,
     phoneVerificationEnabled: effectivePhoneVerificationEnabled,
     signupMethod: effectiveSignupMethod,
     phoneSignupReloginAfterBindEmailEnabled: typeof inputPhoneSignupReloginAfterBindEmail !== 'undefined' && inputPhoneSignupReloginAfterBindEmail
@@ -4011,11 +5298,23 @@ function collectSettingsPayload() {
     nexSmsApiKey: nexSmsApiKeyValue,
     nexSmsCountryOrder: nexSmsCountryOrderValue,
     nexSmsServiceCode: nexSmsServiceCodeValue,
+    madaoBaseUrl: maDaoBaseUrlValue,
+    madaoHttpSecret: maDaoHttpSecretValue,
+    madaoMode: maDaoModeValue,
+    madaoRoutingPlanId: maDaoRoutingPlanIdValue,
+    madaoProviderId: maDaoProviderIdValue,
+    madaoCountry: maDaoCountryValue,
+    madaoOperator: maDaoOperatorValue,
+    madaoAutoPickCountry: maDaoAutoPickCountryValue,
+    madaoReusePhone: maDaoReusePhoneValue,
+    madaoMinPrice: maDaoMinPriceValue,
+    madaoMaxPrice: maDaoMaxPriceValue,
     phoneSmsReuseEnabled: phoneSmsReuseEnabledValue,
     heroSmsReuseEnabled: heroSmsReuseEnabledValue,
     freePhoneReuseEnabled: freePhoneReuseEnabledValue,
     freePhoneReuseAutoEnabled: freePhoneReuseAutoEnabledValue,
     heroSmsAcquirePriority: heroSmsAcquirePriorityValue,
+    heroSmsOperator: heroSmsOperatorValue,
     heroSmsMinPrice: heroSmsMinPriceValue,
     heroSmsMaxPrice: heroSmsMaxPriceValue,
     heroSmsPreferredPrice: heroSmsPreferredPriceValue,
@@ -4048,10 +5347,49 @@ function normalizeMail2925Mode(value = '') {
     : DEFAULT_MAIL_2925_MODE;
 }
 
+function normalizeCustomMailReceiveMode(value = '') {
+  return String(value || '').trim().toLowerCase() === CUSTOM_MAIL_RECEIVE_MODE_HELPER
+    ? CUSTOM_MAIL_RECEIVE_MODE_HELPER
+    : DEFAULT_CUSTOM_MAIL_RECEIVE_MODE;
+}
+
+function getSelectedCustomMailReceiveMode() {
+  return normalizeCustomMailReceiveMode(selectCustomMailReceiveMode?.value);
+}
+
+function normalizeCustomMailHelperBaseUrl(value = '') {
+  const trimmed = String(value || '').trim();
+  const candidate = trimmed || DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  try {
+    const parsed = new URL(candidate);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+    }
+    parsed.hash = '';
+    parsed.search = '';
+    parsed.pathname = parsed.pathname.replace(/\/+$/, '');
+    const path = parsed.pathname === '/' ? '' : parsed.pathname;
+    return `${parsed.origin}${path}` || DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  } catch {
+    return DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  }
+}
+
 function normalizeCloudflareTempEmailLookupMode(value = '') {
   return String(value || '').trim().toLowerCase() === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
     ? CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
     : DEFAULT_CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE;
+}
+
+function normalizeCloudflareTempEmailSubdomainMode(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM) {
+    return CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM;
+  }
+  if (normalized === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED) {
+    return CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED;
+  }
+  return DEFAULT_CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE;
 }
 
 function normalizeHotmailServiceMode(value = '') {
@@ -4096,12 +5434,18 @@ function normalizePhoneSmsProvider(value = '') {
   const nexSmsProvider = typeof PHONE_SMS_PROVIDER_NEXSMS !== 'undefined'
     ? PHONE_SMS_PROVIDER_NEXSMS
     : 'nexsms';
+  const maDaoProvider = typeof PHONE_SMS_PROVIDER_MADAO !== 'undefined'
+    ? PHONE_SMS_PROVIDER_MADAO
+    : 'madao';
   const normalized = String(value || '').trim().toLowerCase();
   if (normalized === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return PHONE_SMS_PROVIDER_FIVE_SIM;
   }
   if (normalized === nexSmsProvider) {
     return nexSmsProvider;
+  }
+  if (normalized === maDaoProvider) {
+    return maDaoProvider;
   }
   return PHONE_SMS_PROVIDER_HERO_SMS;
 }
@@ -4132,7 +5476,17 @@ function getPhoneSmsProviderLabel(provider = getSelectedPhoneSmsProvider()) {
   if (typeof window !== 'undefined' && window.PhoneSmsProviderRegistry?.getProviderLabel) {
     return window.PhoneSmsProviderRegistry.getProviderLabel(provider);
   }
-  return normalizePhoneSmsProvider(provider) === PHONE_SMS_PROVIDER_FIVE_SIM ? '5sim' : 'HeroSMS';
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
+    return '5sim';
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_NEXSMS) {
+    return 'NexSMS';
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    return 'MaDao';
+  }
+  return 'HeroSMS';
 }
 
 function isFiveSimProviderSelected() {
@@ -4140,31 +5494,62 @@ function isFiveSimProviderSelected() {
 }
 
 function normalizePhoneSmsCountryId(value, provider = getSelectedPhoneSmsProvider()) {
-  if (normalizePhoneSmsProvider(provider) === PHONE_SMS_PROVIDER_FIVE_SIM) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return normalizeFiveSimCountryId(value);
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_NEXSMS) {
+    return normalizeNexSmsCountryIdValue(value, -1);
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    return normalizeMaDaoCountry(value);
   }
   return normalizeHeroSmsCountryId(value);
 }
 
 function normalizePhoneSmsCountryLabel(value = '', provider = getSelectedPhoneSmsProvider()) {
-  if (normalizePhoneSmsProvider(provider) === PHONE_SMS_PROVIDER_FIVE_SIM) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return normalizeFiveSimCountryLabel(value);
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_NEXSMS) {
+    return normalizeNexSmsCountryLabel(value);
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    return String(value || '').trim();
   }
   return normalizeHeroSmsCountryLabel(value);
 }
 
 function normalizePhoneSmsMaxPriceValue(value = '', provider = getSelectedPhoneSmsProvider()) {
-  if (normalizePhoneSmsProvider(provider) === PHONE_SMS_PROVIDER_FIVE_SIM) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return normalizeFiveSimMaxPriceValue(value);
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    return normalizeMaDaoPriceValue(value);
   }
   return normalizeHeroSmsMaxPriceValue(value);
 }
 
 function normalizePhoneSmsMinPriceValue(value = '', provider = getSelectedPhoneSmsProvider()) {
-  if (normalizePhoneSmsProvider(provider) === PHONE_SMS_PROVIDER_FIVE_SIM) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return normalizeFiveSimMaxPriceValue(value);
   }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    return normalizeMaDaoPriceValue(value);
+  }
   return normalizeHeroSmsMaxPriceValue(value);
+}
+
+function getPhoneSmsProviderCount() {
+  const rootScope = typeof window !== 'undefined' ? window : globalThis;
+  const registryIds = rootScope.PhoneSmsProviderRegistry?.getProviderIds?.();
+  if (Array.isArray(registryIds) && registryIds.length) {
+    return registryIds.length;
+  }
+  return DEFAULT_PHONE_SMS_PROVIDER_ORDER.length;
 }
 
 function normalizeFiveSimCountryId(value, fallback = DEFAULT_FIVE_SIM_COUNTRY_ID) {
@@ -4293,6 +5678,582 @@ function normalizeHeroSmsMaxPriceValue(value = '') {
   return String(Math.round(numeric * 10000) / 10000);
 }
 
+function normalizeMaDaoBaseUrlValue(value = '') {
+  const rawValue = String(value || DEFAULT_MADAO_BASE_URL).trim();
+  try {
+    const parsed = new URL(rawValue);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return DEFAULT_MADAO_BASE_URL;
+    }
+    const endpointPath = parsed.pathname.replace(/\/+$/g, '');
+    if (['/api/acquire', '/api/poll', '/api/release', '/api/routing/replace'].includes(endpointPath)) {
+      parsed.pathname = '';
+      parsed.search = '';
+      parsed.hash = '';
+    }
+    return parsed.toString().replace(/\/+$/, '');
+  } catch {
+    return DEFAULT_MADAO_BASE_URL;
+  }
+}
+
+function normalizeMaDaoModeValue(value = '') {
+  return String(value || '').trim().toLowerCase() === MADAO_MODE_DIRECT
+    ? MADAO_MODE_DIRECT
+    : DEFAULT_MADAO_MODE;
+}
+
+function normalizeMaDaoIdentifierValue(value = '') {
+  return String(value || '').trim();
+}
+
+function normalizeMaDaoRoutingPlanIdValue(value = '') {
+  return normalizeMaDaoIdentifierValue(value);
+}
+
+function normalizeMaDaoProviderIdValue(value = '') {
+  return String(value || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+}
+
+function normalizeMaDaoOperatorValue(value = '') {
+  const rawValue = String(value || '').trim();
+  const compactValue = rawValue.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  if (!rawValue || compactValue === 'any' || compactValue === 'anyoperator') {
+    return '';
+  }
+  return rawValue.toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+}
+
+function normalizeMaDaoCountry(value = '') {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const lowered = trimmed.toLowerCase();
+  if (lowered === 'any' || lowered === 'local') {
+    return lowered;
+  }
+  if (/^[a-z]{2}$/i.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  return lowered.replace(/[^a-z0-9_-]+/g, '');
+}
+
+function formatMaDaoCountryDisplayLabel(value = '', label = '', labelZh = '') {
+  const country = normalizeMaDaoCountry(value);
+  const sourceLabelZh = String(labelZh || '').trim();
+  const sourceLabel = String(label || '').trim();
+  if (!country) {
+    return sourceLabelZh || sourceLabel;
+  }
+  if (country === 'local') {
+    return sourceLabelZh || '本地';
+  }
+  if (country === 'any') {
+    return sourceLabelZh || '任意国家';
+  }
+  return sourceLabelZh || sourceLabel || country;
+}
+
+function normalizeMaDaoPriceValue(value = '') {
+  const rawValue = String(value ?? '').trim();
+  if (!rawValue) {
+    return '';
+  }
+  const numeric = Number(rawValue);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return '';
+  }
+  return String(Math.round(numeric * 10000) / 10000);
+}
+
+function createSelectOptionElement(value = '', label = '', title = '') {
+  const option = typeof document !== 'undefined' && typeof document.createElement === 'function'
+    ? document.createElement('option')
+    : { value: '', textContent: '', title: '', selected: false };
+  option.value = String(value || '');
+  option.textContent = String(label || value || '').trim();
+  const normalizedTitle = String(title || '').trim();
+  if (normalizedTitle) {
+    option.title = normalizedTitle;
+  }
+  return option;
+}
+
+function setSelectOptions(selectEl, items = [], options = {}) {
+  if (!selectEl) {
+    return;
+  }
+  const placeholder = String(options.placeholder || '').trim();
+  const includeEmpty = options.includeEmpty !== false;
+  const emptyValue = options.emptyValue !== undefined ? String(options.emptyValue) : '';
+  const selectedValue = String(options.value !== undefined ? options.value : selectEl.value || '').trim();
+  const optionItems = [];
+  if (includeEmpty) {
+    optionItems.push({
+      value: emptyValue,
+      label: placeholder || '请选择',
+    });
+  }
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const value = String(item?.value ?? '').trim();
+    if (!value) {
+      return;
+    }
+    optionItems.push({
+      value,
+      label: String(item?.label || value).trim(),
+      hint: String(item?.hint || '').trim(),
+    });
+  });
+
+  if (typeof selectEl.replaceChildren === 'function') {
+    selectEl.replaceChildren(...optionItems.map((item) => createSelectOptionElement(item.value, item.label, item.hint)));
+  } else if (typeof selectEl.appendChild === 'function') {
+    selectEl.innerHTML = '';
+    optionItems.forEach((item) => {
+      selectEl.appendChild(createSelectOptionElement(item.value, item.label, item.hint));
+    });
+  } else {
+    selectEl.options = optionItems.map((item) => createSelectOptionElement(item.value, item.label, item.hint));
+  }
+
+  const values = new Set(optionItems.map((item) => item.value));
+  const nextValue = values.has(selectedValue)
+    ? selectedValue
+    : (includeEmpty ? emptyValue : (optionItems[0]?.value || ''));
+  selectEl.value = nextValue;
+  Array.from(selectEl.options || []).forEach((option) => {
+    option.selected = String(option.value || '') === nextValue;
+  });
+}
+
+function buildMaDaoRoutingPlanOptions(items = [], selectedValue = '') {
+  const selectedPlanId = normalizeMaDaoRoutingPlanIdValue(selectedValue);
+  const seen = new Set();
+  const normalizedItems = [];
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const value = normalizeMaDaoRoutingPlanIdValue(
+      item?.value
+      || item?.id
+      || item?.routing_plan_id
+      || item?.routingPlanId
+      || ''
+    );
+    if (!value || seen.has(value)) {
+      return;
+    }
+    seen.add(value);
+    normalizedItems.push({
+      value,
+      label: String(item?.label || item?.name || value).trim() || value,
+      hint: String(item?.hint || item?.description || '').trim(),
+      service: String(item?.service || '').trim().toLowerCase(),
+    });
+  });
+  if (selectedPlanId && !seen.has(selectedPlanId)) {
+    normalizedItems.unshift({
+      value: selectedPlanId,
+      label: selectedPlanId,
+      hint: '已保存的路由计划',
+    });
+  }
+  return normalizedItems;
+}
+
+function setMaDaoRoutingPlanSelectOptions(selectedValue = latestState?.madaoRoutingPlanId || '') {
+  const normalizedSelected = normalizeMaDaoRoutingPlanIdValue(selectedValue);
+  const options = buildMaDaoRoutingPlanOptions(maDaoRoutingPlanOptions, normalizedSelected);
+  setSelectOptions(selectMaDaoRoutingPlanId, options, {
+    placeholder: '请先刷新路由计划',
+    value: normalizedSelected,
+  });
+}
+
+function normalizeMaDaoOptionListItems(items = [], selectedValue = '', normalizeValue = normalizeMaDaoIdentifierValue, selectedHint = '已保存的选项') {
+  const normalizedSelected = normalizeValue(selectedValue);
+  const seen = new Set();
+  const normalizedItems = [];
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const value = normalizeValue(
+      item?.value
+      || item?.id
+      || item?.provider
+      || item?.provider_value
+      || item?.providerValue
+      || item?.country
+      || item?.operator
+      || ''
+    );
+    if (!value || seen.has(value)) {
+      return;
+    }
+    seen.add(value);
+    normalizedItems.push({
+      value,
+      label: String(item?.label || item?.name || item?.display_name || item?.displayName || value).trim() || value,
+      labelZh: String(item?.label_zh || item?.labelZh || item?.display_name_zh || item?.displayNameZh || '').trim(),
+      hint: String(item?.hint || item?.description || item?.provider_value || item?.providerValue || '').trim(),
+      enabled: item?.enabled !== false,
+    });
+  });
+  if (normalizedSelected && !seen.has(normalizedSelected)) {
+    normalizedItems.unshift({
+      value: normalizedSelected,
+      label: normalizedSelected,
+      hint: selectedHint,
+      enabled: true,
+    });
+  }
+  return normalizedItems.filter((item) => item.enabled !== false);
+}
+
+function resolveMaDaoOptionSelectedValue(items = [], selectedValue = '', normalizeValue = normalizeMaDaoIdentifierValue) {
+  const normalizedSelected = normalizeValue(selectedValue);
+  if (!normalizedSelected) {
+    return '';
+  }
+  const sourceItems = Array.isArray(items) ? items : [];
+  for (const item of sourceItems) {
+    const value = normalizeValue(
+      item?.value
+      || item?.id
+      || item?.provider
+      || item?.provider_value
+      || item?.providerValue
+      || item?.country
+      || item?.operator
+      || ''
+    );
+    if (!value) {
+      continue;
+    }
+    const aliases = [
+      item?.value,
+      item?.id,
+      item?.provider,
+      item?.provider_value,
+      item?.providerValue,
+      item?.country,
+      item?.operator,
+      item?.label,
+      item?.label_zh,
+      item?.labelZh,
+      item?.name,
+      item?.display_name,
+      item?.displayName,
+    ];
+    if (aliases.some((alias) => normalizeValue(alias || '') === normalizedSelected)) {
+      return value;
+    }
+  }
+  return normalizedSelected;
+}
+
+function setMaDaoProviderSelectOptions(selectedValue = latestState?.madaoProviderId || '') {
+  const normalizedSelected = resolveMaDaoOptionSelectedValue(
+    maDaoProviderOptions,
+    selectedValue,
+    normalizeMaDaoProviderIdValue
+  );
+  const options = normalizeMaDaoOptionListItems(
+    maDaoProviderOptions,
+    normalizedSelected,
+    normalizeMaDaoProviderIdValue,
+    '已保存的服务商'
+  );
+  setSelectOptions(selectMaDaoProviderId, options, {
+    placeholder: '请先刷新服务商',
+    value: normalizedSelected,
+  });
+}
+
+function setMaDaoCountrySelectOptions(selectedValue = latestState?.madaoCountry || '') {
+  const normalizedSelected = resolveMaDaoOptionSelectedValue(
+    maDaoCountryOptions,
+    selectedValue,
+    normalizeMaDaoCountry
+  );
+  const options = normalizeMaDaoOptionListItems(
+    maDaoCountryOptions,
+    normalizedSelected,
+    normalizeMaDaoCountry,
+    '已保存的国家'
+  ).map((item) => ({
+    ...item,
+    label: formatMaDaoCountryDisplayLabel(item.value, item.label, item.labelZh),
+  }));
+  setSelectOptions(selectMaDaoCountry, options, {
+    placeholder: '请先选择服务商',
+    value: normalizedSelected,
+  });
+}
+
+function setMaDaoOperatorSelectOptions(selectedValue = latestState?.madaoOperator || '') {
+  const normalizedSelected = resolveMaDaoOptionSelectedValue(
+    maDaoOperatorOptions,
+    selectedValue,
+    normalizeMaDaoOperatorValue
+  );
+  const options = normalizeMaDaoOptionListItems(
+    maDaoOperatorOptions,
+    normalizedSelected,
+    normalizeMaDaoOperatorValue,
+    '已保存的线路'
+  );
+  setSelectOptions(selectMaDaoOperator, options, {
+    placeholder: '任意线路',
+    value: normalizedSelected,
+  });
+}
+
+function buildMaDaoRequestUrl(path = '', baseUrl = '') {
+  const normalizedBaseUrl = normalizeMaDaoBaseUrlValue(baseUrl || latestState?.madaoBaseUrl || DEFAULT_MADAO_BASE_URL);
+  return new URL(String(path || '').replace(/^\/+/, ''), `${normalizedBaseUrl.replace(/\/+$/, '')}/`).toString();
+}
+
+function buildMaDaoRequestHeaders(httpSecret = '') {
+  const headers = { Accept: 'application/json' };
+  const normalizedSecret = String(httpSecret || '').trim();
+  if (normalizedSecret) {
+    headers.Authorization = `Bearer ${normalizedSecret}`;
+  }
+  return headers;
+}
+
+async function fetchMaDaoJson(path = '', options = {}) {
+  const baseUrl = typeof inputMaDaoBaseUrl !== 'undefined' && inputMaDaoBaseUrl
+    ? normalizeMaDaoBaseUrlValue(inputMaDaoBaseUrl.value || latestState?.madaoBaseUrl)
+    : normalizeMaDaoBaseUrlValue(latestState?.madaoBaseUrl);
+  const httpSecret = typeof inputMaDaoHttpSecret !== 'undefined' && inputMaDaoHttpSecret
+    ? String(inputMaDaoHttpSecret.value || '')
+    : String(latestState?.madaoHttpSecret || '');
+  const response = await fetch(buildMaDaoRequestUrl(path, baseUrl), {
+    method: options.method || 'GET',
+    headers: {
+      ...buildMaDaoRequestHeaders(httpSecret),
+      ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    cache: 'no-store',
+  });
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = { message: text };
+    }
+  }
+  if (!response.ok) {
+    const message = String(payload?.message || payload?.error || response.statusText || `HTTP ${response.status}`).trim();
+    throw new Error(message || 'MaDao 请求失败');
+  }
+  return payload;
+}
+
+function getMaDaoRoutingPlansFromPayload(payload = {}) {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (Array.isArray(payload?.plans)) {
+    return payload.plans;
+  }
+  if (Array.isArray(payload?.data?.plans)) {
+    return payload.data.plans;
+  }
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+  if (Array.isArray(payload?.items)) {
+    return payload.items;
+  }
+  return [];
+}
+
+function getMaDaoProvidersFromPayload(payload = {}) {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (Array.isArray(payload?.providers)) {
+    return payload.providers;
+  }
+  if (Array.isArray(payload?.data?.providers)) {
+    return payload.data.providers;
+  }
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+  if (Array.isArray(payload?.items)) {
+    return payload.items;
+  }
+  return [];
+}
+
+function getMaDaoOptionItemsFromPayload(payload = {}) {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (Array.isArray(payload?.items)) {
+    return payload.items;
+  }
+  if (Array.isArray(payload?.data?.items)) {
+    return payload.data.items;
+  }
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+  return [];
+}
+
+function getSelectedMaDaoProviderId() {
+  return normalizeMaDaoProviderIdValue(
+    typeof selectMaDaoProviderId !== 'undefined' && selectMaDaoProviderId
+      ? selectMaDaoProviderId.value
+      : latestState?.madaoProviderId
+  );
+}
+
+function getSelectedMaDaoCountry() {
+  return normalizeMaDaoCountry(
+    typeof selectMaDaoCountry !== 'undefined' && selectMaDaoCountry
+      ? selectMaDaoCountry.value
+      : latestState?.madaoCountry
+  );
+}
+
+async function loadMaDaoRoutingPlans(options = {}) {
+  const selectedValue = normalizeMaDaoRoutingPlanIdValue(
+    typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId
+      ? selectMaDaoRoutingPlanId.value
+      : latestState?.madaoRoutingPlanId
+  );
+  const payload = await fetchMaDaoJson('/api/routing-plans');
+  const plans = getMaDaoRoutingPlansFromPayload(payload);
+  maDaoRoutingPlanOptions = plans
+    .filter((plan) => plan?.enabled !== false)
+    .filter((plan) => {
+      const service = String(plan?.service || '').trim().toLowerCase();
+      return !service || service === 'openai';
+    })
+    .map((plan) => ({
+      value: normalizeMaDaoRoutingPlanIdValue(plan?.id || plan?.routing_plan_id || plan?.routingPlanId || plan?.value || ''),
+      label: String(plan?.name || plan?.label || plan?.id || plan?.routing_plan_id || '').trim(),
+      hint: String(plan?.description || plan?.hint || '').trim(),
+      service: String(plan?.service || '').trim().toLowerCase(),
+    }))
+    .filter((plan) => plan.value);
+  setMaDaoRoutingPlanSelectOptions(selectedValue);
+  updateHeroSmsPlatformDisplay();
+  if (!options.silent && typeof showToast === 'function') {
+    showToast('已刷新 MaDao 路由计划。', 'info', 1600);
+  }
+  return maDaoRoutingPlanOptions;
+}
+
+async function loadMaDaoProviders(options = {}) {
+  const selectedValue = normalizeMaDaoProviderIdValue(
+    (typeof selectMaDaoProviderId !== 'undefined' && selectMaDaoProviderId
+      ? selectMaDaoProviderId.value
+      : '')
+      || latestState?.madaoProviderId
+  );
+  const payload = await fetchMaDaoJson('/api/providers');
+  maDaoProviderOptions = getMaDaoProvidersFromPayload(payload)
+    .filter((provider) => provider?.enabled !== false)
+    .map((provider) => ({
+      value: normalizeMaDaoProviderIdValue(provider?.id || provider?.value || provider?.provider || ''),
+      label: String(provider?.name || provider?.label || provider?.id || provider?.value || '').trim(),
+      hint: String(provider?.description || provider?.hint || provider?.protocol_label || provider?.protocolLabel || provider?.kind || '').trim(),
+      enabled: provider?.enabled !== false,
+    }))
+    .filter((provider) => provider.value);
+  setMaDaoProviderSelectOptions(selectedValue);
+  if (!options.skipChildren && getSelectedMaDaoProviderId()) {
+    await loadMaDaoCountries({ silent: true }).catch(() => {
+      setMaDaoCountrySelectOptions(latestState?.madaoCountry || '');
+      setMaDaoOperatorSelectOptions(latestState?.madaoOperator || '');
+    });
+  }
+  updateHeroSmsPlatformDisplay();
+  if (!options.silent && typeof showToast === 'function') {
+    showToast('已刷新 MaDao 服务商。', 'info', 1600);
+  }
+  return maDaoProviderOptions;
+}
+
+async function loadMaDaoCountries(options = {}) {
+  const providerId = getSelectedMaDaoProviderId();
+  const selectedValue = normalizeMaDaoCountry(
+    (typeof selectMaDaoCountry !== 'undefined' && selectMaDaoCountry
+      ? selectMaDaoCountry.value
+      : '')
+      || latestState?.madaoCountry
+  );
+  if (!providerId) {
+    maDaoCountryOptions = [];
+    maDaoOperatorOptions = [];
+    setMaDaoCountrySelectOptions(selectedValue);
+    setMaDaoOperatorSelectOptions(latestState?.madaoOperator || '');
+    return maDaoCountryOptions;
+  }
+  const payload = await fetchMaDaoJson(`/api/providers/${encodeURIComponent(providerId)}/countries`);
+  maDaoCountryOptions = getMaDaoOptionItemsFromPayload(payload);
+  setMaDaoCountrySelectOptions(selectedValue);
+  if (!options.skipChildren) {
+    await loadMaDaoOperators({ silent: true }).catch(() => {
+      setMaDaoOperatorSelectOptions(latestState?.madaoOperator || '');
+    });
+  }
+  updateHeroSmsPlatformDisplay();
+  if (!options.silent && typeof showToast === 'function') {
+    showToast('已刷新 MaDao 国家。', 'info', 1600);
+  }
+  return maDaoCountryOptions;
+}
+
+async function loadMaDaoOperators(options = {}) {
+  const providerId = getSelectedMaDaoProviderId();
+  const country = getSelectedMaDaoCountry();
+  const selectedValue = normalizeMaDaoOperatorValue(
+    typeof selectMaDaoOperator !== 'undefined' && selectMaDaoOperator
+      ? selectMaDaoOperator.value
+      : latestState?.madaoOperator
+  );
+  if (!providerId) {
+    maDaoOperatorOptions = [];
+    setMaDaoOperatorSelectOptions(selectedValue);
+    return maDaoOperatorOptions;
+  }
+  const payload = await fetchMaDaoJson(`/api/providers/${encodeURIComponent(providerId)}/operators`, {
+    method: 'POST',
+    body: country ? { country } : {},
+  });
+  maDaoOperatorOptions = getMaDaoOptionItemsFromPayload(payload);
+  setMaDaoOperatorSelectOptions(selectedValue);
+  updateHeroSmsPlatformDisplay();
+  if (!options.silent && typeof showToast === 'function') {
+    showToast('已刷新 MaDao 线路。', 'info', 1600);
+  }
+  return maDaoOperatorOptions;
+}
+
+function getSelectedMaDaoRoutingPlanLabel(value = '') {
+  const selectedValue = normalizeMaDaoRoutingPlanIdValue(
+    value
+    || (typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId
+      ? selectMaDaoRoutingPlanId.value
+      : latestState?.madaoRoutingPlanId)
+    || ''
+  );
+  if (!selectedValue) {
+    return 'routing plan';
+  }
+  const matched = maDaoRoutingPlanOptions.find((item) => normalizeMaDaoRoutingPlanIdValue(item?.value) === selectedValue);
+  return String(matched?.label || selectedValue).trim() || 'routing plan';
+}
+
 function normalizePhoneSmsProviderValue(value = '') {
   const rootScope = typeof window !== 'undefined' ? window : globalThis;
   if (rootScope.PhoneSmsProviderRegistry?.normalizeProviderId) {
@@ -4305,6 +6266,7 @@ function normalizePhoneSmsProviderOrderValue(value = [], fallbackOrder = []) {
   if (rootScope.PhoneSmsProviderRegistry?.normalizeProviderOrder) {
     return rootScope.PhoneSmsProviderRegistry.normalizeProviderOrder(value, fallbackOrder);
   }
+  const providerLimit = getPhoneSmsProviderCount();
   const source = Array.isArray(value)
     ? value
     : String(value || '')
@@ -4324,7 +6286,7 @@ function normalizePhoneSmsProviderOrderValue(value = [], fallbackOrder = []) {
   });
 
   if (normalized.length) {
-    return normalized.slice(0, 3);
+    return normalized.slice(0, providerLimit);
   }
 
   const fallback = Array.isArray(fallbackOrder) ? fallbackOrder : [];
@@ -4339,7 +6301,7 @@ function normalizePhoneSmsProviderOrderValue(value = [], fallbackOrder = []) {
     }
     fallbackNormalized.push(provider);
   });
-  return fallbackNormalized.slice(0, 3);
+  return fallbackNormalized.slice(0, providerLimit);
 }
 function formatPhoneSmsProviderOrderSummary(order = []) {
   const normalized = normalizePhoneSmsProviderOrderValue(order, []);
@@ -4357,9 +6319,10 @@ function updatePhoneSmsProviderOrderSummary(order = []) {
     displayPhoneSmsProviderOrder.textContent = formatPhoneSmsProviderOrderSummary(normalized);
   }
   if (btnPhoneSmsProviderOrderMenu) {
+    const providerCount = getPhoneSmsProviderCount();
     btnPhoneSmsProviderOrderMenu.textContent = normalized.length
-      ? `${normalized.map((provider) => getPhoneSmsProviderLabel(provider)).join(' / ')} (${normalized.length}/3)`
-      : `未选择 (0/3)`;
+      ? `${normalized.map((provider) => getPhoneSmsProviderLabel(provider)).join(' / ')} (${normalized.length}/${providerCount})`
+      : `未选择 (0/${providerCount})`;
   }
 }
 
@@ -4431,7 +6394,7 @@ function renderPhoneSmsProviderOrderMenu() {
 }
 
 function syncPhoneSmsProviderOrderFromSelect(options = {}) {
-  const selectionLimit = Math.max(1, Math.floor(Number(options.maxSelection) || 3));
+  const selectionLimit = Math.max(1, Math.floor(Number(options.maxSelection) || getPhoneSmsProviderCount()));
   const enforceMax = options.enforceMax !== false;
   const ensureDefault = options.ensureDefault !== false;
   const syncProvider = Boolean(options.syncProvider);
@@ -4500,6 +6463,19 @@ function applyPhoneSmsProviderOrderSelection(order = [], options = {}) {
     enforceMax: true,
     syncProvider,
     showLimitToast: false,
+  });
+}
+
+function setPhoneSmsProviderOrderPrimary(provider = DEFAULT_PHONE_SMS_PROVIDER) {
+  const normalizedProvider = normalizePhoneSmsProviderValue(provider);
+  const currentOrder = normalizePhoneSmsProviderOrderValue(phoneSmsProviderOrderSelection, []);
+  const nextOrder = [
+    normalizedProvider,
+    ...currentOrder.filter((entry) => normalizePhoneSmsProviderValue(entry) !== normalizedProvider),
+  ];
+  return applyPhoneSmsProviderOrderSelection(nextOrder, {
+    ensureDefault: false,
+    syncProvider: false,
   });
 }
 
@@ -4865,6 +6841,21 @@ function normalizeHeroSmsAcquirePriority(value = '') {
   return HERO_SMS_ACQUIRE_PRIORITY_COUNTRY;
 }
 
+function normalizeHeroSmsOperatorValue(value = '', fallback = DEFAULT_HERO_SMS_OPERATOR) {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+  if (normalized) {
+    return normalized;
+  }
+  const fallbackNormalized = String(fallback || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+  return fallbackNormalized || DEFAULT_HERO_SMS_OPERATOR;
+}
+
 function normalizeHeroSmsCountryFallbackList(value = []) {
   const source = Array.isArray(value)
     ? value
@@ -5007,6 +6998,63 @@ function normalizeHeroSmsFetchErrorMessage(error) {
     return '网络不可用或被拦截';
   }
   return message;
+}
+
+function normalizeHeroSmsCountryPayloadEntries(source) {
+  if (Array.isArray(source)) {
+    return source;
+  }
+  if (!source || typeof source !== 'object') {
+    return [];
+  }
+  return Object.values(source)
+    .filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry));
+}
+
+function parseHeroSmsCountryPayload(payload) {
+  const candidateSources = [
+    payload?.value,
+    payload?.data,
+    payload?.countries,
+    payload?.result,
+    payload,
+  ];
+  for (const source of candidateSources) {
+    const entries = normalizeHeroSmsCountryPayloadEntries(source);
+    if (entries.length) {
+      return entries;
+    }
+  }
+  return [];
+}
+
+function parseHeroSmsOperatorsPayload(payload) {
+  const source = payload?.countryOperators || payload?.operators || payload?.data || payload?.result || payload;
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    return new Map();
+  }
+  const result = new Map();
+  Object.entries(source).forEach(([countryId, operators]) => {
+    const normalizedCountryId = Math.floor(Number(countryId));
+    if (!Number.isFinite(normalizedCountryId) || normalizedCountryId <= 0 || !Array.isArray(operators)) {
+      return;
+    }
+    const seen = new Set();
+    const normalizedOperators = operators
+      .map((operator) => normalizeHeroSmsOperatorValue(operator, ''))
+      .filter(Boolean)
+      .filter((operator) => {
+        if (seen.has(operator)) {
+          return false;
+        }
+        seen.add(operator);
+        return true;
+      });
+    if (normalizedOperators.length) {
+      result.set(String(normalizedCountryId), normalizedOperators);
+    }
+  });
+  return result;
 }
 
 function normalizeHeroSmsPriceForPreview(value) {
@@ -5316,12 +7364,13 @@ function resolvePhoneSmsPricePreviewRange(provider = '') {
       ? getSelectedPhoneSmsProvider()
       : (typeof DEFAULT_PHONE_SMS_PROVIDER !== 'undefined' ? DEFAULT_PHONE_SMS_PROVIDER : 'hero-sms')
   );
-  const rawMinPrice = typeof inputHeroSmsMinPrice !== 'undefined' && inputHeroSmsMinPrice
-    ? inputHeroSmsMinPrice.value
-    : '';
-  const rawMaxPrice = typeof inputHeroSmsMaxPrice !== 'undefined' && inputHeroSmsMaxPrice
-    ? inputHeroSmsMaxPrice.value
-    : '';
+  const normalizedProvider = normalizePhoneSmsProviderValue(activeProvider);
+  const rawMinPrice = normalizedProvider === PHONE_SMS_PROVIDER_MADAO
+    ? (typeof inputMaDaoMinPrice !== 'undefined' && inputMaDaoMinPrice ? inputMaDaoMinPrice.value : '')
+    : (typeof inputHeroSmsMinPrice !== 'undefined' && inputHeroSmsMinPrice ? inputHeroSmsMinPrice.value : '');
+  const rawMaxPrice = normalizedProvider === PHONE_SMS_PROVIDER_MADAO
+    ? (typeof inputMaDaoMaxPrice !== 'undefined' && inputMaDaoMaxPrice ? inputMaDaoMaxPrice.value : '')
+    : (typeof inputHeroSmsMaxPrice !== 'undefined' && inputHeroSmsMaxPrice ? inputHeroSmsMaxPrice.value : '');
   const minPriceText = typeof normalizePhoneSmsMinPriceValue === 'function'
     ? normalizePhoneSmsMinPriceValue(rawMinPrice, activeProvider)
     : normalizeHeroSmsMaxPriceValue(rawMinPrice);
@@ -5569,7 +7618,9 @@ function updateHeroSmsPlatformDisplay() {
     ? (getSelectedFiveSimCountries()[0] || { id: DEFAULT_FIVE_SIM_COUNTRY_ID, label: DEFAULT_FIVE_SIM_COUNTRY_LABEL })
     : (provider === PHONE_SMS_PROVIDER_NEXSMS
       ? (getSelectedNexSmsCountries()[0] || { id: DEFAULT_NEX_SMS_COUNTRY_ORDER[0], label: `Country #${DEFAULT_NEX_SMS_COUNTRY_ORDER[0]}` })
-      : getSelectedHeroSmsCountryOption());
+      : (provider === PHONE_SMS_PROVIDER_MADAO
+        ? { id: '', label: normalizeMaDaoModeValue(selectMaDaoMode?.value || latestState?.madaoMode) === MADAO_MODE_DIRECT ? 'direct' : getSelectedMaDaoRoutingPlanLabel() }
+        : getSelectedHeroSmsCountryOption()));
   const countryText = selected?.label ? ` / ${selected.label}` : '';
   displayHeroSmsPlatform.textContent = `${getPhoneSmsProviderLabel(provider)} / OpenAI${countryText}`;
   if (inputHeroSmsApiKey) {
@@ -5973,12 +8024,18 @@ function resolvePhoneActivationCountryLabel(activation = null) {
 }
 
 function getPhoneSmsProviderLabel(provider = '') {
+  if (typeof window !== 'undefined' && window.PhoneSmsProviderRegistry?.getProviderLabel) {
+    return window.PhoneSmsProviderRegistry.getProviderLabel(provider);
+  }
   const normalized = normalizePhoneSmsProviderValue(provider);
   if (normalized === PHONE_SMS_PROVIDER_FIVE_SIM) {
     return '5sim';
   }
   if (normalized === PHONE_SMS_PROVIDER_NEXSMS) {
     return 'NexSMS';
+  }
+  if (normalized === PHONE_SMS_PROVIDER_MADAO) {
+    return 'MaDao';
   }
   return 'HeroSMS';
 }
@@ -6202,11 +8259,13 @@ async function refreshFreeReusablePhoneStateFallback(mutationResult = {}, option
   }
 }
 
-async function loadHeroSmsCountries() {
+async function loadHeroSmsCountries(options = {}) {
   const countrySelect = selectHeroSmsCountry || selectHeroSmsCountryFallback;
   if (!countrySelect) {
     return;
   }
+  const silent = Boolean(options?.silent);
+  const preferFallbackOnly = Boolean(options?.preferFallbackOnly);
 
   const provider = getSelectedPhoneSmsProvider();
   const previousSelectionOrder = [...heroSmsCountrySelectionOrder];
@@ -6229,8 +8288,47 @@ async function loadHeroSmsCountries() {
       selectEl.appendChild(option);
     });
   };
+  const applyFiveSimFallbackOptions = () => {
+    const fallbackItems = FIVE_SIM_SUPPORTED_COUNTRY_ITEMS.map((item) => ({
+      id: item.id,
+      label: formatFiveSimCountryDisplayLabel(item.id, item.eng),
+      searchText: item.searchText,
+    }));
+    applyOptions(fallbackItems, selectHeroSmsCountry);
+    applyOptions(fallbackItems, selectHeroSmsCountryFallback);
+    heroSmsCountrySearchTextById.clear();
+    fallbackItems.forEach((entry) => heroSmsCountrySearchTextById.set(String(entry.id), entry.searchText));
+  };
+  const applyHeroSmsFallbackOptions = () => {
+    const fallbackItems = HERO_SMS_FALLBACK_COUNTRY_ITEMS
+      .map((item) => {
+        const id = normalizeHeroSmsCountryId(item.id);
+        const label = buildHeroSmsCountryDisplayLabel(item);
+        return {
+          id,
+          label: String(label || '').trim() || `Country #${id}`,
+          searchText: buildHeroSmsCountrySearchText(item, label, String(id)),
+        };
+      })
+      .filter((item) => item.id > 0);
+    if (!fallbackItems.some((item) => item.id === DEFAULT_HERO_SMS_COUNTRY_ID)) {
+      fallbackItems.unshift({
+        id: DEFAULT_HERO_SMS_COUNTRY_ID,
+        label: DEFAULT_HERO_SMS_COUNTRY_LABEL,
+        searchText: `${DEFAULT_HERO_SMS_COUNTRY_LABEL} ${DEFAULT_HERO_SMS_COUNTRY_ID}`,
+      });
+    }
+    applyOptions(fallbackItems, selectHeroSmsCountry);
+    applyOptions(fallbackItems, selectHeroSmsCountryFallback);
+    heroSmsCountrySearchTextById.clear();
+    fallbackItems.forEach((entry) => {
+      heroSmsCountrySearchTextById.set(String(entry.id), entry.searchText);
+    });
+  };
 
-  if (provider === PHONE_SMS_PROVIDER_FIVE_SIM) {
+  if (provider === PHONE_SMS_PROVIDER_FIVE_SIM && preferFallbackOnly) {
+    applyFiveSimFallbackOptions();
+  } else if (provider === PHONE_SMS_PROVIDER_FIVE_SIM) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -6272,20 +8370,13 @@ async function loadHeroSmsCountries() {
       applyOptions(optionItems, selectHeroSmsCountry);
       applyOptions(optionItems, selectHeroSmsCountryFallback);
     } catch (error) {
-      console.warn('加载 5sim 国家列表失败：', error);
-      const fallbackItems = FIVE_SIM_SUPPORTED_COUNTRY_ITEMS.map((item) => ({
-        id: item.id,
-        label: formatFiveSimCountryDisplayLabel(item.id, item.eng),
-        searchText: item.searchText,
-      }));
-      applyOptions(fallbackItems, selectHeroSmsCountry);
-      applyOptions(fallbackItems, selectHeroSmsCountryFallback);
-      heroSmsCountrySearchTextById.clear();
-      fallbackItems.forEach((entry) => heroSmsCountrySearchTextById.set(String(entry.id), entry.searchText));
-      if (typeof showToast === 'function') {
+      applyFiveSimFallbackOptions();
+      if (!silent && typeof showToast === 'function') {
         showToast(`5sim 国家列表加载失败：${normalizeHeroSmsFetchErrorMessage(error)}（已切换为内置国家列表）`, 'warn', 2800);
       }
     }
+  } else if (preferFallbackOnly) {
+    applyHeroSmsFallbackOptions();
   } else try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -6295,7 +8386,7 @@ async function loadHeroSmsCountries() {
     });
     clearTimeout(timeoutId);
     const payload = await response.json();
-    const countries = Array.isArray(payload?.value) ? payload.value : (Array.isArray(payload) ? payload : []);
+    const countries = parseHeroSmsCountryPayload(payload);
     if (!countries.length) {
       throw new Error('国家列表为空');
     }
@@ -6324,32 +8415,8 @@ async function loadHeroSmsCountries() {
     applyOptions(optionItems, selectHeroSmsCountry);
     applyOptions(optionItems, selectHeroSmsCountryFallback);
   } catch (error) {
-    console.warn('加载 HeroSMS 国家列表失败：', error);
-    const fallbackItems = HERO_SMS_FALLBACK_COUNTRY_ITEMS
-      .map((item) => {
-        const id = normalizeHeroSmsCountryId(item.id);
-        const label = buildHeroSmsCountryDisplayLabel(item);
-        return {
-          id,
-          label: String(label || '').trim() || `Country #${id}`,
-          searchText: buildHeroSmsCountrySearchText(item, label, String(id)),
-        };
-      })
-      .filter((item) => item.id > 0);
-    if (!fallbackItems.some((item) => item.id === DEFAULT_HERO_SMS_COUNTRY_ID)) {
-      fallbackItems.unshift({
-        id: DEFAULT_HERO_SMS_COUNTRY_ID,
-        label: DEFAULT_HERO_SMS_COUNTRY_LABEL,
-        searchText: `${DEFAULT_HERO_SMS_COUNTRY_LABEL} ${DEFAULT_HERO_SMS_COUNTRY_ID}`,
-      });
-    }
-    applyOptions(fallbackItems, selectHeroSmsCountry);
-    applyOptions(fallbackItems, selectHeroSmsCountryFallback);
-    heroSmsCountrySearchTextById.clear();
-    fallbackItems.forEach((entry) => {
-      heroSmsCountrySearchTextById.set(String(entry.id), entry.searchText);
-    });
-    if (typeof showToast === 'function') {
+    applyHeroSmsFallbackOptions();
+    if (!silent && typeof showToast === 'function') {
       showToast(`国家列表加载失败：${normalizeHeroSmsFetchErrorMessage(error)}（已切换为内置国家列表）`, 'warn', 2800);
     }
   }
@@ -6369,6 +8436,141 @@ async function loadHeroSmsCountries() {
     showLimitToast: false,
   });
   updateHeroSmsPlatformDisplay();
+  setHeroSmsOperatorSelectValue(latestState?.heroSmsOperator);
+  refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: latestState?.heroSmsOperator });
+}
+
+function getHeroSmsOperatorCountryId() {
+  const countrySelect = selectHeroSmsCountry || selectHeroSmsCountryFallback;
+  if (heroSmsCountrySelectionOrder.length) {
+    return normalizeHeroSmsCountryId(heroSmsCountrySelectionOrder[0], DEFAULT_HERO_SMS_COUNTRY_ID);
+  }
+  const selectedOption = countrySelect
+    ? Array.from(countrySelect.options || []).find((option) => option.selected)
+    : null;
+  return normalizeHeroSmsCountryId(
+    selectedOption?.value || latestState?.heroSmsCountryId,
+    DEFAULT_HERO_SMS_COUNTRY_ID
+  );
+}
+
+async function loadHeroSmsOperators(options = {}) {
+  const silent = Boolean(options?.silent);
+  const force = Boolean(options?.force);
+  if (
+    !force
+    && heroSmsOperatorsByCountryId instanceof Map
+    && heroSmsOperatorsByCountryId.size
+    && Date.now() - heroSmsOperatorsLoadedAt < 10 * 60 * 1000
+  ) {
+    return heroSmsOperatorsByCountryId;
+  }
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const response = await fetch(HERO_SMS_OPERATORS_URL, {
+      signal: controller.signal,
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    clearTimeout(timeoutId);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const payload = await response.json();
+    const parsed = parseHeroSmsOperatorsPayload(payload);
+    if (!parsed.size) {
+      throw new Error('运营商列表为空');
+    }
+    heroSmsOperatorsByCountryId = parsed;
+    heroSmsOperatorsLoadedAt = Date.now();
+  } catch (error) {
+    if (!(heroSmsOperatorsByCountryId instanceof Map)) {
+      heroSmsOperatorsByCountryId = new Map();
+    }
+    if (!silent && typeof showToast === 'function') {
+      showToast(`HeroSMS 运营商列表加载失败：${normalizeHeroSmsFetchErrorMessage(error)}（已保留“不限”）`, 'warn', 2600);
+    }
+  }
+  return heroSmsOperatorsByCountryId;
+}
+
+function renderHeroSmsOperatorOptions(selectedOperator = null) {
+  if (!selectHeroSmsOperator || isRenderingHeroSmsOperatorOptions) {
+    return;
+  }
+  isRenderingHeroSmsOperatorOptions = true;
+  try {
+    const currentValue = normalizeHeroSmsOperatorValue(
+      selectedOperator !== null && selectedOperator !== undefined
+        ? selectedOperator
+        : (selectHeroSmsOperator.value || latestState?.heroSmsOperator),
+      DEFAULT_HERO_SMS_OPERATOR
+    );
+    const countryId = String(getHeroSmsOperatorCountryId());
+    const operators = heroSmsOperatorsByCountryId instanceof Map
+      ? (heroSmsOperatorsByCountryId.get(countryId) || [])
+      : [];
+    selectHeroSmsOperator.innerHTML = '';
+    const anyOption = document.createElement('option');
+    anyOption.value = DEFAULT_HERO_SMS_OPERATOR;
+    anyOption.textContent = '不限（any）';
+    selectHeroSmsOperator.appendChild(anyOption);
+    operators.forEach((operator) => {
+      const option = document.createElement('option');
+      option.value = operator;
+      option.textContent = operator;
+      selectHeroSmsOperator.appendChild(option);
+    });
+    if (
+      currentValue
+      && currentValue !== DEFAULT_HERO_SMS_OPERATOR
+      && !Array.from(selectHeroSmsOperator.options).some((option) => option.value === currentValue)
+    ) {
+      const selectedOption = document.createElement('option');
+      selectedOption.value = currentValue;
+      selectedOption.textContent = currentValue;
+      selectHeroSmsOperator.appendChild(selectedOption);
+    }
+    selectHeroSmsOperator.value = currentValue || DEFAULT_HERO_SMS_OPERATOR;
+    selectHeroSmsOperator.disabled = operators.length === 0;
+  } finally {
+    isRenderingHeroSmsOperatorOptions = false;
+  }
+}
+
+function setHeroSmsOperatorSelectValue(operator = latestState?.heroSmsOperator) {
+  if (!selectHeroSmsOperator) {
+    return DEFAULT_HERO_SMS_OPERATOR;
+  }
+  const normalized = normalizeHeroSmsOperatorValue(operator, DEFAULT_HERO_SMS_OPERATOR);
+  if (
+    normalized
+    && normalized !== DEFAULT_HERO_SMS_OPERATOR
+    && !Array.from(selectHeroSmsOperator.options || []).some((option) => option.value === normalized)
+  ) {
+    const selectedOption = document.createElement('option');
+    selectedOption.value = normalized;
+    selectedOption.textContent = normalized;
+    selectHeroSmsOperator.appendChild(selectedOption);
+  }
+  selectHeroSmsOperator.value = normalized;
+  return normalized;
+}
+
+function refreshHeroSmsOperatorOptions(options = {}) {
+  if (!selectHeroSmsOperator) {
+    return Promise.resolve(heroSmsOperatorsByCountryId);
+  }
+  return loadHeroSmsOperators(options)
+    .then(() => {
+      renderHeroSmsOperatorOptions(options?.selectedOperator);
+      return heroSmsOperatorsByCountryId;
+    })
+    .catch(() => {
+      renderHeroSmsOperatorOptions(options?.selectedOperator);
+      return heroSmsOperatorsByCountryId;
+    });
 }
 
 function getFiveSimCountryLabelByCode(code = '') {
@@ -6650,10 +8852,12 @@ function removeFiveSimCountryFromOrder(code = '') {
   return nextOrder;
 }
 
-async function loadFiveSimCountries() {
+async function loadFiveSimCountries(options = {}) {
   if (!selectFiveSimCountry) {
     return;
   }
+  const silent = Boolean(options?.silent);
+  const preferFallbackOnly = Boolean(options?.preferFallbackOnly);
   const previousOrder = [...fiveSimCountrySelectionOrder];
   const applyOptions = (items = []) => {
     selectFiveSimCountry.innerHTML = '';
@@ -6677,7 +8881,9 @@ async function loadFiveSimCountries() {
     searchText: item.searchText,
   }));
 
-  try {
+  if (preferFallbackOnly) {
+    applyOptions(fallbackItems);
+  } else try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000);
     const response = await fetch('https://5sim.net/v1/guest/countries', {
@@ -6693,8 +8899,10 @@ async function loadFiveSimCountries() {
     const items = parseFiveSimCountriesPayload(payload);
     applyOptions(items.length ? items : fallbackItems);
   } catch (error) {
-    console.warn('加载 5sim 国家列表失败：', error);
     applyOptions(fallbackItems);
+    if (!silent && typeof showToast === 'function') {
+      showToast(`5sim 国家列表加载失败：${normalizeHeroSmsFetchErrorMessage(error)}（已切换为内置国家列表）`, 'warn', 2800);
+    }
   }
 
   applyFiveSimCountrySelection(previousOrder.length ? previousOrder : latestState?.fiveSimCountryOrder || [], {
@@ -7643,6 +9851,37 @@ function setCloudflareTempEmailLookupMode(mode) {
   });
 }
 
+function syncCloudflareTempEmailSubdomainModeButtons(mode) {
+  const resolvedMode = normalizeCloudflareTempEmailSubdomainMode(mode);
+  tempEmailSubdomainModeButtons.forEach((button) => {
+    const active = button.dataset.tempEmailSubdomainMode === resolvedMode;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function getSelectedCloudflareTempEmailSubdomainMode() {
+  if (inputTempEmailUseFixedSubdomain?.checked) {
+    return CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED;
+  }
+  if (inputTempEmailUseRandomSubdomain?.checked) {
+    return CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM;
+  }
+  const activeButton = tempEmailSubdomainModeButtons.find((button) => button.classList.contains('is-active'));
+  return normalizeCloudflareTempEmailSubdomainMode(activeButton?.dataset.tempEmailSubdomainMode);
+}
+
+function setCloudflareTempEmailSubdomainMode(mode) {
+  const resolvedMode = normalizeCloudflareTempEmailSubdomainMode(mode);
+  if (inputTempEmailUseRandomSubdomain) {
+    inputTempEmailUseRandomSubdomain.checked = resolvedMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM;
+  }
+  if (inputTempEmailUseFixedSubdomain) {
+    inputTempEmailUseFixedSubdomain.checked = resolvedMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED;
+  }
+  syncCloudflareTempEmailSubdomainModeButtons(resolvedMode);
+}
+
 function getSelectedHotmailServiceMode() {
   const activeButton = hotmailServiceModeButtons.find((button) => button.classList.contains('is-active'));
   return normalizeHotmailServiceMode(activeButton?.dataset.hotmailServiceMode);
@@ -7744,7 +9983,270 @@ function normalizePanelMode(value = '') {
   return 'cpa';
 }
 
+let flowRegistry = null;
+let settingsSchema = null;
 let flowCapabilityRegistry = null;
+
+function getFlowRegistry() {
+  if (flowRegistry) {
+    return flowRegistry;
+  }
+  const rootScope = typeof window !== 'undefined' ? window : globalThis;
+  flowRegistry = rootScope.MultiPageFlowRegistry || null;
+  return flowRegistry;
+}
+
+function getSettingsSchema() {
+  if (settingsSchema) {
+    return settingsSchema;
+  }
+  const rootScope = typeof window !== 'undefined' ? window : globalThis;
+  const registry = getFlowRegistry();
+  settingsSchema = rootScope.MultiPageSettingsSchema?.createSettingsSchema?.({
+    defaultFlowId: DEFAULT_ACTIVE_FLOW_ID,
+    flowRegistry: registry || undefined,
+  }) || null;
+  return settingsSchema;
+}
+
+function normalizeFlowId(value = '', fallback = DEFAULT_ACTIVE_FLOW_ID) {
+  const registry = getFlowRegistry();
+  if (registry?.normalizeFlowId) {
+    return registry.normalizeFlowId(value, fallback);
+  }
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === 'codex') {
+    return DEFAULT_ACTIVE_FLOW_ID;
+  }
+  const fallbackValue = String(fallback || '').trim().toLowerCase();
+  return normalized || fallbackValue || DEFAULT_ACTIVE_FLOW_ID;
+}
+
+function getDefaultTargetIdForFlow(flowId = DEFAULT_ACTIVE_FLOW_ID) {
+  const registry = getFlowRegistry();
+  if (registry?.getDefaultTargetId) {
+    return registry.getDefaultTargetId(normalizeFlowId(flowId));
+  }
+  return normalizeFlowId(flowId) === 'kiro' ? 'kiro-rs' : 'cpa';
+}
+
+function normalizeTargetIdForFlow(flowId = DEFAULT_ACTIVE_FLOW_ID, targetId = '', fallback = '') {
+  const normalizedFlowId = normalizeFlowId(flowId);
+  const registry = getFlowRegistry();
+  const fallbackTargetId = fallback || getDefaultTargetIdForFlow(normalizedFlowId);
+  if (registry?.normalizeTargetId) {
+    return registry.normalizeTargetId(normalizedFlowId, targetId, fallbackTargetId);
+  }
+  if (normalizedFlowId === DEFAULT_ACTIVE_FLOW_ID) {
+    return normalizePanelMode(targetId || fallbackTargetId);
+  }
+  const normalized = String(targetId || '').trim().toLowerCase();
+  return normalized || String(fallbackTargetId || '').trim().toLowerCase() || 'kiro-rs';
+}
+
+function getSelectedFlowId(state = latestState) {
+  const selectedValue = typeof selectFlow !== 'undefined' && selectFlow
+    ? selectFlow.value
+    : '';
+  return normalizeFlowId(
+    selectedValue || state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID,
+    state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID
+  );
+}
+
+function getSelectedTargetIdForState(state = latestState, flowId = getSelectedFlowId(state)) {
+  const normalizedFlowId = normalizeFlowId(flowId);
+  const schema = getSettingsSchema();
+  if (schema?.getSelectedTargetId) {
+    return schema.getSelectedTargetId(state || {}, normalizedFlowId);
+  }
+  return normalizeTargetIdForFlow(
+    normalizedFlowId,
+    state?.targetId || '',
+    getDefaultTargetIdForFlow(normalizedFlowId)
+  );
+}
+
+function getSelectedTargetId(flowId = getSelectedFlowId()) {
+  const normalizedFlowId = normalizeFlowId(flowId);
+  const selectedValue = typeof selectPanelMode !== 'undefined' && selectPanelMode
+    ? selectPanelMode.value
+    : '';
+  return normalizeTargetIdForFlow(
+    normalizedFlowId,
+    selectedValue || latestState?.targetId || '',
+    getDefaultTargetIdForFlow(normalizedFlowId)
+  );
+}
+
+function getLuckmailProjectCodeForFlow(flowId = getSelectedFlowId(latestState)) {
+  const normalizedFlowId = normalizeFlowId(flowId, DEFAULT_ACTIVE_FLOW_ID);
+  if (normalizedFlowId === 'grok') {
+    return 'grok';
+  }
+  if (normalizedFlowId === 'kiro') {
+    return 'kiro';
+  }
+  return 'openai';
+}
+
+function syncLuckmailProjectDisplay(flowId = getSelectedFlowId(latestState)) {
+  const projectCode = getLuckmailProjectCodeForFlow(flowId);
+  if (luckmailProjectValue) {
+    luckmailProjectValue.textContent = projectCode;
+  }
+  if (luckmailProjectFilterLabel) {
+    luckmailProjectFilterLabel.textContent = projectCode;
+  }
+  return projectCode;
+}
+
+function getTargetRepositoryUrl(flowId = getSelectedFlowId(), targetId = getSelectedTargetId(flowId)) {
+  const normalizedFlowId = normalizeFlowId(flowId);
+  let normalizedTargetId = normalizeTargetIdForFlow(
+    normalizedFlowId,
+    targetId,
+    getDefaultTargetIdForFlow(normalizedFlowId)
+  );
+  if (normalizedFlowId === 'grok' && String(targetId || '').trim().toLowerCase() === 'grok2api') {
+    normalizedTargetId = 'grok2api';
+  }
+  return TARGET_REPOSITORY_URLS[normalizedFlowId]?.[normalizedTargetId] || '';
+}
+
+function updateTargetRepositoryButton(flowId = getSelectedFlowId(), targetId = getSelectedTargetId(flowId)) {
+  if (!btnOpenTargetRepository) {
+    return;
+  }
+  const repositoryUrl = getTargetRepositoryUrl(flowId, targetId);
+  const hasRepositoryUrl = Boolean(repositoryUrl);
+  btnOpenTargetRepository.hidden = !hasRepositoryUrl;
+  btnOpenTargetRepository.disabled = !hasRepositoryUrl;
+  btnOpenTargetRepository.dataset.repositoryUrl = repositoryUrl;
+  const targetLabel = getFlowRegistry()?.getTargetLabel?.(flowId, targetId) || targetId;
+  const title = hasRepositoryUrl
+    ? `打开 ${targetLabel} 项目 GitHub 仓库`
+    : `${targetLabel} 暂未配置项目仓库`;
+  btnOpenTargetRepository.setAttribute('aria-label', title);
+  btnOpenTargetRepository.title = title;
+}
+
+function renderFlowSelectorOptions(selectedFlowId = getSelectedFlowId()) {
+  if (!selectFlow) {
+    return [];
+  }
+  const registry = getFlowRegistry();
+  const flowIds = Array.isArray(registry?.getRegisteredFlowIds?.())
+    ? registry.getRegisteredFlowIds()
+    : [DEFAULT_ACTIVE_FLOW_ID];
+  const normalizedSelectedFlowId = normalizeFlowId(selectedFlowId);
+  selectFlow.innerHTML = '';
+  flowIds.forEach((flowId) => {
+    const option = document.createElement('option');
+    option.value = flowId;
+    option.textContent = registry?.getFlowLabel?.(flowId) || flowId;
+    selectFlow.appendChild(option);
+  });
+  selectFlow.value = normalizedSelectedFlowId;
+  return flowIds;
+}
+
+function renderTargetSelectorOptions(flowId = getSelectedFlowId(), selectedTargetId = '') {
+  if (!selectPanelMode) {
+    return [];
+  }
+  const registry = getFlowRegistry();
+  const normalizedFlowId = normalizeFlowId(flowId);
+  const targetOptions = Array.isArray(registry?.getTargetOptions?.(normalizedFlowId))
+    ? registry.getTargetOptions(normalizedFlowId)
+    : [];
+  const normalizedTargetId = normalizeTargetIdForFlow(
+    normalizedFlowId,
+    selectedTargetId,
+    getDefaultTargetIdForFlow(normalizedFlowId)
+  );
+  selectPanelMode.innerHTML = '';
+  targetOptions.forEach((targetOption) => {
+    const option = document.createElement('option');
+    option.value = targetOption.id;
+    option.textContent = targetOption.label || targetOption.id;
+    selectPanelMode.appendChild(option);
+  });
+  if (labelSourceSelector) {
+    labelSourceSelector.textContent = '来源';
+  }
+  selectPanelMode.disabled = targetOptions.length <= 1;
+  if (targetOptions.length > 0) {
+    selectPanelMode.value = normalizedTargetId;
+  }
+  return targetOptions;
+}
+
+function collectVisibleSettingsTargets(visibleGroupIds = []) {
+  const registry = getFlowRegistry();
+  const visibleGroupIdSet = new Set(
+    Array.isArray(visibleGroupIds)
+      ? visibleGroupIds.map((groupId) => String(groupId || '').trim()).filter(Boolean)
+      : []
+  );
+  const groupDefinitions = registry?.getSettingsGroupDefinitions?.() || {};
+  const rowIds = new Set();
+  const sectionIds = new Set();
+  Object.entries(groupDefinitions).forEach(([groupId, definition]) => {
+    if (!visibleGroupIdSet.has(groupId)) {
+      return;
+    }
+    (definition?.rowIds || []).forEach((rowId) => rowIds.add(rowId));
+    (definition?.sectionIds || []).forEach((sectionId) => sectionIds.add(sectionId));
+  });
+  return {
+    rowIds: Array.from(rowIds),
+    sectionIds: Array.from(sectionIds),
+  };
+}
+
+function applyFlowSettingsGroupVisibility(visibleGroupIds = []) {
+  const registry = getFlowRegistry();
+  const groupDefinitions = registry?.getSettingsGroupDefinitions?.() || {};
+  const { rowIds: visibleRowIds, sectionIds: visibleSectionIds } = collectVisibleSettingsTargets(visibleGroupIds);
+  const visibleRowIdSet = new Set(visibleRowIds);
+  const visibleSectionIdSet = new Set(visibleSectionIds);
+  const allRowIds = new Set();
+  const allSectionIds = new Set();
+  Object.values(groupDefinitions).forEach((definition) => {
+    (definition?.rowIds || []).forEach((rowId) => allRowIds.add(rowId));
+    (definition?.sectionIds || []).forEach((sectionId) => allSectionIds.add(sectionId));
+  });
+  allRowIds.forEach((rowId) => {
+    const element = document.getElementById(rowId);
+    if (!element) {
+      return;
+    }
+    element.style.display = visibleRowIdSet.has(rowId) ? '' : 'none';
+  });
+  allSectionIds.forEach((sectionId) => {
+    const element = document.getElementById(sectionId);
+    if (!element) {
+      return;
+    }
+    element.style.display = visibleSectionIdSet.has(sectionId) ? '' : 'none';
+  });
+  return {
+    rowIds: visibleRowIds,
+    sectionIds: visibleSectionIds,
+  };
+}
+
+function syncFlowSelectorsFromState(state = latestState) {
+  const activeFlowId = normalizeFlowId(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID);
+  renderFlowSelectorOptions(activeFlowId);
+  const targetId = getSelectedTargetIdForState(state, activeFlowId);
+  renderTargetSelectorOptions(activeFlowId, targetId);
+  return {
+    activeFlowId,
+    targetId,
+  };
+}
 
 function getFlowCapabilityRegistry() {
   if (flowCapabilityRegistry) {
@@ -7762,13 +10264,29 @@ function resolveCurrentSidepanelCapabilities(options = {}) {
   if (!registry?.resolveSidepanelCapabilities) {
     return null;
   }
+  const activeFlowId = normalizeFlowId(
+    options?.activeFlowId
+      ?? options?.state?.activeFlowId
+      ?? latestState?.activeFlowId
+      ?? latestState?.flowId
+      ?? DEFAULT_ACTIVE_FLOW_ID
+  );
   const state = {
     ...(latestState || {}),
     ...(options?.state || {}),
+    activeFlowId,
   };
+  const targetId = options?.targetId !== undefined
+    ? options.targetId
+    : (state?.targetId ?? getSelectedTargetIdForState(state, activeFlowId));
+  state.targetId = normalizeTargetIdForFlow(
+    activeFlowId,
+    targetId || state?.targetId || '',
+    getDefaultTargetIdForFlow(activeFlowId)
+  );
   return registry.resolveSidepanelCapabilities({
-    activeFlowId: options?.activeFlowId ?? state?.activeFlowId,
-    panelMode: options?.panelMode ?? state?.panelMode,
+    activeFlowId,
+    targetId: state.targetId,
     signupMethod: options?.signupMethod ?? state?.signupMethod,
     state,
   });
@@ -7781,7 +10299,7 @@ function resolveStepDefinitionCapabilityState(state = latestState, options = {})
   };
   const capabilityState = resolveCurrentSidepanelCapabilities({
     activeFlowId: options?.activeFlowId ?? nextState?.activeFlowId,
-    panelMode: options?.panelMode ?? nextState?.panelMode,
+    targetId: options?.targetId ?? nextState?.targetId,
     signupMethod: options?.signupMethod ?? nextState?.signupMethod,
     state: nextState,
   });
@@ -7790,20 +10308,47 @@ function resolveStepDefinitionCapabilityState(state = latestState, options = {})
     plusModeEnabled: capabilityState
       ? Boolean(capabilityState.runtimeLocks?.plusModeEnabled)
       : Boolean(nextState?.plusModeEnabled),
+    plusAccountAccessStrategy: capabilityState?.effectivePlusAccountAccessStrategy
+      || normalizePlusAccountAccessStrategy(
+        nextState?.plusAccountAccessStrategy || DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY
+      ),
     signupMethod: capabilityState?.effectiveSignupMethod
       || normalizeSignupMethod((options?.signupMethod ?? nextState?.signupMethod) || DEFAULT_SIGNUP_METHOD),
+    phoneVerificationEnabled: capabilityState
+      ? Boolean(capabilityState.runtimeLocks?.phoneVerificationEnabled)
+      : Boolean(nextState?.phoneVerificationEnabled),
   };
 }
 
-function getSelectedPanelMode() {
-  const selectedValue = typeof selectPanelMode !== 'undefined' && selectPanelMode
-    ? selectPanelMode.value
-    : (typeof latestState !== 'undefined' ? latestState?.panelMode : '');
-  const resolvedPanelMode = normalizePanelMode(selectedValue || 'cpa');
+function getSelectedPanelMode(state = latestState) {
+  const resolvedPanelMode = normalizePanelMode(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState({
+        ...(typeof latestState !== 'undefined' ? latestState : {}),
+        ...(state || {}),
+        activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+        flowId: DEFAULT_ACTIVE_FLOW_ID,
+      }, DEFAULT_ACTIVE_FLOW_ID)
+      : (
+        typeof selectPanelMode !== 'undefined' && selectPanelMode
+          ? selectPanelMode.value
+          : (typeof state !== 'undefined' ? state?.targetId : '')
+      )
+  );
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
-    ? resolveCurrentSidepanelCapabilities({ panelMode: resolvedPanelMode })
+    ? resolveCurrentSidepanelCapabilities({
+      activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+      targetId: resolvedPanelMode,
+      state: {
+        ...(typeof latestState !== 'undefined' ? latestState : {}),
+        ...(state || {}),
+        activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+        flowId: DEFAULT_ACTIVE_FLOW_ID,
+        targetId: resolvedPanelMode,
+      },
+    })
     : null;
-  return capabilityState?.effectivePanelMode || capabilityState?.panelMode || resolvedPanelMode;
+  return normalizePanelMode(capabilityState?.effectiveTargetId || resolvedPanelMode);
 }
 
 function getSelectedSignupMethod() {
@@ -7827,15 +10372,19 @@ function canSelectPhoneSignupMethod() {
   const plusModeEnabled = typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
     ? Boolean(inputPlusModeEnabled.checked)
     : Boolean(latestState?.plusModeEnabled);
-  const contributionModeEnabled = Boolean(latestState?.contributionMode);
+  const accountContributionEnabled = typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState)
+    : Boolean(latestState?.accountContributionEnabled);
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : latestState?.panelMode,
+      targetId: typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(getSelectedFlowId(latestState))
+        : latestState?.targetId,
       state: {
         ...(typeof latestState !== 'undefined' ? latestState : {}),
         phoneVerificationEnabled: phoneEnabled,
         plusModeEnabled,
-        contributionMode: contributionModeEnabled,
+        accountContributionEnabled,
       },
     })
     : (() => {
@@ -7846,12 +10395,14 @@ function canSelectPhoneSignupMethod() {
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
           activeFlowId: typeof latestState !== 'undefined' ? latestState?.activeFlowId : '',
-          panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : (latestState?.panelMode || 'cpa'),
+          targetId: typeof getSelectedTargetId === 'function'
+            ? getSelectedTargetId(getSelectedFlowId(latestState))
+            : latestState?.targetId,
           state: {
             ...(typeof latestState !== 'undefined' ? latestState : {}),
             phoneVerificationEnabled: phoneEnabled,
             plusModeEnabled,
-            contributionMode: contributionModeEnabled,
+            accountContributionEnabled,
           },
         })
         : null;
@@ -7859,11 +10410,11 @@ function canSelectPhoneSignupMethod() {
   if (capabilityState && typeof capabilityState.canSelectPhoneSignup === 'boolean') {
     return capabilityState.canSelectPhoneSignup;
   }
-  return phoneEnabled && !plusModeEnabled && !contributionModeEnabled;
+  return phoneEnabled && !plusModeEnabled && !accountContributionEnabled;
 }
 
 function isSignupMethodSwitchLocked() {
-  return isAutoRunLockedPhase() || isAutoRunPausedPhase() || isAutoRunScheduledPhase();
+  return isAutoRunLockedPhase() || isAutoRunPausedPhase();
 }
 
 function updateSignupMethodUI(options = {}) {
@@ -7881,6 +10432,9 @@ function updateSignupMethodUI(options = {}) {
 
   let selectedMethod = normalizeSignupMethod(getSelectedSignupMethod());
   const phoneSelectable = canSelectPhoneSignupMethod();
+  const accountContributionEnabled = typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState)
+    : Boolean(latestState?.accountContributionEnabled);
   if (!phoneSelectable && selectedMethod === SIGNUP_METHOD_PHONE) {
     selectedMethod = setSignupMethod(SIGNUP_METHOD_EMAIL);
     if (options.notify && typeof showToast === 'function') {
@@ -7900,9 +10454,9 @@ function updateSignupMethodUI(options = {}) {
       if (!Boolean(inputPhoneVerificationEnabled?.checked)) {
         button.title = '开启接码后可选择手机号注册';
       } else if (typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled?.checked) {
-        button.title = 'Plus 模式第一版暂不支持手机号注册';
-      } else if (latestState?.contributionMode) {
-        button.title = '贡献模式第一版暂不支持手机号注册';
+        button.title = 'Plus 模式暂不支持手机号注册';
+      } else if (accountContributionEnabled) {
+        button.title = '账号贡献开启时不能使用手机号注册';
       } else if (locked) {
         button.title = '自动流程运行中不能切换注册方式';
       } else {
@@ -7945,7 +10499,9 @@ function updatePhoneVerificationSettingsUI() {
     : Boolean(latestState?.plusModeEnabled);
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : latestState?.panelMode,
+      targetId: typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(getSelectedFlowId(latestState))
+        : latestState?.targetId,
       signupMethod: typeof getSelectedSignupMethod === 'function' ? getSelectedSignupMethod() : latestState?.signupMethod,
       state: {
         ...(latestState || {}),
@@ -7961,7 +10517,9 @@ function updatePhoneVerificationSettingsUI() {
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
           activeFlowId: latestState?.activeFlowId,
-          panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : (latestState?.panelMode || 'cpa'),
+          targetId: typeof getSelectedTargetId === 'function'
+            ? getSelectedTargetId(getSelectedFlowId(latestState))
+            : latestState?.targetId,
           signupMethod: typeof getSelectedSignupMethod === 'function' ? getSelectedSignupMethod() : latestState?.signupMethod,
           state: {
             ...(latestState || {}),
@@ -7981,26 +10539,21 @@ function updatePhoneVerificationSettingsUI() {
     : normalizeSignupMethod(latestState?.signupMethod || DEFAULT_SIGNUP_METHOD);
   const showPhoneSignupReloginAfterBindEmail = showSettings
     && selectedSignupMethodForPhoneSettings === SIGNUP_METHOD_PHONE;
-  const normalizeProvider = typeof normalizePhoneSmsProviderValue === 'function'
-    ? normalizePhoneSmsProviderValue
-    : ((value = '') => {
-      const normalized = String(value || '').trim().toLowerCase();
-      if (normalized === '5sim') return '5sim';
-      if (normalized === 'nexsms') return 'nexsms';
-      return 'hero-sms';
-    });
   const heroProviderValue = typeof PHONE_SMS_PROVIDER_HERO !== 'undefined' ? PHONE_SMS_PROVIDER_HERO : 'hero-sms';
   const fiveSimProviderValue = typeof PHONE_SMS_PROVIDER_FIVE_SIM !== 'undefined' ? PHONE_SMS_PROVIDER_FIVE_SIM : '5sim';
   const nexSmsProviderValue = typeof PHONE_SMS_PROVIDER_NEXSMS !== 'undefined' ? PHONE_SMS_PROVIDER_NEXSMS : 'nexsms';
+  const maDaoProviderValue = typeof PHONE_SMS_PROVIDER_MADAO !== 'undefined' ? PHONE_SMS_PROVIDER_MADAO : 'madao';
   const providerOrderForDisplay = resolveNormalizedProviderOrderForRuntime(latestState || {});
-  const provider = providerOrderForDisplay[0] || (
+  const provider = (
+    Array.isArray(latestState?.phoneSmsProviderOrder) && latestState.phoneSmsProviderOrder.length > 0
+      ? providerOrderForDisplay[0]
+      : null
+  ) || (
     typeof getSelectedPhoneSmsProvider === 'function'
       ? getSelectedPhoneSmsProvider()
-      : normalizeProvider(selectPhoneSmsProvider?.value || latestState?.phoneSmsProvider || heroProviderValue)
+      : normalizePhoneSmsProviderValue(selectPhoneSmsProvider?.value || latestState?.phoneSmsProvider || heroProviderValue)
   );
   const heroProvider = provider === heroProviderValue;
-  const fiveSimProvider = provider === fiveSimProviderValue;
-  const nexSmsProvider = provider === nexSmsProviderValue;
   if (rowPhoneVerificationEnabled) {
     rowPhoneVerificationEnabled.style.display = canShowPhoneSettings ? '' : 'none';
   }
@@ -8020,24 +10573,10 @@ function updatePhoneVerificationSettingsUI() {
     rowPhoneVerificationFold.style.display = showSettings ? '' : 'none';
   }
 
-  const phoneVerificationRows = [
+  const sharedPhoneVerificationRows = [
     typeof rowPhoneSmsProvider !== 'undefined' ? rowPhoneSmsProvider : null,
     typeof rowPhoneSmsProviderOrder !== 'undefined' ? rowPhoneSmsProviderOrder : null,
     typeof rowPhoneSmsProviderOrderActions !== 'undefined' ? rowPhoneSmsProviderOrderActions : null,
-    typeof rowHeroSmsCountry !== 'undefined' ? rowHeroSmsCountry : null,
-    typeof rowHeroSmsCountryFallback !== 'undefined' ? rowHeroSmsCountryFallback : null,
-    typeof rowHeroSmsAcquirePriority !== 'undefined' ? rowHeroSmsAcquirePriority : null,
-    typeof rowHeroSmsApiKey !== 'undefined' ? rowHeroSmsApiKey : null,
-    typeof rowFiveSimApiKey !== 'undefined' ? rowFiveSimApiKey : null,
-    typeof rowFiveSimCountry !== 'undefined' ? rowFiveSimCountry : null,
-    typeof rowFiveSimCountryFallback !== 'undefined' ? rowFiveSimCountryFallback : null,
-    typeof rowFiveSimProduct !== 'undefined' ? rowFiveSimProduct : null,
-    typeof rowNexSmsApiKey !== 'undefined' ? rowNexSmsApiKey : null,
-    typeof rowNexSmsCountry !== 'undefined' ? rowNexSmsCountry : null,
-    typeof rowNexSmsCountryFallback !== 'undefined' ? rowNexSmsCountryFallback : null,
-    typeof rowNexSmsServiceCode !== 'undefined' ? rowNexSmsServiceCode : null,
-    typeof rowHeroSmsMaxPrice !== 'undefined' ? rowHeroSmsMaxPrice : null,
-    typeof rowFiveSimOperator !== 'undefined' ? rowFiveSimOperator : null,
     typeof rowPhoneCodeSettingsGroup !== 'undefined' ? rowPhoneCodeSettingsGroup : null,
     typeof rowPhoneVerificationResendCount !== 'undefined' ? rowPhoneVerificationResendCount : null,
     typeof rowPhoneReplacementLimit !== 'undefined' ? rowPhoneReplacementLimit : null,
@@ -8045,38 +10584,27 @@ function updatePhoneVerificationSettingsUI() {
     typeof rowPhoneCodeTimeoutWindows !== 'undefined' ? rowPhoneCodeTimeoutWindows : null,
     typeof rowPhoneCodePollIntervalSeconds !== 'undefined' ? rowPhoneCodePollIntervalSeconds : null,
     typeof rowPhoneCodePollMaxRounds !== 'undefined' ? rowPhoneCodePollMaxRounds : null,
-    typeof rowFreePhoneReuseEnabled !== 'undefined' ? rowFreePhoneReuseEnabled : null,
-    typeof rowFreePhoneReuseAutoEnabled !== 'undefined' ? rowFreePhoneReuseAutoEnabled : null,
   ];
-  phoneVerificationRows.forEach((row) => {
+  sharedPhoneVerificationRows.forEach((row) => {
     if (row) {
       row.style.display = showSettings ? '' : 'none';
     }
   });
+  getAllProviderUiRows().forEach((row) => {
+    row.style.display = 'none';
+  });
+  getProviderUiRows(provider).forEach((row) => {
+    row.style.display = showSettings ? '' : 'none';
+  });
+  updateProviderPriceControls(provider, showSettings);
   if (typeof rowPhoneSignupReloginAfterBindEmail !== 'undefined' && rowPhoneSignupReloginAfterBindEmail) {
     rowPhoneSignupReloginAfterBindEmail.style.display = showPhoneSignupReloginAfterBindEmail ? '' : 'none';
   }
-  if (rowHeroSmsCountry) rowHeroSmsCountry.style.display = showSettings && heroProvider ? '' : 'none';
-  if (rowHeroSmsCountryFallback) rowHeroSmsCountryFallback.style.display = showSettings && heroProvider ? '' : 'none';
-  if (rowHeroSmsAcquirePriority) rowHeroSmsAcquirePriority.style.display = showSettings && heroProvider ? '' : 'none';
-  if (rowHeroSmsApiKey) rowHeroSmsApiKey.style.display = showSettings && heroProvider ? '' : 'none';
-  if (rowFiveSimApiKey) rowFiveSimApiKey.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  if (rowFiveSimCountry) rowFiveSimCountry.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  if (rowFiveSimCountryFallback) rowFiveSimCountryFallback.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  if (rowFiveSimOperator) rowFiveSimOperator.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  if (rowFiveSimProduct) rowFiveSimProduct.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  if (rowNexSmsApiKey) rowNexSmsApiKey.style.display = showSettings && nexSmsProvider ? '' : 'none';
-  if (rowNexSmsCountry) rowNexSmsCountry.style.display = showSettings && nexSmsProvider ? '' : 'none';
-  if (rowNexSmsCountryFallback) rowNexSmsCountryFallback.style.display = showSettings && nexSmsProvider ? '' : 'none';
-  if (rowNexSmsServiceCode) rowNexSmsServiceCode.style.display = showSettings && nexSmsProvider ? '' : 'none';
-  if (rowFiveSimOperator) {
-    rowFiveSimOperator.style.display = showSettings && fiveSimProvider ? '' : 'none';
-  }
   if (typeof rowFreePhoneReuseEnabled !== 'undefined' && rowFreePhoneReuseEnabled) {
-    rowFreePhoneReuseEnabled.style.display = showSettings ? '' : 'none';
+    rowFreePhoneReuseEnabled.style.display = showSettings && heroProvider ? '' : 'none';
   }
   if (typeof rowFreePhoneReuseAutoEnabled !== 'undefined' && rowFreePhoneReuseAutoEnabled) {
-    rowFreePhoneReuseAutoEnabled.style.display = showSettings ? '' : 'none';
+    rowFreePhoneReuseAutoEnabled.style.display = showSettings && heroProvider ? '' : 'none';
   }
   const phoneSignupReuseLocked = typeof isPhoneSignupReuseLocked === 'function'
     ? isPhoneSignupReuseLocked(latestState, {
@@ -8100,7 +10628,7 @@ function updatePhoneVerificationSettingsUI() {
     }
   }
   phoneSignupReuseUiWasLocked = phoneSignupReuseLocked;
-  const settingsLocked = isAutoRunLockedPhase() || isAutoRunScheduledPhase();
+  const settingsLocked = isAutoRunLockedPhase();
   if (typeof inputPhoneSignupReloginAfterBindEmail !== 'undefined' && inputPhoneSignupReloginAfterBindEmail) {
     inputPhoneSignupReloginAfterBindEmail.disabled = settingsLocked || !showPhoneSignupReloginAfterBindEmail;
   }
@@ -8108,11 +10636,13 @@ function updatePhoneVerificationSettingsUI() {
     rowPhoneSignupReloginAfterBindEmail.classList.toggle('is-disabled', settingsLocked || !showPhoneSignupReloginAfterBindEmail);
   }
   const freePhoneReuseEnabled = Boolean(
-    !phoneSignupReuseLocked
+    heroProvider
+    && showSettings
+    && !phoneSignupReuseLocked
     && typeof inputFreePhoneReuseEnabled !== 'undefined'
     && inputFreePhoneReuseEnabled?.checked
   );
-  const freePhoneReuseAutoAvailable = showSettings && !phoneSignupReuseLocked && freePhoneReuseEnabled;
+  const freePhoneReuseAutoAvailable = showSettings && heroProvider && !phoneSignupReuseLocked && freePhoneReuseEnabled;
   if (typeof inputHeroSmsReuseEnabled !== 'undefined' && inputHeroSmsReuseEnabled) {
     inputHeroSmsReuseEnabled.disabled = settingsLocked || phoneSignupReuseLocked;
   }
@@ -8182,18 +10712,82 @@ function updatePhoneVerificationSettingsUI() {
 
 function updatePlusModeUI() {
   const paypalValue = typeof PLUS_PAYMENT_METHOD_PAYPAL !== 'undefined' ? PLUS_PAYMENT_METHOD_PAYPAL : 'paypal';
+  const paypalHostedValue = typeof PLUS_PAYMENT_METHOD_PAYPAL_HOSTED !== 'undefined' ? PLUS_PAYMENT_METHOD_PAYPAL_HOSTED : 'paypal-hosted';
+  const noneValue = typeof PLUS_PAYMENT_METHOD_NONE !== 'undefined' ? PLUS_PAYMENT_METHOD_NONE : 'none';
   const gopayValue = typeof PLUS_PAYMENT_METHOD_GOPAY !== 'undefined' ? PLUS_PAYMENT_METHOD_GOPAY : 'gopay';
   const gpcValue = typeof PLUS_PAYMENT_METHOD_GPC_HELPER !== 'undefined' ? PLUS_PAYMENT_METHOD_GPC_HELPER : 'gpc-helper';
+  const oauthStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH
+    : 'oauth';
+  const sub2apiSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+    : 'sub2api_codex_session';
+  const cpaSessionStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+    : 'cpa_codex_session';
+  const sessionUiStrategyValue = typeof PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI !== 'undefined'
+    ? PLUS_ACCOUNT_ACCESS_STRATEGY_CODEX_SESSION_UI
+    : 'codex_session';
   const defaultMethod = typeof DEFAULT_PLUS_PAYMENT_METHOD !== 'undefined' ? DEFAULT_PLUS_PAYMENT_METHOD : paypalValue;
+  const resolveStrategyTargetId = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api') {
+        return 'sub2api';
+      }
+      if (normalized === 'codex2api') {
+        return 'codex2api';
+      }
+      return 'cpa';
+    });
+  const describePlusAccountAccessStrategy = typeof getPlusAccountAccessStrategyDescription === 'function'
+    ? getPlusAccountAccessStrategyDescription
+    : ((strategy = '', targetId = '') => {
+      const normalizedStrategy = normalizePlusAccountAccessStrategy(strategy);
+      const normalizedTargetId = resolveStrategyTargetId(targetId);
+      if (normalizedStrategy === sub2apiSessionStrategyValue) {
+        return '复用当前 Plus 已登录会话，直接导入到 SUB2API';
+      }
+      if (normalizedStrategy === cpaSessionStrategyValue) {
+        return '复用当前 Plus 已登录会话，直接导入到 CPA';
+      }
+      if (normalizedTargetId === 'sub2api') {
+        return '通过 OAuth 回调创建 SUB2API 账号';
+      }
+      if (normalizedTargetId === 'codex2api') {
+        return '通过 OAuth 回调创建 Codex2API 账号';
+      }
+      return '通过 OAuth 回调创建 CPA 账号';
+    });
+  const normalizeStrategyUiValue = typeof normalizePlusAccountAccessStrategyUiValue === 'function'
+    ? normalizePlusAccountAccessStrategyUiValue
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (
+        normalized === sessionUiStrategyValue
+        || normalized === sub2apiSessionStrategyValue
+        || normalized === cpaSessionStrategyValue
+      ) {
+        return sessionUiStrategyValue;
+      }
+      return oauthStrategyValue;
+    });
+  const requestedPlusAccountAccessStrategy = typeof getRequestedPlusAccountAccessStrategy === 'function'
+    ? getRequestedPlusAccountAccessStrategy(latestState)
+    : normalizePlusAccountAccessStrategy(latestState?.plusAccountAccessStrategy || DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY);
   const rawEnabled = typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
     ? Boolean(inputPlusModeEnabled.checked)
     : false;
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : latestState?.panelMode,
+      targetId: typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(getSelectedFlowId(latestState))
+        : latestState?.targetId,
       state: {
         ...(latestState || {}),
         plusModeEnabled: rawEnabled,
+        plusAccountAccessStrategy: requestedPlusAccountAccessStrategy,
       },
     })
     : (() => {
@@ -8204,10 +10798,13 @@ function updatePlusModeUI() {
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
           activeFlowId: latestState?.activeFlowId,
-          panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : (latestState?.panelMode || 'cpa'),
+          targetId: typeof getSelectedTargetId === 'function'
+            ? getSelectedTargetId(getSelectedFlowId(latestState))
+            : latestState?.targetId,
           state: {
             ...(latestState || {}),
             plusModeEnabled: rawEnabled,
+            plusAccountAccessStrategy: requestedPlusAccountAccessStrategy,
           },
         })
         : null;
@@ -8216,32 +10813,25 @@ function updatePlusModeUI() {
     ? Boolean(capabilityState.canShowPlusSettings)
     : true;
   const enabled = supportsPlusMode && rawEnabled;
+  const canEditPlusAccountAccessStrategy = Boolean(capabilityState?.canEditPlusAccountAccessStrategy);
+  const availablePlusAccountAccessStrategies = Array.isArray(capabilityState?.availablePlusAccountAccessStrategies)
+    && capabilityState.availablePlusAccountAccessStrategies.length > 0
+    ? capabilityState.availablePlusAccountAccessStrategies
+    : [oauthStrategyValue];
+  const effectivePlusAccountAccessStrategy = capabilityState?.effectivePlusAccountAccessStrategy
+    || requestedPlusAccountAccessStrategy
+    || oauthStrategyValue;
+  const effectiveTargetId = resolveStrategyTargetId(
+    capabilityState?.effectiveTargetId
+    || (typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode(latestState) : latestState?.targetId)
+    || 'cpa'
+  );
   const method = enabled ? getSelectedPlusPaymentMethod() : defaultMethod;
-  const gpcPhoneMode = normalizeGpcHelperPhoneModeValue(
-    typeof selectGpcHelperPhoneMode !== 'undefined' && selectGpcHelperPhoneMode
-      ? selectGpcHelperPhoneMode.value
-      : (latestState?.gopayHelperPhoneMode || 'manual')
-  );
-  const gpcAutoModeDenied = isGpcAutoModePermissionDenied(latestState);
-  const isGpcAutoMode = gpcPhoneMode === GPC_HELPER_PHONE_MODE_AUTO;
-  const gpcAutoModeBlocked = isGpcAutoMode && gpcAutoModeDenied;
-  const gpcOtpChannel = normalizeGpcOtpChannelValue(
-    typeof selectGpcHelperOtpChannel !== 'undefined' && selectGpcHelperOtpChannel
-      ? selectGpcHelperOtpChannel.value
-      : (latestState?.gopayHelperOtpChannel || 'whatsapp')
-  );
-  const localSmsEnabled = Boolean(
-    typeof inputGpcHelperLocalSmsEnabled !== 'undefined' && inputGpcHelperLocalSmsEnabled
-      ? inputGpcHelperLocalSmsEnabled.checked
-      : latestState?.gopayHelperLocalSmsHelperEnabled
-  );
   const selectedMethod = typeof selectPlusPaymentMethod !== 'undefined' && selectPlusPaymentMethod?.value
     ? normalizePlusPaymentMethod(selectPlusPaymentMethod.value)
     : method;
+  const hostedRowsVisible = enabled && selectedMethod === paypalHostedValue;
   const gpcRowsVisible = enabled && selectedMethod === gpcValue;
-  const canShowGpcModeSelector = gpcRowsVisible;
-  const localSmsControlsVisible = gpcRowsVisible && !isGpcAutoMode;
-  const effectiveLocalSmsEnabled = !isGpcAutoMode && localSmsEnabled;
   if (typeof rowPlusMode !== 'undefined' && rowPlusMode) {
     rowPlusMode.style.display = supportsPlusMode ? '' : 'none';
   }
@@ -8253,13 +10843,14 @@ function updatePlusModeUI() {
   }
   if (typeof plusPaymentMethodCaption !== 'undefined' && plusPaymentMethodCaption) {
     plusPaymentMethodCaption.textContent = method === gpcValue
-      ? `GPC ${isGpcAutoMode ? '自动' : '手动'}订阅链路`
+      ? 'GPC 网页充值链路'
       : method === gopayValue
       ? 'GoPay 印尼订阅链路'
+      : method === noneValue
+      ? '已有 Plus，无需配置支付链路'
+      : method === paypalHostedValue
+      ? 'PayPal 无卡直绑链路'
       : 'PayPal 订阅链路';
-  }
-  if (typeof plusPaymentMethodCaption !== 'undefined' && plusPaymentMethodCaption && method === gpcValue && gpcAutoModeBlocked) {
-    plusPaymentMethodCaption.textContent = 'GPC 自动订阅链路（需手动切换）';
   }
   [
     typeof rowPlusPaymentMethod !== 'undefined' ? rowPlusPaymentMethod : null,
@@ -8270,6 +10861,83 @@ function updatePlusModeUI() {
     row.style.display = enabled ? '' : 'none';
   });
   [
+    typeof rowPlusAccountAccessStrategy !== 'undefined' ? rowPlusAccountAccessStrategy : null,
+  ].forEach((row) => {
+    if (!row) {
+      return;
+    }
+    row.style.display = enabled ? '' : 'none';
+  });
+  if (typeof selectPlusAccountAccessStrategy !== 'undefined' && selectPlusAccountAccessStrategy) {
+    const availableStrategyUiValueSet = new Set(availablePlusAccountAccessStrategies.map(normalizeStrategyUiValue));
+    Array.from(selectPlusAccountAccessStrategy.options || []).forEach((option) => {
+      const optionValue = normalizeStrategyUiValue(option?.value || '');
+      const optionSupported = availableStrategyUiValueSet.has(optionValue);
+      option.hidden = enabled ? !optionSupported : false;
+      option.disabled = enabled ? !optionSupported : false;
+    });
+    selectPlusAccountAccessStrategy.dataset.requestedValue = capabilityState?.runtimeLocks?.accountContribution
+      ? requestedPlusAccountAccessStrategy
+      : effectivePlusAccountAccessStrategy;
+    selectPlusAccountAccessStrategy.value = normalizeStrategyUiValue(effectivePlusAccountAccessStrategy);
+    selectPlusAccountAccessStrategy.disabled = !enabled || !canEditPlusAccountAccessStrategy;
+    selectPlusAccountAccessStrategy.setAttribute('aria-disabled', String(selectPlusAccountAccessStrategy.disabled));
+  }
+  if (typeof plusAccountAccessStrategyCaption !== 'undefined' && plusAccountAccessStrategyCaption) {
+    if (!enabled) {
+      plusAccountAccessStrategyCaption.textContent = '当前来源仅支持 OAuth';
+    } else if (!canEditPlusAccountAccessStrategy) {
+      plusAccountAccessStrategyCaption.textContent = '当前来源仅支持 OAuth';
+    } else if (effectivePlusAccountAccessStrategy === sub2apiSessionStrategyValue) {
+      plusAccountAccessStrategyCaption.textContent = '复用当前 Plus 已登录会话，直接导入到 SUB2API';
+    } else if (effectivePlusAccountAccessStrategy === oauthStrategyValue) {
+      plusAccountAccessStrategyCaption.textContent = '通过 OAuth 回调创建 SUB2API 账号';
+    } else {
+      plusAccountAccessStrategyCaption.textContent = '当前来源仅支持 OAuth';
+    }
+  }
+  if (typeof plusAccountAccessStrategyCaption !== 'undefined' && plusAccountAccessStrategyCaption) {
+    if (!enabled || !canEditPlusAccountAccessStrategy) {
+      plusAccountAccessStrategyCaption.textContent = '当前来源仅支持 OAuth';
+    } else {
+      plusAccountAccessStrategyCaption.textContent = describePlusAccountAccessStrategy(
+        effectivePlusAccountAccessStrategy,
+        effectiveTargetId
+      );
+    }
+  }
+  if (typeof plusAccountAccessStrategyCaption !== 'undefined' && plusAccountAccessStrategyCaption) {
+    plusAccountAccessStrategyCaption.textContent = !enabled
+      ? '当前来源仅支持 OAuth'
+      : ((effectivePlusAccountAccessStrategy !== oauthStrategyValue || canEditPlusAccountAccessStrategy)
+        ? describePlusAccountAccessStrategy(
+        effectivePlusAccountAccessStrategy,
+        effectiveTargetId
+        )
+        : '当前来源仅支持 OAuth');
+  }
+  if (enabled && effectivePlusAccountAccessStrategy === sub2apiSessionStrategyValue) {
+    [
+      typeof rowSub2ApiUrl !== 'undefined' ? rowSub2ApiUrl : null,
+      typeof rowSub2ApiEmail !== 'undefined' ? rowSub2ApiEmail : null,
+      typeof rowSub2ApiPassword !== 'undefined' ? rowSub2ApiPassword : null,
+      typeof rowSub2ApiGroup !== 'undefined' ? rowSub2ApiGroup : null,
+      typeof rowSub2ApiAccountPriority !== 'undefined' ? rowSub2ApiAccountPriority : null,
+      typeof rowSub2ApiDefaultProxy !== 'undefined' ? rowSub2ApiDefaultProxy : null,
+    ].forEach((row) => {
+      if (row) row.style.display = '';
+    });
+  }
+  if (enabled && effectivePlusAccountAccessStrategy === cpaSessionStrategyValue) {
+    [
+      typeof rowVpsUrl !== 'undefined' ? rowVpsUrl : null,
+      typeof rowVpsPassword !== 'undefined' ? rowVpsPassword : null,
+      typeof rowLocalCpaStep9Mode !== 'undefined' ? rowLocalCpaStep9Mode : null,
+    ].forEach((row) => {
+      if (row) row.style.display = '';
+    });
+  }
+  [
     typeof rowPayPalAccount !== 'undefined' ? rowPayPalAccount : null,
   ].forEach((row) => {
     if (!row) {
@@ -8278,42 +10946,17 @@ function updatePlusModeUI() {
     row.style.display = enabled && selectedMethod === paypalValue ? '' : 'none';
   });
   [
-    typeof rowGpcHelperApi !== 'undefined' ? rowGpcHelperApi : null,
-    typeof rowGpcHelperCardKey !== 'undefined' ? rowGpcHelperCardKey : null,
+    typeof rowHostedCheckoutVerificationUrl !== 'undefined' ? rowHostedCheckoutVerificationUrl : null,
+    typeof rowHostedCheckoutPhone !== 'undefined' ? rowHostedCheckoutPhone : null,
+    typeof rowPlusHostedCheckoutOauthDelay !== 'undefined' ? rowPlusHostedCheckoutOauthDelay : null,
   ].forEach((row) => {
     if (!row) {
       return;
     }
-    row.style.display = gpcRowsVisible ? '' : 'none';
+    row.style.display = hostedRowsVisible ? '' : 'none';
   });
-  if (typeof rowGpcHelperPhoneMode !== 'undefined' && rowGpcHelperPhoneMode) {
-    rowGpcHelperPhoneMode.style.display = canShowGpcModeSelector ? '' : 'none';
-  }
-  if (typeof selectGpcHelperPhoneMode !== 'undefined' && selectGpcHelperPhoneMode) {
-    selectGpcHelperPhoneMode.value = gpcPhoneMode;
-  }
-  [
-    typeof rowGpcHelperCountryCode !== 'undefined' ? rowGpcHelperCountryCode : null,
-    typeof rowGpcHelperPhone !== 'undefined' ? rowGpcHelperPhone : null,
-    typeof rowGpcHelperOtpChannel !== 'undefined' ? rowGpcHelperOtpChannel : null,
-    typeof rowGpcHelperPin !== 'undefined' ? rowGpcHelperPin : null,
-  ].forEach((row) => {
-    if (!row) {
-      return;
-    }
-    row.style.display = gpcRowsVisible && !isGpcAutoMode ? '' : 'none';
-  });
-  if (typeof selectGpcHelperOtpChannel !== 'undefined' && selectGpcHelperOtpChannel) {
-    selectGpcHelperOtpChannel.value = gpcOtpChannel;
-  }
-  if (typeof inputGpcHelperLocalSmsEnabled !== 'undefined' && inputGpcHelperLocalSmsEnabled) {
-    inputGpcHelperLocalSmsEnabled.checked = effectiveLocalSmsEnabled;
-  }
-  if (typeof rowGpcHelperLocalSmsEnabled !== 'undefined' && rowGpcHelperLocalSmsEnabled) {
-    rowGpcHelperLocalSmsEnabled.style.display = localSmsControlsVisible ? '' : 'none';
-  }
-  if (typeof rowGpcHelperLocalSmsUrl !== 'undefined' && rowGpcHelperLocalSmsUrl) {
-    rowGpcHelperLocalSmsUrl.style.display = localSmsControlsVisible && effectiveLocalSmsEnabled ? '' : 'none';
+  if (typeof rowGpcCardKey !== 'undefined' && rowGpcCardKey) {
+    rowGpcCardKey.style.display = gpcRowsVisible ? '' : 'none';
   }
   if (typeof btnGpcCardKeyPurchase !== 'undefined' && btnGpcCardKeyPurchase) {
     btnGpcCardKeyPurchase.style.display = gpcRowsVisible ? '' : 'none';
@@ -8428,7 +11071,12 @@ function syncSignupPhoneInputFromState(state = latestState) {
       : (String(rawSignupMethod || '').trim().toLowerCase() === 'phone' ? 'phone' : 'email');
     const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
       ? resolveCurrentSidepanelCapabilities({
-        panelMode: state?.panelMode || latestState?.panelMode,
+        targetId: typeof getSelectedTargetIdForState === 'function'
+          ? getSelectedTargetIdForState({
+            ...(latestState || {}),
+            ...(state || {}),
+          }, state?.activeFlowId || latestState?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID)
+          : (state?.targetId || latestState?.targetId),
         signupMethod: selectedMethod,
         state: {
           ...(latestState || {}),
@@ -8444,7 +11092,12 @@ function syncSignupPhoneInputFromState(state = latestState) {
         return registry?.resolveSidepanelCapabilities
           ? registry.resolveSidepanelCapabilities({
             activeFlowId: state?.activeFlowId || latestState?.activeFlowId,
-            panelMode: state?.panelMode || latestState?.panelMode,
+            targetId: typeof getSelectedTargetIdForState === 'function'
+              ? getSelectedTargetIdForState({
+                ...(latestState || {}),
+                ...(state || {}),
+              }, state?.activeFlowId || latestState?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID)
+              : (state?.targetId || latestState?.targetId),
             signupMethod: selectedMethod,
             state: {
               ...(latestState || {}),
@@ -8557,83 +11210,122 @@ function isGpcHelperCheckoutSelected() {
   return plusEnabled && getSelectedPlusPaymentMethod() === gpcValue;
 }
 
-function getSelectedGpcHelperPhoneMode() {
-  return normalizeGpcHelperPhoneModeValue(
-    typeof selectGpcHelperPhoneMode !== 'undefined' && selectGpcHelperPhoneMode
-      ? selectGpcHelperPhoneMode.value
-      : (latestState?.gopayHelperPhoneMode || GPC_HELPER_PHONE_MODE_MANUAL)
-  );
+function normalizeGpcCardKeyInput(value = '') {
+  if (window.GoPayUtils?.normalizeGpcCardKey) {
+    return window.GoPayUtils.normalizeGpcCardKey(value);
+  }
+  return String(value || '').trim().toUpperCase();
+}
+
+function isGpcCardKeyInputFormat(value = '') {
+  if (window.GoPayUtils?.isGpcCardKeyFormat) {
+    return window.GoPayUtils.isGpcCardKeyFormat(value);
+  }
+  return /^GPC-[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}$/.test(normalizeGpcCardKeyInput(value));
+}
+
+function setGpcCardKeyStatus(message = '', tone = '') {
+  if (!displayGpcCardKeyStatus) {
+    return;
+  }
+  displayGpcCardKeyStatus.textContent = message || '等待输入';
+  displayGpcCardKeyStatus.dataset.tone = tone || '';
+}
+
+function formatGpcCardKeyBalanceStatus(result = {}) {
+  const remaining = result?.remainingUses;
+  if (remaining !== undefined && remaining !== null && String(remaining).trim() !== '') {
+    return `剩余 ${remaining} 次`;
+  }
+  return String(result?.balance || '').trim() || '卡密可用';
+}
+
+async function refreshGpcCardKeyStatus(options = {}) {
+  const rawCardKey = String(inputGpcCardKey?.value || '').trim();
+  const cardKey = normalizeGpcCardKeyInput(rawCardKey);
+  if (!rawCardKey) {
+    setGpcCardKeyStatus('等待输入', '');
+    return null;
+  }
+  if (inputGpcCardKey && inputGpcCardKey.value !== cardKey) {
+    inputGpcCardKey.value = cardKey;
+  }
+  if (!isGpcCardKeyInputFormat(cardKey)) {
+    setGpcCardKeyStatus('格式应为 GPC-XXXXXXXX-XXXXXXXX-XXXXXXXX', 'error');
+    return null;
+  }
+
+  const requestId = (refreshGpcCardKeyStatus.requestId || 0) + 1;
+  refreshGpcCardKeyStatus.requestId = requestId;
+  setGpcCardKeyStatus('正在检测...', 'running');
+  try {
+    const response = await sendSidepanelMessage({
+      type: 'REFRESH_GPC_CARD_BALANCE',
+      payload: {
+        gpcCardKey: cardKey,
+        reason: options.reason || 'input',
+      },
+    });
+    if (requestId !== refreshGpcCardKeyStatus.requestId) {
+      return response;
+    }
+    if (response?.error) {
+      throw new Error(response.error);
+    }
+    setGpcCardKeyStatus(formatGpcCardKeyBalanceStatus(response), 'ok');
+    syncLatestState({
+      gpcCardKey: cardKey,
+      gpcBalance: response?.balance || latestState?.gpcBalance || '',
+      gpcBalancePayload: response?.data || latestState?.gpcBalancePayload || null,
+      gpcBalanceUpdatedAt: response?.updatedAt || Date.now(),
+      gpcBalanceError: '',
+      gpcRemainingUses: Number(response?.remainingUses) || 0,
+      gpcCardStatus: String(response?.cardStatus || '').trim(),
+    });
+    return response;
+  } catch (error) {
+    if (requestId === refreshGpcCardKeyStatus.requestId) {
+      setGpcCardKeyStatus(error?.message || '卡密检测失败', 'error');
+    }
+    return null;
+  }
+}
+
+function scheduleGpcCardKeyStatusRefresh() {
+  clearTimeout(scheduleGpcCardKeyStatusRefresh.timer);
+  scheduleGpcCardKeyStatusRefresh.timer = setTimeout(() => {
+    refreshGpcCardKeyStatus({ reason: 'input' }).catch(() => { });
+  }, 1000);
 }
 
 async function showGpcStartBlockedDialog(message) {
   await openConfirmModal({
-    title: 'GPC 任务无法开启',
+    title: 'GPC 页面流程无法开启',
     message,
     confirmLabel: '知道了',
   });
 }
 
-async function refreshGpcBalanceForStart() {
-  const response = await chrome.runtime.sendMessage({
-    type: 'REFRESH_GPC_CARD_BALANCE',
-    source: 'sidepanel',
-    payload: {
-      gopayHelperApiUrl: inputGpcHelperApi?.value || DEFAULT_GPC_HELPER_API_URL,
-      gopayHelperApiKey: inputGpcHelperCardKey?.value || latestState?.gopayHelperApiKey || '',
-      reason: 'before_start',
-    },
-  });
-  if (response?.error) {
-    throw new Error(response.error);
-  }
-  const nextState = {
-    gopayHelperBalance: response?.balance || latestState?.gopayHelperBalance || '',
-    gopayHelperBalancePayload: response?.data || response?.payload?.data || response?.payload || latestState?.gopayHelperBalancePayload || null,
-    gopayHelperBalanceUpdatedAt: response?.updatedAt || Date.now(),
-    gopayHelperBalanceError: '',
-    gopayHelperRemainingUses: getGpcBalanceRemainingUsesFromResponse(response) ?? 0,
-    gopayHelperAutoModeEnabled: getGpcAutoModeEnabledFromResponse(response),
-    gopayHelperApiKeyStatus: response?.apiKeyStatus || response?.data?.status || response?.payload?.data?.status || response?.payload?.status || '',
-  };
-  syncLatestState(nextState);
-  if (displayGpcHelperBalance && nextState.gopayHelperBalance) {
-    displayGpcHelperBalance.textContent = nextState.gopayHelperBalance;
-  }
-  updatePlusModeUI();
-  return nextState;
-}
-
-async function ensureGpcApiKeyReadyForStart(options = {}) {
+async function ensureGpcCardKeyReadyForStart(options = {}) {
   if (!isGpcHelperCheckoutSelected()) {
     return true;
   }
-  const selectedMode = getSelectedGpcHelperPhoneMode();
-  let balanceState;
-  try {
-    balanceState = await refreshGpcBalanceForStart();
-  } catch (error) {
-    await showGpcStartBlockedDialog(`API Key 余额校验失败：${error?.message || '未知错误'}。请先确认 API Key 是否正确。`);
+  const cardKey = normalizeGpcCardKeyInput(inputGpcCardKey?.value || latestState?.gpcCardKey || '');
+  if (!cardKey) {
+    await showGpcStartBlockedDialog('请先填写 GPC 卡密。');
     return false;
   }
-
-  const remainingUses = normalizeGpcRemainingUsesValue(balanceState.gopayHelperRemainingUses);
-  const apiKeyStatus = String(balanceState.gopayHelperApiKeyStatus || '').trim().toLowerCase();
-  if (apiKeyStatus && apiKeyStatus !== 'active') {
-    await showGpcStartBlockedDialog(`当前 GPC API Key 状态为 ${balanceState.gopayHelperApiKeyStatus}，不能开启任务。`);
+  if (!isGpcCardKeyInputFormat(cardKey)) {
+    await showGpcStartBlockedDialog('GPC 卡密格式不正确，应类似 GPC-6C9F1A32-45734795-914E6F00。');
+    setGpcCardKeyStatus('格式应为 GPC-XXXXXXXX-XXXXXXXX-XXXXXXXX', 'error');
     return false;
   }
-  if (remainingUses !== null && remainingUses <= 0) {
-    await showGpcStartBlockedDialog('当前 GPC API Key 剩余次数不足，不能开启任务。');
-    return false;
-  }
-
-  if (selectedMode === GPC_HELPER_PHONE_MODE_AUTO && isGpcAutoModePermissionDenied(balanceState)) {
-    await showGpcStartBlockedDialog('当前 GPC API Key 未开通自动模式，已保留你的当前选择。如需继续，请由你手动切换到手动模式后再开启任务。');
-    return false;
+  if (inputGpcCardKey) {
+    inputGpcCardKey.value = cardKey;
   }
 
   if (options?.notify) {
-    showToast('GPC API Key 余额和权限校验通过。', 'success', 1800);
+    showToast('GPC 卡密已填写。', 'success', 1800);
   }
   return true;
 }
@@ -8641,36 +11333,50 @@ async function ensureGpcApiKeyReadyForStart(options = {}) {
 async function openPlusManualConfirmationDialog(options = {}) {
   const method = String(options.method || '').trim().toLowerCase();
   const gopayValue = typeof PLUS_PAYMENT_METHOD_GOPAY !== 'undefined' ? PLUS_PAYMENT_METHOD_GOPAY : 'gopay';
-  if (method === 'gopay-otp') {
-    if (!sharedFormDialog?.open) {
-      return null;
-    }
-    const result = await sharedFormDialog.open({
-      title: String(options.title || '').trim() || 'GPC OTP 验证',
-      message: String(options.message || '').trim() || '请在WhatsApp里面获取验证码（耐心等待三十秒左右）',
-      fields: [
-        {
-          key: 'otp',
-          label: 'OTP',
-          type: 'text',
-          placeholder: '请输入 OTP 验证码',
-          inputMode: 'numeric',
-          autocomplete: 'one-time-code',
-          required: true,
-          requiredMessage: '请输入 OTP 验证码。',
-          normalize: (value) => String(value || '').trim().replace(/[^\d]/g, ''),
-          validate: (value) => {
-            const normalized = String(value || '').trim().replace(/[^\d]/g, '');
-            if (!normalized) return '请输入 OTP 验证码。';
-            if (!/^\d{6}$/.test(normalized)) return 'OTP 必须是 6 位数字，请检查。';
-            return '';
-          },
-        },
-      ],
-      confirmLabel: '提交 OTP',
+  const activeFlowId = String(latestState?.activeFlowId || latestState?.flowId || 'openai').trim().toLowerCase();
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || 'openai';
+      if (normalizedFlowId === 'openai') {
+        const normalizedTargetId = String(targetId || fallback || '').trim().toLowerCase();
+        return normalizedTargetId === 'sub2api' || normalizedTargetId === 'codex2api' ? normalizedTargetId : 'cpa';
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
     });
-    return result ? { action: 'confirm', otp: String(result.otp || '').trim().replace(/[^\d]/g, '') } : { action: 'cancel' };
-  }
+  const getDefaultTargetIdForFlowSafe = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow
+    : ((flowId = 'openai') => (String(flowId || '').trim().toLowerCase() === 'openai' ? 'cpa' : 'kiro-rs'));
+  const normalizePlusStrategyTargetIdSafe = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api' || normalized === 'codex2api') {
+        return normalized;
+      }
+      return 'cpa';
+    });
+  const targetId = normalizePlusStrategyTargetIdSafe(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(latestState, activeFlowId)
+      : normalizeTargetIdForFlowSafe(
+        activeFlowId,
+        latestState?.targetId || '',
+        getDefaultTargetIdForFlowSafe(activeFlowId)
+      )
+  );
+  const signupMethod = String(latestState?.resolvedSignupMethod || latestState?.signupMethod || 'email').trim().toLowerCase();
+  const plusModeEnabled = latestState?.plusModeEnabled === undefined ? true : Boolean(latestState.plusModeEnabled);
+  const plusAccountAccessStrategy = String(latestState?.plusAccountAccessStrategy || 'oauth').trim().toLowerCase();
+  const useSub2ApiSessionImport = plusModeEnabled
+    && activeFlowId === 'openai'
+    && targetId === 'sub2api'
+    && signupMethod === 'email'
+    && plusAccountAccessStrategy === 'sub2api_codex_session';
+  const continuationActionLabel = useSub2ApiSessionImport
+    ? '导入当前 ChatGPT 会话到 SUB2API'
+    : 'OAuth 登录';
   const title = String(options.title || '').trim() || (method === gopayValue ? 'GoPay 订阅确认' : '手动确认');
   const message = String(options.message || '').trim()
     || (method === gopayValue
@@ -8684,7 +11390,7 @@ async function openPlusManualConfirmationDialog(options = {}) {
       { id: 'confirm', label: '我已完成订阅', variant: 'btn-primary' },
     ],
     alert: method === gopayValue
-      ? { text: '确认后流程会直接继续到 Plus 模式第 10 步 OAuth 登录。', tone: 'info' }
+      ? { text: `确认后流程会直接继续到 Plus 模式后续的${continuationActionLabel}。`, tone: 'info' }
       : null,
   });
 }
@@ -8699,6 +11405,50 @@ async function syncPlusManualConfirmationDialog() {
 
   const step = Number(latestState?.plusManualConfirmationStep) || 0;
   const method = String(latestState?.plusManualConfirmationMethod || '').trim().toLowerCase();
+  const activeFlowId = String(latestState?.activeFlowId || latestState?.flowId || 'openai').trim().toLowerCase();
+  const normalizeTargetIdForFlowSafe = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow
+    : ((flowId, targetId = '', fallback = '') => {
+      const normalizedFlowId = String(flowId || '').trim().toLowerCase() || 'openai';
+      if (normalizedFlowId === 'openai') {
+        const normalizedTargetId = String(targetId || fallback || '').trim().toLowerCase();
+        return normalizedTargetId === 'sub2api' || normalizedTargetId === 'codex2api' ? normalizedTargetId : 'cpa';
+      }
+      const normalizedTargetId = String(targetId || '').trim().toLowerCase();
+      return normalizedTargetId || String(fallback || '').trim().toLowerCase() || 'kiro-rs';
+    });
+  const getDefaultTargetIdForFlowSafe = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow
+    : ((flowId = 'openai') => (String(flowId || '').trim().toLowerCase() === 'openai' ? 'cpa' : 'kiro-rs'));
+  const normalizePlusStrategyTargetIdSafe = typeof normalizePlusStrategyTargetId === 'function'
+    ? normalizePlusStrategyTargetId
+    : ((value = '') => {
+      const normalized = String(value || '').trim().toLowerCase();
+      if (normalized === 'sub2api' || normalized === 'codex2api') {
+        return normalized;
+      }
+      return 'cpa';
+    });
+  const targetId = normalizePlusStrategyTargetIdSafe(
+    typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(latestState, activeFlowId)
+      : normalizeTargetIdForFlowSafe(
+        activeFlowId,
+        latestState?.targetId || '',
+        getDefaultTargetIdForFlowSafe(activeFlowId)
+      )
+  );
+  const signupMethod = String(latestState?.resolvedSignupMethod || latestState?.signupMethod || 'email').trim().toLowerCase();
+  const plusModeEnabled = latestState?.plusModeEnabled === undefined ? true : Boolean(latestState.plusModeEnabled);
+  const plusAccountAccessStrategy = String(latestState?.plusAccountAccessStrategy || 'oauth').trim().toLowerCase();
+  const useSub2ApiSessionImport = plusModeEnabled
+    && activeFlowId === 'openai'
+    && targetId === 'sub2api'
+    && signupMethod === 'email'
+    && plusAccountAccessStrategy === 'sub2api_codex_session';
+  const continuationActionLabel = useSub2ApiSessionImport
+    ? '导入当前 ChatGPT 会话到 SUB2API'
+    : 'OAuth 登录';
   const title = latestState?.plusManualConfirmationTitle;
   const message = latestState?.plusManualConfirmationMessage;
   activePlusManualConfirmationRequestId = requestId;
@@ -8722,7 +11472,7 @@ async function syncPlusManualConfirmationDialog() {
       return;
     }
 
-    const confirmed = choice === 'confirm' || choice?.action === 'confirm';
+    const confirmed = choice === 'confirm';
     const response = await chrome.runtime.sendMessage({
       type: 'RESOLVE_PLUS_MANUAL_CONFIRMATION',
       source: 'sidepanel',
@@ -8730,28 +11480,15 @@ async function syncPlusManualConfirmationDialog() {
         step,
         requestId,
         confirmed,
-        ...(choice?.otp ? { otp: choice.otp } : {}),
       },
     });
     if (response?.error) {
       throw new Error(response.error);
     }
     if (confirmed) {
-      showToast(
-        method === 'gopay-otp'
-          ? 'GPC OTP 已提交，正在继续验证...'
-          : (method === gopayValue ? 'GoPay 订阅已确认，正在继续 OAuth 登录...' : '已确认，流程继续执行中...'),
-        'info',
-        2200
-      );
+      showToast(method === gopayValue ? `GoPay 订阅已确认，正在继续${continuationActionLabel}...` : '已确认，流程继续执行中...', 'info', 2200);
     } else {
-      showToast(
-        method === 'gopay-otp'
-          ? '已取消 GPC OTP 输入。'
-          : (method === gopayValue ? '已取消 GoPay 订阅等待。' : '已取消当前手动确认。'),
-        'warn',
-        2200
-      );
+      showToast(method === gopayValue ? '已取消 GoPay 订阅等待。' : '已取消当前手动确认。', 'warn', 2200);
     }
   } catch (error) {
     showToast(error?.message || String(error || '未知错误'), 'error');
@@ -8770,6 +11507,27 @@ async function syncPlusManualConfirmationDialog() {
       }, 0);
     }
   }
+}
+async function openPlusManualConfirmationDialog(options = {}) {
+  const method = String(options.method || '').trim().toLowerCase();
+  const gopayValue = typeof PLUS_PAYMENT_METHOD_GOPAY !== 'undefined' ? PLUS_PAYMENT_METHOD_GOPAY : 'gopay';
+  const continuationActionLabel = resolvePlusManualContinuationActionLabelFromState(latestState);
+  const title = String(options.title || '').trim() || (method === gopayValue ? 'GoPay subscription confirmation' : 'Manual confirmation');
+  const message = String(options.message || '').trim()
+    || (method === gopayValue
+      ? 'Complete the GoPay subscription on the current page, then continue.'
+      : 'Finish the current manual action on the page, then continue.');
+  return openActionModal({
+    title,
+    message,
+    actions: [
+      { id: 'cancel', label: 'Cancel', variant: 'btn-ghost' },
+      { id: 'confirm', label: 'Continue', variant: 'btn-primary' },
+    ],
+    alert: method === gopayValue
+      ? { text: `After confirmation, the Plus flow will continue with ${continuationActionLabel}.`, tone: 'info' }
+      : null,
+  });
 }
 
 async function clearRegistrationEmail(options = {}) {
@@ -8832,24 +11590,38 @@ function markSettingsDirty(isDirty = true) {
   if (isDirty) {
     settingsSaveRevision += 1;
   }
-  updateSaveButtonState();
+  updateSettingsSaveState();
 }
 
-function updateSaveButtonState() {
-  btnSaveSettings.disabled = settingsSaveInFlight || !settingsDirty;
+function updateSettingsSaveState() {
   updateConfigMenuControls();
-  btnSaveSettings.textContent = settingsSaveInFlight ? '保存中' : '保存';
+}
+
+function isEditableElementInSettingsCard(element) {
+  if (!element || !(element instanceof Element)) {
+    return false;
+  }
+  const tagName = String(element.tagName || '').toLowerCase();
+  const isEditableInput = (
+    tagName === 'textarea'
+    || (tagName === 'input' && !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'file', 'color'].includes(String(element.type || '').toLowerCase()))
+    || Boolean(element.isContentEditable)
+  );
+  if (!isEditableInput) {
+    return false;
+  }
+  return !settingsCard || settingsCard.contains(element);
 }
 
 function scheduleSettingsAutoSave() {
   clearTimeout(settingsAutoSaveTimer);
   settingsAutoSaveTimer = setTimeout(() => {
-    saveSettings({ silent: true }).catch(() => { });
-  }, 500);
+    saveSettings({ silent: true, source: 'autosave' }).catch(() => { });
+  }, 1200);
 }
 
 async function saveSettings(options = {}) {
-  const { silent = false, force = false } = options;
+  const { silent = false, force = false, source = '' } = options;
   clearTimeout(settingsAutoSaveTimer);
 
   if (!force && !settingsDirty && !settingsSaveInFlight && silent) {
@@ -8859,7 +11631,15 @@ async function saveSettings(options = {}) {
   const payload = collectSettingsPayload();
   const saveRevision = settingsSaveRevision;
   settingsSaveInFlight = true;
-  updateSaveButtonState();
+  updateSettingsSaveState();
+
+  const shouldSkipStateApplyForFocusedEditor = (() => {
+    if (!silent || source !== 'autosave') {
+      return false;
+    }
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    return isEditableElementInSettingsCard(activeEl);
+  })();
 
   try {
     const response = await chrome.runtime.sendMessage({
@@ -8873,7 +11653,12 @@ async function saveSettings(options = {}) {
     }
 
     if (response?.state && saveRevision === settingsSaveRevision) {
-      applySettingsState(response.state);
+      if (shouldSkipStateApplyForFocusedEditor) {
+        syncLatestState(response.state);
+        markSettingsDirty(false);
+      } else {
+        applySettingsState(response.state);
+      }
     } else {
       syncLatestState(payload);
       if (saveRevision === settingsSaveRevision) {
@@ -8894,7 +11679,7 @@ async function saveSettings(options = {}) {
     throw err;
   } finally {
     settingsSaveInFlight = false;
-    updateSaveButtonState();
+    updateSettingsSaveState();
   }
 }
 
@@ -8910,8 +11695,7 @@ function applyAutoRunStatus(payload = currentAutoRun) {
   const runLabel = getAutoRunLabel(currentAutoRun);
   const locked = isAutoRunLockedPhase();
   const paused = isAutoRunPausedPhase();
-  const scheduled = isAutoRunScheduledPhase();
-  const settingsCardLocked = scheduled || locked;
+  const settingsCardLocked = locked;
 
   setSettingsCardLocked(settingsCardLocked);
   setFreePhoneReuseControlsLocked(settingsCardLocked);
@@ -8932,14 +11716,14 @@ function applyAutoRunStatus(payload = currentAutoRun) {
   if (typeof inputSub2ApiAccountPriority !== 'undefined' && inputSub2ApiAccountPriority) {
     inputSub2ApiAccountPriority.disabled = locked;
   }
-  inputAutoSkipFailures.disabled = scheduled;
+  inputAutoSkipFailures.disabled = locked;
 
   const lockedRunCount = typeof getLockedRunCountFromEmailPool === 'function'
     ? getLockedRunCountFromEmailPool()
     : 0;
   const isSyncPhase = typeof isAutoRunSourceSyncPhase === 'function'
     ? isAutoRunSourceSyncPhase
-    : (phase) => ['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
+    : (phase) => ['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
   const shouldSyncRunCount = typeof shouldSyncRunCountFromAutoRunSource === 'function'
     ? shouldSyncRunCountFromAutoRunSource(currentAutoRun)
     : (currentAutoRun.autoRunning || isSyncPhase(currentAutoRun.phase));
@@ -8950,29 +11734,25 @@ function applyAutoRunStatus(payload = currentAutoRun) {
   }
 
   switch (currentAutoRun.phase) {
-    case 'scheduled':
-      autoContinueBar.style.display = 'none';
-      btnAutoRun.innerHTML = `已计划${runLabel}`;
-      break;
     case 'waiting_step':
       autoContinueBar.style.display = 'none';
-      btnAutoRun.innerHTML = `等待中${runLabel}`;
+      btnAutoRun.textContent = `等待中${runLabel}`;
       break;
     case 'waiting_email':
       autoContinueBar.style.display = 'flex';
-      btnAutoRun.innerHTML = `已暂停${runLabel}`;
+      btnAutoRun.textContent = `已暂停${runLabel}`;
       break;
     case 'running':
       autoContinueBar.style.display = 'none';
-      btnAutoRun.innerHTML = `运行中${runLabel}`;
+      btnAutoRun.textContent = `运行中${runLabel}`;
       break;
     case 'retrying':
       autoContinueBar.style.display = 'none';
-      btnAutoRun.innerHTML = `重试中${runLabel}`;
+      btnAutoRun.textContent = `重试中${runLabel}`;
       break;
     case 'waiting_interval':
       autoContinueBar.style.display = 'none';
-      btnAutoRun.innerHTML = `等待中${runLabel}`;
+      btnAutoRun.textContent = `等待中${runLabel}`;
       break;
     default:
       autoContinueBar.style.display = 'none';
@@ -8984,10 +11764,9 @@ function applyAutoRunStatus(payload = currentAutoRun) {
       break;
   }
 
-  updateAutoDelayInputState();
   updateFallbackThreadIntervalInputState();
-  syncScheduledCountdownTicker();
-  updateStopButtonState(scheduled || paused || locked || Object.values(getStepStatuses()).some(status => status === 'running'));
+  syncAutoRunCountdownTicker();
+  updateStopButtonState(paused || locked || Object.values(getStepStatuses()).some(status => status === 'running'));
   updateConfigMenuControls();
   renderContributionMode();
 }
@@ -9048,12 +11827,14 @@ function renderStepsList() {
   }
 
   initializeManualStepActions();
+  applyStepExecutionRangeState(latestState);
   renderStepStatuses();
   updateButtonStates();
 }
 
 function syncStepDefinitionsForMode(plusModeEnabled = false, plusPaymentMethodOrOptions = {}, maybeOptions = {}) {
   const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID !== 'undefined' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
+  const defaultStrategy = typeof DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY !== 'undefined' ? DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY : 'oauth';
   const nextPlusModeEnabled = Boolean(plusModeEnabled);
   const options = typeof plusPaymentMethodOrOptions === 'string'
     ? maybeOptions
@@ -9061,12 +11842,24 @@ function syncStepDefinitionsForMode(plusModeEnabled = false, plusPaymentMethodOr
   const rawPaymentMethod = typeof plusPaymentMethodOrOptions === 'string'
     ? plusPaymentMethodOrOptions
     : (options.plusPaymentMethod || getSelectedPlusPaymentMethod(latestState));
+  const nextPlusAccountAccessStrategy = normalizePlusAccountAccessStrategy(
+    options.plusAccountAccessStrategy
+      || currentPlusAccountAccessStrategy
+      || defaultStrategy
+  );
   const nextSignupMethod = normalizeSignupMethod(options.signupMethod || currentSignupMethod || DEFAULT_SIGNUP_METHOD);
+  const nextPhoneVerificationEnabled = Boolean(options.phoneVerificationEnabled ?? (typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
+    ? inputPhoneVerificationEnabled.checked
+    : (typeof latestState !== 'undefined' ? latestState?.phoneVerificationEnabled : false)));
   const nextPhoneSignupReloginAfterBindEmailEnabled = Boolean(
     options.phoneSignupReloginAfterBindEmailEnabled
       ?? (typeof inputPhoneSignupReloginAfterBindEmail !== 'undefined' && inputPhoneSignupReloginAfterBindEmail
         ? inputPhoneSignupReloginAfterBindEmail.checked
         : currentPhoneSignupReloginAfterBindEmailEnabled)
+  );
+  const nextAccountContributionEnabled = Boolean(
+    options.accountContributionEnabled
+      ?? (typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false)
   );
   const nextPaymentMethod = normalizePlusPaymentMethod(rawPaymentMethod);
   const nextActiveFlowId = String(
@@ -9074,21 +11867,30 @@ function syncStepDefinitionsForMode(plusModeEnabled = false, plusPaymentMethodOr
     || (typeof latestState !== 'undefined' ? latestState?.activeFlowId : '')
     || defaultFlowId
   ).trim().toLowerCase() || defaultFlowId;
+  const currentFlowId = typeof currentStepDefinitionFlowId !== 'undefined'
+    ? currentStepDefinitionFlowId
+    : defaultFlowId;
   const rootScope = typeof window !== 'undefined' ? window : globalThis;
   const currentPaymentStep = stepDefinitions.find((step) => step.key === 'paypal-approve');
   const nextPaymentTitle = rootScope.MultiPageStepDefinitions?.getPlusPaymentStepTitle?.({
     activeFlowId: nextActiveFlowId,
     plusModeEnabled: nextPlusModeEnabled,
     plusPaymentMethod: nextPaymentMethod,
+    plusAccountAccessStrategy: nextPlusAccountAccessStrategy,
     signupMethod: nextSignupMethod,
+    phoneVerificationEnabled: nextPhoneVerificationEnabled,
     phoneSignupReloginAfterBindEmailEnabled: nextPhoneSignupReloginAfterBindEmailEnabled,
   });
   const paymentTitleChanged = Boolean(nextPlusModeEnabled && currentPaymentStep && nextPaymentTitle && currentPaymentStep.title !== nextPaymentTitle);
   const shouldRender = Boolean(options.render)
     || nextPlusModeEnabled !== currentPlusModeEnabled
     || nextPaymentMethod !== currentPlusPaymentMethod
+    || nextPlusAccountAccessStrategy !== currentPlusAccountAccessStrategy
     || nextSignupMethod !== currentSignupMethod
+    || nextPhoneVerificationEnabled !== currentPhoneVerificationEnabled
     || nextPhoneSignupReloginAfterBindEmailEnabled !== currentPhoneSignupReloginAfterBindEmailEnabled
+    || nextAccountContributionEnabled !== Boolean(typeof latestState !== 'undefined' ? latestState?.accountContributionEnabled : false)
+    || nextActiveFlowId !== currentFlowId
     || paymentTitleChanged;
   if (!shouldRender) {
     return;
@@ -9097,10 +11899,41 @@ function syncStepDefinitionsForMode(plusModeEnabled = false, plusPaymentMethodOr
   rebuildStepDefinitionState(nextPlusModeEnabled, {
     activeFlowId: nextActiveFlowId,
     plusPaymentMethod: nextPaymentMethod,
+    plusAccountAccessStrategy: nextPlusAccountAccessStrategy,
     signupMethod: nextSignupMethod,
+    phoneVerificationEnabled: nextPhoneVerificationEnabled,
     phoneSignupReloginAfterBindEmailEnabled: nextPhoneSignupReloginAfterBindEmailEnabled,
+    accountContributionEnabled: nextAccountContributionEnabled,
   });
   renderStepsList();
+}
+
+function syncStepDefinitionsFromUiState(stateOverrides = {}) {
+  const nextState = {
+    ...(latestState || {}),
+    ...(stateOverrides || {}),
+  };
+  const stepDefinitionState = typeof resolveStepDefinitionCapabilityState === 'function'
+    ? resolveStepDefinitionCapabilityState(nextState, {
+      activeFlowId: nextState?.activeFlowId,
+      targetId: nextState?.targetId,
+      signupMethod: nextState?.signupMethod,
+      state: nextState,
+    })
+    : {
+      plusModeEnabled: Boolean(nextState?.plusModeEnabled),
+      signupMethod: normalizeSignupMethod(nextState?.signupMethod || DEFAULT_SIGNUP_METHOD),
+    };
+  syncStepDefinitionsForMode(stepDefinitionState.plusModeEnabled, {
+    activeFlowId: nextState?.activeFlowId || nextState?.flowId || DEFAULT_ACTIVE_FLOW_ID,
+    plusPaymentMethod: getSelectedPlusPaymentMethod(nextState),
+    plusAccountAccessStrategy: stepDefinitionState.plusAccountAccessStrategy,
+    signupMethod: stepDefinitionState.signupMethod,
+    phoneVerificationEnabled: Boolean(stepDefinitionState.phoneVerificationEnabled),
+    phoneSignupReloginAfterBindEmailEnabled: Boolean(nextState?.phoneSignupReloginAfterBindEmailEnabled),
+    accountContributionEnabled: Boolean(nextState?.accountContributionEnabled),
+  });
+  return stepDefinitionState;
 }
 
 // ============================================================
@@ -9118,10 +11951,12 @@ function applySettingsState(state) {
         signupMethod: normalizeSignupMethod(state?.signupMethod || DEFAULT_SIGNUP_METHOD),
       };
     syncStepDefinitionsForMode(stepDefinitionState.plusModeEnabled, {
-      activeFlowId: state?.flowId || state?.activeFlowId,
+      activeFlowId: state?.activeFlowId || state?.flowId,
       plusPaymentMethod: state?.plusPaymentMethod,
       signupMethod: stepDefinitionState.signupMethod,
+      phoneVerificationEnabled: Boolean(stepDefinitionState.phoneVerificationEnabled),
       phoneSignupReloginAfterBindEmailEnabled: Boolean(state?.phoneSignupReloginAfterBindEmailEnabled),
+      accountContributionEnabled: Boolean(state?.accountContributionEnabled),
     });
   }
   const fallbackIpProxyService = '711proxy';
@@ -9171,10 +12006,20 @@ function applySettingsState(state) {
     return Math.max(1, Math.min(1440, numeric));
   };
   syncLatestState(state);
+  const defaultActiveFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
+  const appliedFlowSelection = typeof syncFlowSelectorsFromState === 'function'
+    ? syncFlowSelectorsFromState(state)
+    : {
+      activeFlowId: String(state?.activeFlowId || state?.flowId || defaultActiveFlowId).trim().toLowerCase() || defaultActiveFlowId,
+      targetId: String(state?.targetId || 'cpa').trim().toLowerCase() || 'cpa',
+    };
   if (typeof applyOperationDelayState === 'function') {
     applyOperationDelayState(state);
   }
   syncAutoRunState(state);
+  if (typeof applyStepExecutionRangeState === 'function') {
+    applyStepExecutionRangeState(latestState);
+  }
   renderStepStatuses(latestState);
 
   inputEmail.value = state?.email || '';
@@ -9188,54 +12033,26 @@ function applySettingsState(state) {
   if (typeof selectPlusPaymentMethod !== 'undefined' && selectPlusPaymentMethod) {
     selectPlusPaymentMethod.value = normalizePlusPaymentMethod(state?.plusPaymentMethod);
   }
-  if (typeof inputGpcHelperApi !== 'undefined' && inputGpcHelperApi) {
-    const defaultGpcHelperApiUrl = typeof DEFAULT_GPC_HELPER_API_URL !== 'undefined'
-      ? DEFAULT_GPC_HELPER_API_URL
-      : 'https://gpc.qlhazycoder.top';
-    inputGpcHelperApi.value = `${defaultGpcHelperApiUrl.replace(/\/+$/g, '')}/`;
+  currentPlusAccountAccessStrategy = normalizePlusAccountAccessStrategy(
+    state?.plusAccountAccessStrategy || DEFAULT_PLUS_ACCOUNT_ACCESS_STRATEGY
+  );
+  if (typeof selectPlusAccountAccessStrategy !== 'undefined' && selectPlusAccountAccessStrategy) {
+    selectPlusAccountAccessStrategy.dataset.requestedValue = currentPlusAccountAccessStrategy;
+    selectPlusAccountAccessStrategy.value = normalizePlusAccountAccessStrategyUiValue(currentPlusAccountAccessStrategy);
   }
-  if (typeof inputGpcHelperCardKey !== 'undefined' && inputGpcHelperCardKey) {
-    inputGpcHelperCardKey.value = state?.gopayHelperApiKey || state?.gopayHelperCardKey || '';
-  }
-  if (typeof selectGpcHelperPhoneMode !== 'undefined' && selectGpcHelperPhoneMode) {
-    selectGpcHelperPhoneMode.value = normalizeGpcHelperPhoneModeValue(state?.gopayHelperPhoneMode || 'manual');
-  }
-  if (typeof selectGpcHelperCountryCode !== 'undefined' && selectGpcHelperCountryCode) {
-    const normalizedCountryCode = window.GoPayUtils?.normalizeGoPayCountryCode
-      ? window.GoPayUtils.normalizeGoPayCountryCode(state?.gopayHelperCountryCode)
-      : String(state?.gopayHelperCountryCode || '+86').trim();
-    const hasOption = Array.from(selectGpcHelperCountryCode.options || [])
-      .some((option) => option.value === normalizedCountryCode);
-    if (!hasOption && normalizedCountryCode) {
-      const option = document.createElement('option');
-      option.value = normalizedCountryCode;
-      option.textContent = `自定义 ${normalizedCountryCode}`;
-      selectGpcHelperCountryCode.appendChild(option);
+  if (typeof inputGpcCardKey !== 'undefined' && inputGpcCardKey) {
+    inputGpcCardKey.value = state?.gpcCardKey || '';
+    if (state?.gpcBalanceError) {
+      setGpcCardKeyStatus(state.gpcBalanceError, 'error');
+    } else if (state?.gpcBalance || state?.gpcRemainingUses !== undefined) {
+      setGpcCardKeyStatus(formatGpcCardKeyBalanceStatus({
+        balance: state?.gpcBalance,
+        remainingUses: state?.gpcRemainingUses,
+        cardStatus: state?.gpcCardStatus,
+      }), 'ok');
+    } else {
+      setGpcCardKeyStatus(inputGpcCardKey.value ? '等待检测' : '等待输入', '');
     }
-    selectGpcHelperCountryCode.value = normalizedCountryCode || '+86';
-  }
-  if (typeof inputGpcHelperPhone !== 'undefined' && inputGpcHelperPhone) {
-    inputGpcHelperPhone.value = state?.gopayHelperPhoneNumber || '';
-  }
-  if (typeof selectGpcHelperOtpChannel !== 'undefined' && selectGpcHelperOtpChannel) {
-    selectGpcHelperOtpChannel.value = normalizeGpcOtpChannelValue(state?.gopayHelperOtpChannel || 'whatsapp');
-  }
-  if (typeof inputGpcHelperLocalSmsEnabled !== 'undefined' && inputGpcHelperLocalSmsEnabled) {
-    inputGpcHelperLocalSmsEnabled.checked = Boolean(state?.gopayHelperLocalSmsHelperEnabled);
-  }
-  if (typeof inputGpcHelperLocalSmsUrl !== 'undefined' && inputGpcHelperLocalSmsUrl) {
-    inputGpcHelperLocalSmsUrl.value = normalizeGpcLocalSmsHelperBaseUrlValue(state?.gopayHelperLocalSmsHelperUrl || '');
-  }
-  if (typeof inputGpcHelperPin !== 'undefined' && inputGpcHelperPin) {
-    inputGpcHelperPin.value = state?.gopayHelperPin || '';
-  }
-  if (typeof displayGpcHelperBalance !== 'undefined' && displayGpcHelperBalance) {
-    const balanceText = String(state?.gopayHelperBalance || '').trim();
-    const balanceError = String(state?.gopayHelperBalanceError || '').trim();
-    const balanceAt = Number(state?.gopayHelperBalanceUpdatedAt) || 0;
-    displayGpcHelperBalance.textContent = balanceError
-      ? `余额查询失败：${balanceError}`
-      : (balanceText || (balanceAt ? '余额已更新' : '余额未获取'));
   }
   if (typeof selectGoPayCountryCode !== 'undefined' && selectGoPayCountryCode) {
     const normalizedGoPayCountryCode = window.GoPayUtils?.normalizeGoPayCountryCode
@@ -9260,10 +12077,20 @@ function applySettingsState(state) {
   if (typeof inputGoPayPin !== 'undefined' && inputGoPayPin) {
     inputGoPayPin.value = state?.gopayPin || '';
   }
+  if (typeof inputHostedCheckoutVerificationUrl !== 'undefined' && inputHostedCheckoutVerificationUrl) {
+    inputHostedCheckoutVerificationUrl.value = String(state?.hostedCheckoutVerificationUrl || '').trim();
+  }
+  if (typeof inputHostedCheckoutPhone !== 'undefined' && inputHostedCheckoutPhone) {
+    inputHostedCheckoutPhone.value = String(state?.hostedCheckoutPhoneNumber || '').trim();
+  }
+  if (typeof inputPlusHostedCheckoutOauthDelaySeconds !== 'undefined' && inputPlusHostedCheckoutOauthDelaySeconds) {
+    inputPlusHostedCheckoutOauthDelaySeconds.value = String(
+      normalizePlusHostedCheckoutOauthDelaySeconds(state?.plusHostedCheckoutOauthDelaySeconds)
+    );
+  }
   inputVpsUrl.value = state?.vpsUrl || '';
   inputVpsPassword.value = state?.vpsPassword || '';
   setLocalCpaStep9Mode(state?.localCpaStep9Mode);
-  selectPanelMode.value = normalizePanelMode(state?.panelMode || 'cpa');
   inputSub2ApiUrl.value = state?.sub2apiUrl || '';
   inputSub2ApiEmail.value = state?.sub2apiEmail || '';
   inputSub2ApiPassword.value = state?.sub2apiPassword || '';
@@ -9272,6 +12099,64 @@ function applySettingsState(state) {
     inputSub2ApiAccountPriority.value = String(normalizeSub2ApiAccountPriorityValue(state?.sub2apiAccountPriority));
   }
   inputSub2ApiDefaultProxy.value = state?.sub2apiDefaultProxyName || '';
+  if (typeof inputKiroRsUrl !== 'undefined' && inputKiroRsUrl) {
+    inputKiroRsUrl.value = String(state?.kiroRsUrl || '').trim();
+  }
+  if (typeof inputKiroRsKey !== 'undefined' && inputKiroRsKey) {
+    inputKiroRsKey.value = String(state?.kiroRsKey || '');
+  }
+  if (typeof inputGrokWebchat2ApiUrl !== 'undefined' && inputGrokWebchat2ApiUrl) {
+    inputGrokWebchat2ApiUrl.value = String(state?.grokWebchat2ApiUrl || '').trim();
+  }
+  if (typeof inputGrokWebchat2ApiKey !== 'undefined' && inputGrokWebchat2ApiKey) {
+    inputGrokWebchat2ApiKey.value = String(state?.grokWebchat2ApiAdminKey || '');
+  }
+  if (typeof selectGrokWebchat2ApiPool !== 'undefined' && selectGrokWebchat2ApiPool) {
+    const normalizedPool = String(state?.grokWebchat2ApiPool || 'auto').trim().toLowerCase();
+    selectGrokWebchat2ApiPool.value = ['auto', 'basic', 'super', 'heavy'].includes(normalizedPool)
+      ? normalizedPool
+      : 'auto';
+  }
+  if (typeof displayKiroRsTestStatus !== 'undefined' && displayKiroRsTestStatus) {
+    displayKiroRsTestStatus.textContent = kiroRsConnectionTestStatusText;
+  }
+  const resolveKiroRuntimeState = typeof getKiroRuntimeState === 'function'
+    ? getKiroRuntimeState
+    : ((value = {}) => {
+      const runtimeState = value?.runtimeState?.flowState?.kiro;
+      if (runtimeState && typeof runtimeState === 'object' && !Array.isArray(runtimeState)) {
+        return runtimeState;
+      }
+      const flowState = value?.flowState?.kiro;
+      if (flowState && typeof flowState === 'object' && !Array.isArray(flowState)) {
+        return flowState;
+      }
+      return {};
+    });
+  const kiroRuntimeState = resolveKiroRuntimeState(state);
+  if (typeof displayKiroWebStatus !== 'undefined' && displayKiroWebStatus) {
+    const kiroWebStatus = String(
+      kiroRuntimeState?.webAuth?.status
+      || kiroRuntimeState?.register?.status
+      || ''
+    ).trim();
+    displayKiroWebStatus.textContent = kiroWebStatus || '未开始';
+  }
+  if (typeof displayKiroLoginUrl !== 'undefined' && displayKiroLoginUrl) {
+    const kiroLoginUrl = String(
+      kiroRuntimeState?.register?.loginUrl
+      || ''
+    ).trim();
+    displayKiroLoginUrl.textContent = kiroLoginUrl || '未打开';
+  }
+  if (typeof displayKiroUploadStatus !== 'undefined' && displayKiroUploadStatus) {
+    const kiroUploadStatus = String(
+      kiroRuntimeState?.upload?.status
+      || ''
+    ).trim();
+    displayKiroUploadStatus.textContent = getKiroUploadStatusLabel(kiroUploadStatus);
+  }
+  renderGrokRuntimeState(state);
   const normalizedIpProxyService = resolveIpProxyService(state?.ipProxyService);
   const normalizedIpProxyServiceProfiles = typeof normalizeIpProxyServiceProfiles === 'function'
     ? normalizeIpProxyServiceProfiles(state?.ipProxyServiceProfiles || {}, state || {})
@@ -9357,16 +12242,35 @@ function applySettingsState(state) {
   if (typeof updateIpProxyUI === 'function') {
     updateIpProxyUI(latestState);
   }
+  if (typeof selectFlow !== 'undefined' && selectFlow) {
+    selectFlow.value = appliedFlowSelection.activeFlowId;
+  }
+  if (selectPanelMode && appliedFlowSelection.targetId) {
+    selectPanelMode.value = appliedFlowSelection.targetId;
+  }
   inputCodex2ApiUrl.value = state?.codex2apiUrl || '';
   inputCodex2ApiAdminKey.value = state?.codex2apiAdminKey || '';
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
   const restoredMailProvider = isCustomMailProvider(state?.mailProvider)
-    || [ICLOUD_PROVIDER, 'hotmail-api', GMAIL_PROVIDER, 'luckmail-api', '163', '163-vip', '126', 'qq', 'inbucket', '2925', 'cloudflare-temp-email', 'cloudmail'].includes(String(state?.mailProvider || '').trim())
+    || [ICLOUD_PROVIDER, 'hotmail-api', GMAIL_PROVIDER, 'luckmail-api', yydsMailProvider, '163', '163-vip', '126', 'qq', 'inbucket', '2925', 'cloudflare-temp-email', 'cloudmail'].includes(String(state?.mailProvider || '').trim())
     ? String(state?.mailProvider || '163').trim()
     : (String(state?.emailGenerator || '').trim().toLowerCase() === 'custom'
       || String(state?.emailGenerator || '').trim().toLowerCase() === 'manual'
       ? 'custom'
       : '163');
   selectMailProvider.value = restoredMailProvider;
+  if (typeof selectCustomMailReceiveMode !== 'undefined' && selectCustomMailReceiveMode) {
+    selectCustomMailReceiveMode.value = typeof normalizeCustomMailReceiveMode === 'function'
+      ? normalizeCustomMailReceiveMode(state?.customMailReceiveMode)
+      : (String(state?.customMailReceiveMode || '').trim().toLowerCase() === 'helper' ? 'helper' : 'manual');
+  }
+  if (typeof inputCustomMailHelperBaseUrl !== 'undefined' && inputCustomMailHelperBaseUrl) {
+    inputCustomMailHelperBaseUrl.value = typeof normalizeCustomMailHelperBaseUrl === 'function'
+      ? normalizeCustomMailHelperBaseUrl(state?.customMailHelperBaseUrl)
+      : (String(state?.customMailHelperBaseUrl || '').trim() || 'http://127.0.0.1:17374');
+  }
   setMail2925Mode(state?.mail2925Mode);
   {
     const restoredEmailGenerator = String(state?.emailGenerator || '').trim().toLowerCase();
@@ -9442,6 +12346,9 @@ function applySettingsState(state) {
   if (typeof applyCloudMailSettingsState === 'function') {
     applyCloudMailSettingsState(state);
   }
+  if (typeof applyYydsMailSettingsState === 'function') {
+    applyYydsMailSettingsState(state);
+  }
   renderCloudflareDomainOptions(state?.cloudflareDomain || '');
   setCloudflareDomainEditMode(false, { clearInput: true });
   inputAutoSkipFailures.checked = Boolean(state?.autoRunSkipFailures);
@@ -9449,14 +12356,7 @@ function applySettingsState(state) {
   if (typeof inputStep6CookieCleanupEnabled !== 'undefined' && inputStep6CookieCleanupEnabled) {
     inputStep6CookieCleanupEnabled.checked = Boolean(state?.step6CookieCleanupEnabled);
   }
-  inputAutoDelayEnabled.checked = Boolean(state?.autoRunDelayEnabled);
-  inputAutoDelayMinutes.value = String(normalizeAutoDelayMinutes(state?.autoRunDelayMinutes));
   inputAutoStepDelaySeconds.value = formatAutoStepDelayInputValue(state?.autoStepDelaySeconds);
-  if (typeof inputOAuthFlowTimeoutEnabled !== 'undefined' && inputOAuthFlowTimeoutEnabled) {
-    inputOAuthFlowTimeoutEnabled.checked = state?.oauthFlowTimeoutEnabled !== undefined
-      ? Boolean(state.oauthFlowTimeoutEnabled)
-      : true;
-  }
   if (inputVerificationResendCount) {
     const restoredVerificationResendCount = state?.verificationResendCount !== undefined
       ? state.verificationResendCount
@@ -9496,9 +12396,18 @@ function applySettingsState(state) {
   updatePhoneSmsProviderOrderSummary(restoredPhoneSmsProviderOrder);
   if (previousPhoneSmsProvider !== restoredPhoneSmsProvider) {
     heroSmsCountrySelectionOrder = [];
-    loadHeroSmsCountries().catch((error) => {
-      console.warn('恢复接码平台后重新加载国家列表失败：', error);
-    });
+    if (restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_MADAO) {
+      loadMaDaoRoutingPlans({ silent: true }).catch(() => {
+        setMaDaoRoutingPlanSelectOptions(state?.madaoRoutingPlanId || '');
+      });
+      loadMaDaoProviders({ silent: true }).catch(() => {
+        setMaDaoProviderSelectOptions(state?.madaoProviderId || '');
+        setMaDaoCountrySelectOptions(state?.madaoCountry || '');
+        setMaDaoOperatorSelectOptions(state?.madaoOperator || '');
+      });
+    } else {
+      loadHeroSmsCountries({ silent: true }).catch(() => { });
+    }
   }
   if (inputHeroSmsApiKey) {
     inputHeroSmsApiKey.value = restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_FIVE_SIM
@@ -9526,6 +12435,43 @@ function applySettingsState(state) {
       ? normalizeNexSmsServiceCodeValue(state?.nexSmsServiceCode || defaultNexSmsServiceCode)
       : String(state?.nexSmsServiceCode || defaultNexSmsServiceCode).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '') || defaultNexSmsServiceCode;
   }
+  if (typeof inputMaDaoBaseUrl !== 'undefined' && inputMaDaoBaseUrl) {
+    inputMaDaoBaseUrl.value = normalizeMaDaoBaseUrlValue(state?.madaoBaseUrl);
+  }
+  if (typeof inputMaDaoHttpSecret !== 'undefined' && inputMaDaoHttpSecret) {
+    inputMaDaoHttpSecret.value = String(state?.madaoHttpSecret || '');
+  }
+  if (typeof selectMaDaoMode !== 'undefined' && selectMaDaoMode) {
+    selectMaDaoMode.value = normalizeMaDaoModeValue(state?.madaoMode);
+  }
+  if (typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId) {
+    setMaDaoRoutingPlanSelectOptions(state?.madaoRoutingPlanId || '');
+  }
+  if (typeof selectMaDaoProviderId !== 'undefined' && selectMaDaoProviderId) {
+    setMaDaoProviderSelectOptions(state?.madaoProviderId || '');
+  }
+  if (typeof selectMaDaoCountry !== 'undefined' && selectMaDaoCountry) {
+    setMaDaoCountrySelectOptions(state?.madaoCountry || '');
+  }
+  if (typeof selectMaDaoOperator !== 'undefined' && selectMaDaoOperator) {
+    setMaDaoOperatorSelectOptions(state?.madaoOperator || '');
+  }
+  if (typeof inputMaDaoAutoPickCountry !== 'undefined' && inputMaDaoAutoPickCountry) {
+    inputMaDaoAutoPickCountry.checked = state?.madaoAutoPickCountry !== undefined
+      ? Boolean(state.madaoAutoPickCountry)
+      : true;
+  }
+  if (typeof inputMaDaoReusePhone !== 'undefined' && inputMaDaoReusePhone) {
+    inputMaDaoReusePhone.checked = state?.madaoReusePhone !== undefined
+      ? Boolean(state.madaoReusePhone)
+      : true;
+  }
+  if (typeof inputMaDaoMinPrice !== 'undefined' && inputMaDaoMinPrice) {
+    inputMaDaoMinPrice.value = normalizeMaDaoPriceValue(state?.madaoMinPrice || '');
+  }
+  if (typeof inputMaDaoMaxPrice !== 'undefined' && inputMaDaoMaxPrice) {
+    inputMaDaoMaxPrice.value = normalizeMaDaoPriceValue(state?.madaoMaxPrice || '');
+  }
   if (typeof inputHeroSmsReuseEnabled !== 'undefined' && inputHeroSmsReuseEnabled) {
     inputHeroSmsReuseEnabled.checked = normalizeHeroSmsReuseEnabledValue(
       state?.phoneSmsReuseEnabled,
@@ -9540,6 +12486,9 @@ function applySettingsState(state) {
   }
   if (typeof selectHeroSmsAcquirePriority !== 'undefined' && selectHeroSmsAcquirePriority) {
     selectHeroSmsAcquirePriority.value = normalizeHeroSmsAcquirePriority(state?.heroSmsAcquirePriority);
+  }
+  if (typeof selectHeroSmsOperator !== 'undefined' && selectHeroSmsOperator) {
+    setHeroSmsOperatorSelectValue(state?.heroSmsOperator);
   }
   if (inputHeroSmsMaxPrice) {
     inputHeroSmsMaxPrice.value = restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_FIVE_SIM
@@ -9604,10 +12553,13 @@ function applySettingsState(state) {
         ...(restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_FIVE_SIM
           ? normalizeFiveSimCountryFallbackList(state?.fiveSimCountryFallback || [])
           : normalizeHeroSmsCountryFallbackList(state?.heroSmsCountryFallback || [])),
-      ],
+    ],
       { includePrimary: true }
     );
     updateHeroSmsPlatformDisplay();
+    if (restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_HERO_SMS && typeof refreshHeroSmsOperatorOptions === 'function') {
+      refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: state?.heroSmsOperator });
+    }
   } else if (selectHeroSmsCountry) {
     const restoredCountryId = restoredPhoneSmsProvider === PHONE_SMS_PROVIDER_FIVE_SIM
       ? String(normalizeFiveSimCountryId(state?.fiveSimCountryId))
@@ -9627,7 +12579,7 @@ function applySettingsState(state) {
   }
   const isSyncPhase = typeof isAutoRunSourceSyncPhase === 'function'
     ? isAutoRunSourceSyncPhase
-    : (phase) => ['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
+    : (phase) => ['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(phase);
   const shouldSyncInitialRunCount = typeof shouldSyncRunCountFromAutoRunSource === 'function'
     ? shouldSyncRunCountFromAutoRunSource(state)
     : (Boolean(state?.autoRunning) || isSyncPhase(state?.autoRunPhase ?? state?.phase));
@@ -9637,7 +12589,6 @@ function applySettingsState(state) {
 
   applyAutoRunStatus(state);
   markSettingsDirty(false);
-  updateAutoDelayInputState();
   updateFallbackThreadIntervalInputState();
   updateAccountRunHistorySettingsUI();
   updatePhoneVerificationSettingsUI();
@@ -10038,6 +12989,156 @@ function getContributionUpdatePromptLines(snapshot = currentContributionContentS
   return lines;
 }
 
+function getAutoRunAdConfig(snapshot = currentContributionContentSnapshot) {
+  const items = Array.isArray(snapshot?.items) ? snapshot.items : [];
+  const adItem = items.find((item) =>
+    item
+    && String(item.slug || '').trim().toLowerCase() === 'extension_auto_run_ad'
+  );
+  if (!adItem || !adItem.isVisible) {
+    return null;
+  }
+
+  const text = String(adItem.text || '').replace(/\s+/g, ' ').trim();
+  if (!text) {
+    return null;
+  }
+
+  return {
+    text,
+    title: String(adItem.title || '').trim(),
+  };
+}
+
+function sanitizeAutoRunAdUrl(value = '') {
+  const raw = String(value || '').trim();
+  if (!raw) {
+    return '';
+  }
+
+  try {
+    const parsed = new URL(raw);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return '';
+    }
+    return parsed.href;
+  } catch (_error) {
+    return '';
+  }
+}
+
+function parseAutoRunAdSegments(value = '') {
+  const rawText = String(value || '').trim();
+  if (!rawText) {
+    return [];
+  }
+
+  const segments = [];
+  let cursor = 0;
+
+  while (cursor < rawText.length) {
+    const labelStart = rawText.indexOf('[', cursor);
+    if (labelStart < 0) {
+      segments.push({
+        type: 'text',
+        text: rawText.slice(cursor),
+      });
+      break;
+    }
+
+    const labelEnd = rawText.indexOf(']', labelStart + 1);
+    if (labelEnd < 0 || rawText[labelEnd + 1] !== '(') {
+      segments.push({
+        type: 'text',
+        text: rawText.slice(cursor),
+      });
+      break;
+    }
+
+    if (labelStart > cursor) {
+      segments.push({
+        type: 'text',
+        text: rawText.slice(cursor, labelStart),
+      });
+    }
+
+    let urlEnd = labelEnd + 2;
+    let depth = 1;
+    while (urlEnd < rawText.length && depth > 0) {
+      const ch = rawText[urlEnd];
+      if (ch === '(') {
+        depth += 1;
+      } else if (ch === ')') {
+        depth -= 1;
+      }
+      urlEnd += 1;
+    }
+
+    if (depth > 0) {
+      segments.push({
+        type: 'text',
+        text: rawText.slice(labelStart),
+      });
+      break;
+    }
+
+    const label = rawText.slice(labelStart + 1, labelEnd).trim();
+    const rawSegment = rawText.slice(labelStart, urlEnd);
+    const url = sanitizeAutoRunAdUrl(rawText.slice(labelEnd + 2, urlEnd - 1));
+    if (label && url) {
+      segments.push({
+        type: 'link',
+        text: label,
+        url,
+      });
+    } else {
+      segments.push({
+        type: 'text',
+        text: rawSegment,
+      });
+    }
+    cursor = urlEnd;
+  }
+
+  return segments.filter((segment) => String(segment?.text || '').length > 0);
+}
+
+function getAutoRunAdPlainText(segments = []) {
+  return segments.map((segment) => String(segment?.text || '')).join('').replace(/\s+/g, ' ').trim();
+}
+
+function renderAutoRunAdSegments(container, segments = [], options = {}) {
+  if (!container) {
+    return;
+  }
+
+  const { tabIndex = undefined } = options;
+  container.textContent = '';
+  for (const segment of Array.isArray(segments) ? segments : []) {
+    const text = String(segment?.text || '');
+    if (!text) {
+      continue;
+    }
+
+    if (segment?.type === 'link' && segment?.url) {
+      const link = document.createElement('a');
+      link.className = 'auto-run-ad-link';
+      link.href = segment.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.dataset.externalUrl = segment.url;
+      if (Number.isInteger(tabIndex)) {
+        link.tabIndex = tabIndex;
+      }
+      link.textContent = text;
+      container.appendChild(link);
+      continue;
+    }
+
+    container.appendChild(document.createTextNode(text));
+  }
+}
+
 function positionContributionUpdateHint() {
   if (!contributionUpdateLayer || !contributionUpdateHint || !btnContributionMode) {
     return;
@@ -10080,10 +13181,12 @@ function shouldShowContributionUpdateHint(snapshot = currentContributionContentS
   if (!getContributionUpdatePromptLines(snapshot).length) {
     return false;
   }
-  if (promptVersion === getDismissedContributionContentPromptVersion()) {
+  if (promptVersion === getDismissedContributionContentPromptVersion(snapshot)) {
     return false;
   }
-  if (latestState?.contributionMode) {
+  if (typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(latestState)
+    : Boolean(latestState?.accountContributionEnabled)) {
     return false;
   }
   return !btnContributionMode.disabled;
@@ -10109,6 +13212,86 @@ function renderContributionUpdateHint(snapshot = currentContributionContentSnaps
   positionContributionUpdateHint();
 }
 
+function resetAutoRunAdScrollState() {
+  if (!autoRunAdBar || !autoRunAdTrack || !autoRunAdTextClone) {
+    return;
+  }
+  autoRunAdBar.classList.remove('is-scrolling');
+  autoRunAdBar.style.removeProperty('--auto-run-ad-gap');
+  autoRunAdBar.style.removeProperty('--auto-run-ad-duration');
+  autoRunAdBar.style.removeProperty('--auto-run-ad-scroll-distance');
+  autoRunAdTextClone.textContent = '';
+}
+
+function syncAutoRunAdScrollState() {
+  if (!autoRunAdBar || !autoRunAdViewport || !autoRunAdTrack || !autoRunAdText || !autoRunAdTextClone || autoRunAdBar.hidden) {
+    resetAutoRunAdScrollState();
+    return;
+  }
+
+  const text = String(autoRunAdText.textContent || '').trim();
+  if (!text) {
+    resetAutoRunAdScrollState();
+    return;
+  }
+
+  const viewportWidth = autoRunAdViewport.clientWidth || 0;
+  const textWidth = Math.ceil(autoRunAdText.getBoundingClientRect().width || 0);
+  if (!viewportWidth || !textWidth || textWidth <= viewportWidth) {
+    resetAutoRunAdScrollState();
+    return;
+  }
+
+  const scrollGap = 32;
+  const scrollDistance = textWidth + scrollGap;
+  const durationSeconds = Math.max(18, scrollDistance / 24);
+  autoRunAdBar.classList.add('is-scrolling');
+  autoRunAdBar.style.setProperty('--auto-run-ad-gap', `${scrollGap}px`);
+  autoRunAdBar.style.setProperty('--auto-run-ad-duration', `${durationSeconds.toFixed(2)}s`);
+  autoRunAdBar.style.setProperty('--auto-run-ad-scroll-distance', `${scrollDistance}px`);
+}
+
+function scheduleAutoRunAdScrollSync() {
+  if (autoRunAdScrollSyncFrame && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(autoRunAdScrollSyncFrame);
+    autoRunAdScrollSyncFrame = 0;
+  }
+
+  if (typeof window.requestAnimationFrame === 'function') {
+    autoRunAdScrollSyncFrame = window.requestAnimationFrame(() => {
+      autoRunAdScrollSyncFrame = 0;
+      syncAutoRunAdScrollState();
+    });
+    return;
+  }
+
+  syncAutoRunAdScrollState();
+}
+
+function renderAutoRunAd(snapshot = currentContributionContentSnapshot) {
+  if (!autoRunAdBar || !autoRunAdText || !autoRunAdTextClone) {
+    return;
+  }
+
+  const config = getAutoRunAdConfig(snapshot);
+  const visible = Boolean(config);
+  autoRunAdBar.hidden = !visible;
+  if (!visible) {
+    autoRunAdBar.title = '';
+    autoRunAdText.textContent = '';
+    autoRunAdTextClone.textContent = '';
+    resetAutoRunAdScrollState();
+    return;
+  }
+
+  const segments = parseAutoRunAdSegments(config.text);
+  const plainText = getAutoRunAdPlainText(segments);
+  autoRunAdBar.title = plainText || config.text;
+  renderAutoRunAdSegments(autoRunAdText, segments);
+  renderAutoRunAdSegments(autoRunAdTextClone, segments, { tabIndex: -1 });
+  scheduleAutoRunAdScrollSync();
+}
+
 function dismissContributionUpdateHint() {
   const promptVersion = String(currentContributionContentSnapshot?.promptVersion || '').trim();
   if (promptVersion) {
@@ -10121,21 +13304,27 @@ async function refreshContributionContentHint() {
   if (!contributionContentService?.getContentUpdateSnapshot) {
     currentContributionContentSnapshot = null;
     renderContributionUpdateHint();
+    renderAutoRunAd();
     return null;
   }
   if (contributionContentSnapshotRequestInFlight) {
     return contributionContentSnapshotRequestInFlight;
   }
 
-  contributionContentSnapshotRequestInFlight = contributionContentService.getContentUpdateSnapshot()
+  contributionContentSnapshotRequestInFlight = contributionContentService.getContentUpdateSnapshot({
+    flowId: getContributionContentFlowId(),
+    targetId: getContributionContentTargetId(),
+  })
     .then((snapshot) => {
       currentContributionContentSnapshot = snapshot;
       renderContributionUpdateHint(snapshot);
+      renderAutoRunAd(snapshot);
       return snapshot;
     })
     .catch((error) => {
       currentContributionContentSnapshot = null;
       renderContributionUpdateHint(null);
+      renderAutoRunAd(null);
       throw error;
     })
     .finally(() => {
@@ -10146,7 +13335,10 @@ async function refreshContributionContentHint() {
 }
 
 function syncPasswordField(state) {
-  inputPassword.value = state?.contributionMode ? '' : (state.customPassword || state.password || '');
+  const accountContributionEnabled = typeof isContributionModeActiveForFlow === 'function'
+    ? isContributionModeActiveForFlow(state)
+    : Boolean(state?.accountContributionEnabled);
+  inputPassword.value = accountContributionEnabled ? '' : (state.customPassword || state.password || '');
 }
 
 function isCustomMailProvider(provider = selectMailProvider.value) {
@@ -10155,6 +13347,13 @@ function isCustomMailProvider(provider = selectMailProvider.value) {
 
 function isLuckmailProvider(provider = selectMailProvider.value) {
   return String(provider || '').trim().toLowerCase() === LUCKMAIL_PROVIDER;
+}
+
+function isYydsMailProvider(provider = selectMailProvider.value) {
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
+  return String(provider || '').trim().toLowerCase() === yydsMailProvider;
 }
 
 function isIcloudMailProvider(provider = selectMailProvider.value) {
@@ -10186,6 +13385,29 @@ function normalizeLuckmailEmailType(value = '') {
   return ['self_built', 'ms_imap', 'ms_graph', 'google_variant'].includes(normalized)
     ? normalized
     : DEFAULT_LUCKMAIL_EMAIL_TYPE;
+}
+
+function normalizeYydsMailBaseUrl(value = '') {
+  if (window.YydsMailUtils?.normalizeYydsMailBaseUrl) {
+    return window.YydsMailUtils.normalizeYydsMailBaseUrl(value);
+  }
+  const trimmed = String(value || '').trim();
+  if (!trimmed) {
+    return DEFAULT_YYDS_MAIL_BASE_URL;
+  }
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return DEFAULT_YYDS_MAIL_BASE_URL;
+    }
+    parsed.hash = '';
+    parsed.search = '';
+    parsed.pathname = parsed.pathname === '/' ? '' : parsed.pathname.replace(/\/+$/, '');
+    return `${parsed.origin}${parsed.pathname}` || DEFAULT_YYDS_MAIL_BASE_URL;
+  } catch {
+    return DEFAULT_YYDS_MAIL_BASE_URL;
+  }
 }
 
 function getSelectedEmailGenerator() {
@@ -10625,13 +13847,16 @@ function updateMailProviderUI() {
     : latestState?.icloudHostPreference;
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : latestState?.panelMode,
+      targetId: typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(getSelectedFlowId(latestState))
+        : latestState?.targetId,
       state: latestState || {},
     })
     : null;
   const canShowLuckmail = capabilityState
     ? Boolean(capabilityState.canShowLuckmail)
     : true;
+  syncLuckmailProjectDisplay(capabilityState?.activeFlowId || getSelectedFlowId(latestState));
   const mailProviderOptions = Array.from(selectMailProvider?.options || []);
   mailProviderOptions.forEach((option) => {
     if (!option) {
@@ -10678,10 +13903,13 @@ function updateMailProviderUI() {
   const useInbucket = selectMailProvider.value === 'inbucket';
   const useHotmail = selectMailProvider.value === 'hotmail-api';
   const useLuckmail = canShowLuckmail && isLuckmailProvider();
+  const useYydsMail = typeof isYydsMailProvider === 'function'
+    ? isYydsMailProvider()
+    : String(selectMailProvider.value || '').trim().toLowerCase() === 'yyds-mail';
   const useCustomEmail = isCustomMailProvider();
   const useCustomMailProviderPool = useCustomEmail && usesCustomMailProviderPool(selectMailProvider.value);
   const useIcloudProvider = isIcloudMailProvider();
-  const useEmailGenerator = !useHotmail && !useLuckmail && !useCustomEmail && (!useGeneratedAlias || useGmail);
+  const useEmailGenerator = !useHotmail && !useLuckmail && !useYydsMail && !useCustomEmail && (!useGeneratedAlias || useGmail);
   const useCloudflareTempEmailProvider = selectMailProvider.value === 'cloudflare-temp-email';
   const useCloudMailProvider = selectMailProvider.value === 'cloudmail';
   const aliasUiCopy = useGeneratedAlias
@@ -10697,6 +13925,12 @@ function updateMailProviderUI() {
   }
   if (typeof rowCustomMailProviderPool !== 'undefined' && rowCustomMailProviderPool) {
     rowCustomMailProviderPool.style.display = useCustomEmail ? '' : 'none';
+  }
+  if (typeof rowCustomMailReceiveMode !== 'undefined' && rowCustomMailReceiveMode) {
+    rowCustomMailReceiveMode.style.display = useCustomEmail ? '' : 'none';
+  }
+  if (typeof rowCustomMailHelperBaseUrl !== 'undefined' && rowCustomMailHelperBaseUrl) {
+    rowCustomMailHelperBaseUrl.style.display = useCustomEmail && getSelectedCustomMailReceiveMode() === CUSTOM_MAIL_RECEIVE_MODE_HELPER ? '' : 'none';
   }
   rowEmailPrefix.style.display = useGeneratedAlias && !useMail2925AccountPool ? '' : 'none';
   const hotmailServiceMode = getSelectedHotmailServiceMode();
@@ -10732,8 +13966,26 @@ function updateMailProviderUI() {
   const isIcloudComCnHost = selectedIcloudHost === 'icloud.com.cn';
   const showIcloudTargetMailboxType = useIcloudProvider;
   const showIcloudForwardMailProvider = useIcloudProvider && icloudTargetMailboxType === 'forward-mailbox';
-  const showCloudflareTempEmailRandomSubdomainToggle = useEmailGenerator && useCloudflareTempEmailGenerator;
+  const showCloudflareTempEmailSubdomainMode = useEmailGenerator && useCloudflareTempEmailGenerator;
+  const cloudflareTempEmailSubdomainMode = getSelectedCloudflareTempEmailSubdomainMode();
+  syncCloudflareTempEmailSubdomainModeButtons(cloudflareTempEmailSubdomainMode);
+  const showCloudflareTempEmailFixedSubdomainPrefix = showCloudflareTempEmailSubdomainMode
+    && cloudflareTempEmailSubdomainMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED;
   const showCloudflareTempEmailDomain = useEmailGenerator && useCloudflareTempEmailGenerator;
+  const { domains: tempEmailDomains, activeDomain: tempEmailActiveDomain } = getCloudflareTempEmailDomainsFromState();
+  const selectedTempEmailDomain = normalizeCloudflareTempEmailDomainValue(
+    selectTempEmailDomain?.value || tempEmailActiveDomain
+  ) || tempEmailActiveDomain;
+  const fixedSubdomainValidation = getCloudflareTempEmailSubdomainPrefixValidation(
+    inputTempEmailSubdomainPrefix?.value || ''
+  );
+  const fixedSubdomainConfigInvalid = showCloudflareTempEmailFixedSubdomainPrefix
+    && !fixedSubdomainValidation.valid;
+  const tempEmailEffectiveDomain = buildCloudflareTempEmailEffectiveDomainValue(
+    selectedTempEmailDomain,
+    fixedSubdomainValidation.normalized,
+    { requirePrefix: true }
+  );
   if (rowEmailGenerator) {
     rowEmailGenerator.style.display = useEmailGenerator ? '' : 'none';
   }
@@ -10750,6 +14002,9 @@ function updateMailProviderUI() {
   }
   if (typeof cloudMailSection !== 'undefined' && cloudMailSection) {
     cloudMailSection.style.display = showCloudMailSettings ? '' : 'none';
+  }
+  if (typeof yydsMailSection !== 'undefined' && yydsMailSection) {
+    yydsMailSection.style.display = useYydsMail ? '' : 'none';
   }
   if (typeof rowCloudMailBaseUrl !== 'undefined' && rowCloudMailBaseUrl) rowCloudMailBaseUrl.style.display = showCloudMailSettings ? '' : 'none';
   if (typeof rowCloudMailAdminEmail !== 'undefined' && rowCloudMailAdminEmail) rowCloudMailAdminEmail.style.display = showCloudMailSettings ? '' : 'none';
@@ -10786,11 +14041,38 @@ function updateMailProviderUI() {
     rowTempEmailLookupMode.style.display = showCloudflareTempEmailLookupMode ? '' : 'none';
   }
   rowTempEmailReceiveMailbox.style.display = showCloudflareTempEmailReceiveMailbox ? '' : 'none';
-  if (rowTempEmailRandomSubdomainToggle) {
-    rowTempEmailRandomSubdomainToggle.style.display = showCloudflareTempEmailRandomSubdomainToggle ? '' : 'none';
+  if (rowTempEmailSubdomainMode) {
+    rowTempEmailSubdomainMode.style.display = showCloudflareTempEmailSubdomainMode ? '' : 'none';
+  }
+  if (tempEmailSubdomainModeCaption) {
+    tempEmailSubdomainModeCaption.textContent = cloudflareTempEmailSubdomainMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM
+      ? '需后端、DNS、Email Routing/MX 覆盖随机子域'
+      : (cloudflareTempEmailSubdomainMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED
+        ? '需后端、DNS、Email Routing/MX 覆盖固定子域'
+        : '按基础域名直接生成');
+  }
+  if (rowTempEmailFixedSubdomainPrefix) {
+    rowTempEmailFixedSubdomainPrefix.style.display = showCloudflareTempEmailFixedSubdomainPrefix ? '' : 'none';
+  }
+  if (inputTempEmailSubdomainPrefix) {
+    inputTempEmailSubdomainPrefix.classList.toggle('is-invalid', fixedSubdomainConfigInvalid);
+    inputTempEmailSubdomainPrefix.setAttribute('aria-invalid', String(fixedSubdomainConfigInvalid));
+  }
+  if (tempEmailSubdomainPrefixFeedback) {
+    tempEmailSubdomainPrefixFeedback.textContent = fixedSubdomainConfigInvalid
+      ? fixedSubdomainValidation.message
+      : '';
+    tempEmailSubdomainPrefixFeedback.classList.toggle('is-error', fixedSubdomainConfigInvalid);
+  }
+  if (tempEmailEffectiveDomainPreview) {
+    tempEmailEffectiveDomainPreview.textContent = showCloudflareTempEmailFixedSubdomainPrefix && tempEmailEffectiveDomain
+      ? `最终域名：${tempEmailEffectiveDomain}`
+      : '';
   }
   rowTempEmailDomain.style.display = showCloudflareTempEmailDomain ? '' : 'none';
-  const { domains: tempEmailDomains } = getCloudflareTempEmailDomainsFromState();
+  if (labelTempEmailDomain) {
+    labelTempEmailDomain.textContent = showCloudflareTempEmailFixedSubdomainPrefix ? '基础域名' : 'Temp 域名';
+  }
   if (showCloudflareTempEmailDomain) {
     setCloudflareTempEmailDomainEditMode(cloudflareTempEmailDomainEditMode || tempEmailDomains.length === 0, { clearInput: false });
   } else {
@@ -10818,7 +14100,7 @@ function updateMailProviderUI() {
   }
   inputEmailPrefix.style.display = '';
   inputEmailPrefix.readOnly = false;
-  selectEmailGenerator.disabled = useHotmail || useLuckmail || useCustomEmail || (useGeneratedAlias && !useGmail);
+  selectEmailGenerator.disabled = useHotmail || useLuckmail || useYydsMail || useCustomEmail || (useGeneratedAlias && !useGmail);
   if (useGmail) {
     labelEmailPrefix.textContent = 'Gmail 原邮箱';
     inputEmailPrefix.placeholder = '例如 yourname@gmail.com';
@@ -10850,7 +14132,7 @@ function updateMailProviderUI() {
   if (useCustomEmail && useCustomMailProviderPool) {
     inputEmail.placeholder = '号池会按顺序自动回填当前轮邮箱，也可以手动覆盖';
   }
-  btnFetchEmail.disabled = useLuckmail || useCustomEmail || useCustomEmailPool || isAutoRunLockedPhase();
+  btnFetchEmail.disabled = useLuckmail || useCustomEmail || useCustomEmailPool || fixedSubdomainConfigInvalid || isAutoRunLockedPhase();
   if (!btnFetchEmail.disabled) {
     btnFetchEmail.textContent = uiCopy.buttonLabel;
   }
@@ -10887,8 +14169,17 @@ function updateMailProviderUI() {
   if (autoHintText && showCloudflareTempEmailReceiveMailbox && !useCustomEmailPool) {
     autoHintText.textContent = '若注册邮箱会转发到 Cloudflare Temp Email，请在“邮件接收”中填写实际接收转发邮件的邮箱。';
   }
-  if (autoHintText && showCloudflareTempEmailRandomSubdomainToggle && inputTempEmailUseRandomSubdomain?.checked) {
-    autoHintText.textContent = '已启用随机子域名：扩展会按当前选中的 Temp 域名提交，并额外携带 enableRandomSubdomain；是否生效取决于后端 RANDOM_SUBDOMAIN_DOMAINS 配置。';
+  if (
+    autoHintText
+    && showCloudflareTempEmailSubdomainMode
+    && cloudflareTempEmailSubdomainMode === CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM
+  ) {
+    autoHintText.textContent = '已启用随机子域名：扩展会按当前选中的基础域名提交，并额外携带 enableRandomSubdomain；后端 RANDOM_SUBDOMAIN_DOMAINS、DNS、Email Routing/MX 都需要覆盖对应子域。';
+  }
+  if (autoHintText && showCloudflareTempEmailFixedSubdomainPrefix) {
+    autoHintText.textContent = tempEmailEffectiveDomain
+      ? `已启用固定子域名：本次会向后端提交 ${tempEmailEffectiveDomain}；后端 ENABLE_CREATE_ADDRESS_SUBDOMAIN_MATCH、DNS、Email Routing/MX 都需要覆盖该子域。`
+      : `已启用固定子域名：${fixedSubdomainValidation.message}；后端、DNS、Email Routing/MX 都需要覆盖该子域。`;
   }
   if (autoHintText && useIcloudProvider && showIcloudForwardMailProvider) {
     const forwardProvider = normalizeIcloudForwardMailProvider(icloudForwardMailProviderValue);
@@ -11258,60 +14549,58 @@ async function handleDeleteSub2ApiGroup(groupName) {
 }
 
 function updatePanelModeUI() {
-  const rawPanelMode = normalizePanelMode(selectPanelMode?.value || latestState?.panelMode || 'cpa');
+  const activeFlowId = typeof getSelectedFlowId === 'function'
+    ? getSelectedFlowId(latestState)
+    : normalizeFlowId(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID);
+  const targetId = typeof getSelectedTargetId === 'function'
+    ? getSelectedTargetId(activeFlowId)
+    : normalizeTargetIdForFlow(activeFlowId, selectPanelMode?.value || latestState?.targetId || '', getDefaultTargetIdForFlow(activeFlowId));
   const capabilityState = typeof resolveCurrentSidepanelCapabilities === 'function'
     ? resolveCurrentSidepanelCapabilities({
-      panelMode: rawPanelMode,
+      activeFlowId,
+      targetId,
       state: {
         ...(latestState || {}),
-        panelMode: rawPanelMode,
+        activeFlowId,
+        flowId: activeFlowId,
+        targetId,
       },
     })
     : null;
-  const supportedPanelModes = Array.isArray(capabilityState?.supportedPanelModes)
-    ? capabilityState.supportedPanelModes
-    : [];
-  if (selectPanelMode?.options && supportedPanelModes.length) {
-    Array.from(selectPanelMode.options).forEach((option) => {
-      if (!option) {
-        return;
-      }
-      const optionMode = normalizePanelMode(option.value || '');
-      const enabled = supportedPanelModes.includes(optionMode);
-      option.disabled = !enabled;
-      option.hidden = !enabled;
-    });
-  } else if (selectPanelMode?.options) {
-    Array.from(selectPanelMode.options).forEach((option) => {
-      if (!option) {
-        return;
-      }
-      option.disabled = false;
-      option.hidden = false;
-    });
+  const effectiveTargetId = capabilityState?.effectiveTargetId || targetId;
+  renderFlowSelectorOptions(activeFlowId);
+  renderTargetSelectorOptions(activeFlowId, effectiveTargetId);
+  if (selectFlow) {
+    selectFlow.value = activeFlowId;
   }
-  const panelMode = capabilityState?.effectivePanelMode || capabilityState?.panelMode || getSelectedPanelMode();
   if (selectPanelMode) {
-    selectPanelMode.value = panelMode;
+    selectPanelMode.value = effectiveTargetId;
   }
-  const useSub2Api = panelMode === 'sub2api';
-  const useCodex2Api = panelMode === 'codex2api';
-  const useCpa = !useSub2Api && !useCodex2Api;
-  rowVpsUrl.style.display = useCpa ? '' : 'none';
-  rowVpsPassword.style.display = useCpa ? '' : 'none';
-  rowLocalCpaStep9Mode.style.display = useCpa ? '' : 'none';
-  rowSub2ApiUrl.style.display = useSub2Api ? '' : 'none';
-  rowSub2ApiEmail.style.display = useSub2Api ? '' : 'none';
-  rowSub2ApiPassword.style.display = useSub2Api ? '' : 'none';
-  rowSub2ApiGroup.style.display = useSub2Api ? '' : 'none';
-  rowSub2ApiAccountPriority.style.display = useSub2Api ? '' : 'none';
-  rowSub2ApiDefaultProxy.style.display = useSub2Api ? '' : 'none';
-  rowCodex2ApiUrl.style.display = useCodex2Api ? '' : 'none';
-  rowCodex2ApiAdminKey.style.display = useCodex2Api ? '' : 'none';
+  if (typeof updateTargetRepositoryButton === 'function') {
+    updateTargetRepositoryButton(activeFlowId, effectiveTargetId);
+  }
+  const visibleGroupIds = Array.isArray(capabilityState?.visibleGroupIds)
+    ? capabilityState.visibleGroupIds
+    : [];
+  if (typeof applyFlowSettingsGroupVisibility === 'function') {
+    applyFlowSettingsGroupVisibility(visibleGroupIds);
+  }
+  if (typeof updatePlusModeUI === 'function') {
+    updatePlusModeUI();
+  }
+  if (typeof updatePhoneVerificationSettingsUI === 'function') {
+    updatePhoneVerificationSettingsUI();
+  }
+  const displayTargetId = normalizePanelMode(
+    activeFlowId === DEFAULT_ACTIVE_FLOW_ID
+      ? (capabilityState?.effectiveTargetId || targetId)
+      : getSelectedPanelMode(latestState)
+  );
 
+  const useCodex2Api = displayTargetId === 'codex2api';
   const step9Btn = document.querySelector('.step-btn[data-step-key="platform-verify"]');
-  if (step9Btn) {
-    step9Btn.textContent = useSub2Api
+  if (step9Btn && activeFlowId === DEFAULT_ACTIVE_FLOW_ID) {
+    step9Btn.textContent = displayTargetId === 'sub2api'
       ? 'SUB2API 回调验证'
       : (useCodex2Api ? 'Codex2API 回调验证' : 'CPA 回调验证');
   }
@@ -11326,7 +14615,7 @@ function updateNodeUI(nodeId, status) {
   if (!normalizedNodeId) return;
   syncLatestState({
     nodeStatuses: {
-      ...getNodeStatuses(),
+      ...getStoredNodeStatuses(),
       [normalizedNodeId]: status,
     },
   });
@@ -11349,8 +14638,10 @@ function updateStepUI(step, status) {
 }
 
 function renderSingleNodeStatus(nodeId, status) {
-  const normalizedStatus = status || 'pending';
   const normalizedNodeId = String(nodeId || '').trim();
+  const normalizedStatus = typeof getDisplayNodeStatus === 'function'
+    ? getDisplayNodeStatus(normalizedNodeId, status || 'pending', latestState)
+    : (status || 'pending');
   const selectorNodeId = escapeCssValue(normalizedNodeId);
   const statusEl = document.querySelector(`.step-status[data-node-id="${selectorNodeId}"]`);
   const row = document.querySelector(`.step-row[data-node-id="${selectorNodeId}"]`);
@@ -11396,8 +14687,10 @@ function renderStepStatuses(state = latestState) {
 
 function updateProgressCounter() {
   if (typeof getNodeStatuses === 'function' && typeof NODE_IDS !== 'undefined') {
-    const completed = Object.values(getNodeStatuses()).filter(isDoneStatus).length;
-    stepsProgress.textContent = `${completed} / ${NODE_IDS.length}`;
+    const statuses = getNodeStatuses();
+    const enabledNodeIds = NODE_IDS.filter((nodeId) => statuses[nodeId] !== 'disabled');
+    const completed = enabledNodeIds.filter((nodeId) => isDoneStatus(statuses[nodeId])).length;
+    stepsProgress.textContent = `${completed} / ${enabledNodeIds.length || NODE_IDS.length}`;
     return;
   }
   const completed = Object.values(getStepStatuses()).filter(isDoneStatus).length;
@@ -11408,7 +14701,7 @@ function updateButtonStates() {
   const statuses = getNodeStatuses();
   const anyRunning = Object.values(statuses).some(s => s === 'running');
   const autoLocked = isAutoRunLockedPhase();
-  const autoScheduled = isAutoRunScheduledPhase();
+  const enabledNodeIds = getEnabledNodeIdsForStepExecutionRange(latestState);
   const icloudTargetMailboxTypeValue = typeof selectIcloudTargetMailboxType !== 'undefined'
     ? selectIcloudTargetMailboxType?.value
     : latestState?.icloudTargetMailboxType;
@@ -11417,16 +14710,18 @@ function updateButtonStates() {
     const step = getStepIdByNodeIdForCurrentMode(nodeId);
     const btn = document.querySelector(`.step-btn[data-node-id="${escapeCssValue(nodeId)}"]`);
     if (!btn) continue;
+    const currentStatus = statuses[nodeId];
 
-    if (anyRunning || autoLocked || autoScheduled) {
+    if (currentStatus === 'disabled') {
       btn.disabled = true;
-    } else if (NODE_IDS.indexOf(nodeId) === 0) {
+    } else if (anyRunning || autoLocked) {
+      btn.disabled = true;
+    } else if (enabledNodeIds.indexOf(nodeId) === 0) {
       btn.disabled = false;
     } else {
-      const currentIndex = NODE_IDS.indexOf(nodeId);
-      const prevNodeId = currentIndex > 0 ? NODE_IDS[currentIndex - 1] : null;
+      const currentIndex = enabledNodeIds.indexOf(nodeId);
+      const prevNodeId = currentIndex > 0 ? enabledNodeIds[currentIndex - 1] : null;
       const prevStatus = prevNodeId === null ? 'completed' : statuses[prevNodeId];
-      const currentStatus = statuses[nodeId];
       btn.disabled = !(isDoneStatus(prevStatus) || currentStatus === 'failed' || isDoneStatus(currentStatus) || currentStatus === 'stopped');
     }
   }
@@ -11435,11 +14730,11 @@ function updateButtonStates() {
     const step = Number(btn.dataset.step);
     const nodeId = String(btn.dataset.nodeId || getNodeIdByStepForCurrentMode(step) || '').trim();
     const currentStatus = statuses[nodeId];
-    const currentIndex = NODE_IDS.indexOf(nodeId);
-    const prevNodeId = currentIndex > 0 ? NODE_IDS[currentIndex - 1] : null;
+    const currentIndex = enabledNodeIds.indexOf(nodeId);
+    const prevNodeId = currentIndex > 0 ? enabledNodeIds[currentIndex - 1] : null;
     const prevStatus = prevNodeId === null ? 'completed' : statuses[prevNodeId];
 
-    if (!SKIPPABLE_NODES.has(nodeId) || anyRunning || autoLocked || autoScheduled || currentStatus === 'running' || isDoneStatus(currentStatus)) {
+    if (!SKIPPABLE_NODES.has(nodeId) || currentStatus === 'disabled' || anyRunning || autoLocked || currentStatus === 'running' || isDoneStatus(currentStatus)) {
       btn.style.display = 'none';
       btn.disabled = true;
       btn.title = '当前不可跳过';
@@ -11458,8 +14753,8 @@ function updateButtonStates() {
     btn.title = `跳过节点 ${nodeId}`;
   });
 
-  btnReset.disabled = anyRunning || autoScheduled || isAutoRunPausedPhase() || autoLocked;
-  const disableIcloudControls = anyRunning || autoScheduled || autoLocked;
+  btnReset.disabled = anyRunning || isAutoRunPausedPhase() || autoLocked;
+  const disableIcloudControls = anyRunning || autoLocked;
   if (btnIcloudRefresh) btnIcloudRefresh.disabled = disableIcloudControls;
   if (btnIcloudDeleteUsed) btnIcloudDeleteUsed.disabled = disableIcloudControls || !hasDeletableUsedIcloudAliases();
   if (selectIcloudHostPreference) selectIcloudHostPreference.disabled = disableIcloudControls;
@@ -11480,7 +14775,8 @@ function updateButtonStates() {
   }
   if (checkboxAutoDeleteIcloud) checkboxAutoDeleteIcloud.disabled = disableIcloudControls;
   if (btnContributionMode) btnContributionMode.disabled = isContributionButtonLocked();
-  updateStopButtonState(anyRunning || autoScheduled || isAutoRunPausedPhase() || autoLocked);
+  applyStepExecutionRangeState(latestState);
+  updateStopButtonState(anyRunning || isAutoRunPausedPhase() || autoLocked);
   renderContributionMode();
 }
 
@@ -11500,18 +14796,7 @@ function updateStatusDisplay(state) {
     displayStatus.textContent = remainingMs > 0
       ? `${countdown.title}，剩余 ${formatCountdown(remainingMs)}`
       : `${countdown.title}，即将结束...`;
-    statusBar.classList.add(countdown.tone === 'scheduled' ? 'scheduled' : 'running');
-    return;
-  }
-
-  if (isAutoRunScheduledPhase()) {
-    const remainingMs = Number.isFinite(currentAutoRun.scheduledAt)
-      ? currentAutoRun.scheduledAt - Date.now()
-      : 0;
-    displayStatus.textContent = remainingMs > 0
-      ? `自动计划中，剩余 ${formatCountdown(remainingMs)}`
-      : '倒计时即将结束，正在准备启动...';
-    statusBar.classList.add('scheduled');
+    statusBar.classList.add('running');
     return;
   }
 
@@ -11561,9 +14846,13 @@ function updateStatusDisplay(state) {
     .filter(([, s]) => isDoneStatus(s))
     .map(([nodeId]) => nodeId)
     .sort((left, right) => NODE_IDS.indexOf(right) - NODE_IDS.indexOf(left))[0];
+  const enabledNodeIds = getEnabledNodeIdsForStepExecutionRange(state);
+  const lastEnabledNodeId = enabledNodeIds[enabledNodeIds.length - 1] || NODE_IDS[NODE_IDS.length - 1];
 
-  if (lastCompleted === NODE_IDS[NODE_IDS.length - 1]) {
-    displayStatus.textContent = (nodeStatuses[lastCompleted] === 'manual_completed' || nodeStatuses[lastCompleted] === 'skipped') ? '全部节点已跳过/完成' : '全部节点已完成';
+  if (lastCompleted === lastEnabledNodeId) {
+    const range = getStepExecutionRangeForCurrentFlow(state);
+    const doneText = range.enabled ? '执行范围已完成' : '全部节点已完成';
+    displayStatus.textContent = (nodeStatuses[lastCompleted] === 'manual_completed' || nodeStatuses[lastCompleted] === 'skipped') ? `${doneText}/跳过` : doneText;
     statusBar.classList.add('completed');
   } else if (lastCompleted) {
     displayStatus.textContent = (nodeStatuses[lastCompleted] === 'manual_completed' || nodeStatuses[lastCompleted] === 'skipped')
@@ -11714,6 +15003,132 @@ function bindPasswordVisibilityToggles(root = document) {
   });
 }
 
+function getPrivacyMaskFieldLabel(control) {
+  const row = control?.closest?.('.data-row, .modal-form-row');
+  const label = row?.querySelector?.('.data-label, .modal-form-label')?.textContent;
+  const fallback = control?.getAttribute?.('aria-label')
+    || control?.placeholder
+    || control?.id
+    || '\u5185\u5bb9';
+  return String(label || fallback || '\u5185\u5bb9').replace(/\s+/g, ' ').trim();
+}
+
+function getPrivacyMaskLabels(control) {
+  const label = getPrivacyMaskFieldLabel(control) || '\u5185\u5bb9';
+  return {
+    show: `\u663e\u793a${label}`,
+    hide: `\u9690\u85cf${label}`,
+  };
+}
+
+function ensurePrivacyControlShell(control, className) {
+  const parent = control?.parentElement || null;
+  if (!control || !parent) {
+    return null;
+  }
+  if (parent.classList?.contains(className)) {
+    return parent;
+  }
+  const shell = document.createElement('div');
+  shell.className = className;
+  parent.insertBefore(shell, control);
+  shell.appendChild(control);
+  return shell;
+}
+
+function createPrivacyToggleButton(control, labels) {
+  const button = document.createElement('button');
+  button.className = 'input-icon-btn';
+  button.type = 'button';
+  if (control?.id) {
+    button.id = `btn-toggle-${control.id.replace(/^input-/, '')}`;
+  }
+  button.setAttribute('aria-label', labels.show);
+  button.title = labels.show;
+  return button;
+}
+
+function installPrivacyMaskedInput(input) {
+  if (!input || input.type === 'hidden') {
+    return;
+  }
+  const labels = getPrivacyMaskLabels(input);
+  input.type = 'password';
+  input.classList?.add('data-input-with-icon');
+  const shell = ensurePrivacyControlShell(input, 'input-with-icon');
+  if (!shell) {
+    return;
+  }
+
+  let button = shell.querySelector?.(`[data-password-toggle="${input.id}"]`) || null;
+  if (!button) {
+    button = createPrivacyToggleButton(input, labels);
+    shell.appendChild(button);
+  }
+  button.dataset.passwordToggle = input.id;
+  button.dataset.showLabel = button.dataset.showLabel || labels.show;
+  button.dataset.hideLabel = button.dataset.hideLabel || labels.hide;
+  syncPasswordVisibilityToggle(button);
+}
+
+function syncPrivacyTextareaToggle(button, textarea) {
+  if (!button || !textarea) {
+    return;
+  }
+  const labels = getPrivacyMaskLabels(textarea);
+  const isHidden = textarea.dataset?.privacyMasked !== 'false';
+  textarea.classList?.toggle('is-privacy-masked', isHidden);
+  button.innerHTML = isHidden ? EYE_OPEN_ICON : EYE_CLOSED_ICON;
+  button.setAttribute('aria-label', isHidden ? labels.show : labels.hide);
+  button.title = isHidden ? labels.show : labels.hide;
+}
+
+function installPrivacyMaskedTextarea(textarea) {
+  if (!textarea) {
+    return;
+  }
+  const labels = getPrivacyMaskLabels(textarea);
+  textarea.classList?.add('data-textarea-with-icon', 'is-privacy-masked');
+  if (!textarea.dataset) {
+    return;
+  }
+  textarea.dataset.privacyMasked = textarea.dataset.privacyMasked || 'true';
+  const shell = ensurePrivacyControlShell(textarea, 'textarea-with-icon');
+  if (!shell) {
+    return;
+  }
+
+  let button = shell.querySelector?.(`[data-privacy-textarea-toggle="${textarea.id}"]`) || null;
+  if (!button) {
+    button = createPrivacyToggleButton(textarea, labels);
+    shell.appendChild(button);
+  }
+  button.dataset.privacyTextareaToggle = textarea.id;
+  syncPrivacyTextareaToggle(button, textarea);
+  if (button.dataset?.privacyTextareaToggleBound === 'true') {
+    return;
+  }
+  button.dataset.privacyTextareaToggleBound = 'true';
+  button.addEventListener('click', () => {
+    textarea.dataset.privacyMasked = textarea.dataset.privacyMasked === 'false' ? 'true' : 'false';
+    syncPrivacyTextareaToggle(button, textarea);
+  });
+}
+
+function installPrivacyMaskControls(root = document) {
+  PRIVACY_MASKED_INPUT_IDS.forEach((inputId) => {
+    const input = root.getElementById?.(inputId) || document.getElementById(inputId);
+    installPrivacyMaskedInput(input);
+  });
+  PRIVACY_MASKED_TEXTAREA_IDS.forEach((textareaId) => {
+    const textarea = root.getElementById?.(textareaId) || document.getElementById(textareaId);
+    installPrivacyMaskedTextarea(textarea);
+  });
+}
+
+installPrivacyMaskControls();
+bindPasswordVisibilityToggles();
+
 async function copyTextToClipboard(text) {
   const value = String(text || '').trim();
   if (!value) {
@@ -11724,6 +15139,47 @@ async function copyTextToClipboard(text) {
   }
   await navigator.clipboard.writeText(value);
 }
+
+btnCopyGrokSso?.addEventListener('click', async () => {
+  try {
+    const cookies = normalizeGrokSsoCookies(latestState);
+    await copyTextToClipboard(cookies.join('\n'));
+    showToast('Grok SSO Cookie 已复制。', 'success');
+  } catch (error) {
+    showToast(error?.message || '复制 Grok SSO Cookie 失败。', 'error');
+  }
+});
+
+btnClearGrokSso?.addEventListener('click', async () => {
+  try {
+    const cookies = normalizeGrokSsoCookies(latestState);
+    if (!cookies.length) {
+      showToast('当前没有 Grok SSO Cookie。', 'info');
+      return;
+    }
+    const response = await chrome.runtime.sendMessage({
+      type: 'CLEAR_GROK_SSO_COOKIES',
+      source: 'sidepanel',
+      payload: {},
+    });
+    if (response?.error) {
+      throw new Error(response.error);
+    }
+    if (response?.state) {
+      syncLatestState(response.state);
+    } else {
+      syncLatestState({
+        grokSsoCookie: '',
+        grokSsoCookies: [],
+        grokSsoExtractedAt: 0,
+      });
+    }
+    renderGrokRuntimeState(latestState);
+    showToast('Grok SSO Cookie 已清空。', 'success');
+  } catch (error) {
+    showToast(error?.message || '清空 Grok SSO Cookie 失败。', 'error');
+  }
+});
 
 const hotmailManager = window.SidepanelHotmailManager?.createHotmailManager({
   state: {
@@ -12072,7 +15528,7 @@ const bindAccountRecordEvents = accountRecordsManager?.bindEvents
 const closeAccountRecordsPanel = accountRecordsManager?.closePanel
   || (() => { });
 bindAccountRecordEvents();
-const contributionModeManager = window.SidepanelContributionMode?.createContributionModeManager({
+const accountContributionManager = window.SidepanelContributionMode?.createContributionModeManager({
   state: {
     getLatestState: () => latestState,
   },
@@ -12081,15 +15537,17 @@ const contributionModeManager = window.SidepanelContributionMode?.createContribu
     btnContributionMode,
     inputContributionNickname,
     inputContributionQq,
+    contributionPrimaryStatusLabel,
+    contributionSecondaryStatusLabel,
     contributionCallbackStatus,
     btnExitContributionMode,
     btnOpenAccountRecords,
     btnOpenContributionUpload,
     btnStartContribution,
-    contributionModeBadge,
-    contributionModePanel,
-    contributionModeSummary,
-    contributionModeText,
+    accountContributionBadge,
+    accountContributionPanel,
+    accountContributionSummary,
+    accountContributionText,
     contributionOauthStatus,
     rowAccountRunHistoryHelperBaseUrl,
     rowPhoneVerificationEnabled,
@@ -12114,9 +15572,16 @@ const contributionModeManager = window.SidepanelContributionMode?.createContribu
       nickname: String(inputContributionNickname?.value || '').trim(),
       qq: String(inputContributionQq?.value || '').trim(),
     }),
+    getSelectedFlowId: () => (typeof getSelectedFlowId === 'function'
+      ? getSelectedFlowId(latestState)
+      : String(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID),
+    getSelectedTargetId: (flowId, state = latestState) => (typeof getSelectedTargetIdForState === 'function'
+      ? getSelectedTargetIdForState(state, flowId)
+      : normalizeTargetIdForFlow(flowId, state?.targetId || '', getDefaultTargetIdForFlow(flowId))),
     isModeSwitchBlocked: isContributionModeSwitchBlocked,
     openConfirmModal,
     openExternalUrl,
+    persistCurrentSettingsForAction,
     showToast,
     startContributionAutoRun: () => startAutoRunFromCurrentSettings(),
     updateAccountRunHistorySettingsUI,
@@ -12128,21 +15593,21 @@ const contributionModeManager = window.SidepanelContributionMode?.createContribu
     sendMessage: (message) => chrome.runtime.sendMessage(message),
   },
   constants: {
-    contributionOauthUrl: `${String(contributionContentService?.portalUrl || 'https://apikey.qzz.io').replace(/\/+$/, '')}/oauth/`,
-    contributionPortalUrl: String(contributionContentService?.portalUrl || 'https://apikey.qzz.io').replace(/\/+$/, ''),
-    contributionUploadUrl: `${String(contributionContentService?.portalUrl || 'https://apikey.qzz.io').replace(/\/+$/, '')}/upload`,
+    contributionOauthUrl: `${String(contributionContentService?.portalUrl || 'https://flowpilot.qlhazycoder.top').replace(/\/+$/, '')}/oauth/`,
+    contributionPortalUrl: String(contributionContentService?.portalUrl || 'https://flowpilot.qlhazycoder.top').replace(/\/+$/, ''),
+    contributionUploadUrl: `${String(contributionContentService?.portalUrl || 'https://flowpilot.qlhazycoder.top').replace(/\/+$/, '')}/upload`,
   },
 });
-const baseRenderContributionMode = contributionModeManager?.render
+const baseRenderAccountContribution = accountContributionManager?.render
   || (() => { });
 const renderContributionMode = () => {
-  baseRenderContributionMode();
+  baseRenderAccountContribution();
   renderContributionUpdateHint();
   updateSignupMethodUI({ notify: true });
 };
-const bindContributionModeEvents = contributionModeManager?.bindEvents
+const bindAccountContributionEvents = accountContributionManager?.bindEvents
   || (() => { });
-bindContributionModeEvents();
+bindAccountContributionEvents();
 renderStepsList();
 
 async function exportSettingsFile() {
@@ -12359,18 +15824,21 @@ stepsList?.addEventListener('click', async (event) => {
     }
     await persistCurrentSettingsForAction();
     const gpcCreateStep = getStepIdByKeyForCurrentMode('plus-checkout-create') || 6;
-    if (step === gpcCreateStep && !(await ensureGpcApiKeyReadyForStart())) {
+    if (step === gpcCreateStep && !(await ensureGpcCardKeyReadyForStart())) {
       return;
     }
-    if (step === 3) {
-      if (inputPassword.value !== (latestState?.customPassword || '')) {
-        await chrome.runtime.sendMessage({
-          type: 'SAVE_SETTING',
-          source: 'sidepanel',
-          payload: { customPassword: inputPassword.value },
-        });
-        syncLatestState({ customPassword: inputPassword.value });
-      }
+    const shouldPersistSharedPassword = nodeId === 'fill-password'
+      || nodeId === 'kiro-submit-password'
+      || nodeId === 'grok-submit-profile';
+    if (shouldPersistSharedPassword && inputPassword.value !== (latestState?.customPassword || '')) {
+      await chrome.runtime.sendMessage({
+        type: 'SAVE_SETTING',
+        source: 'sidepanel',
+        payload: { customPassword: inputPassword.value },
+      });
+      syncLatestState({ customPassword: inputPassword.value });
+    }
+    if (nodeId === 'fill-password') {
       if (shouldExecuteStep3WithSignupPhoneIdentity(latestState)) {
         const response = await sendSidepanelMessage({ type: 'EXECUTE_NODE', source: 'sidepanel', payload: { nodeId } });
         if (response?.error) {
@@ -12526,18 +15994,10 @@ hotmailServiceModeButtons.forEach((button) => {
   });
 });
 
-btnSaveSettings.addEventListener('click', async () => {
-  if (!settingsDirty) {
-    showToast('配置已是最新', 'info', 1400);
-    return;
-  }
-  await saveSettings({ silent: false }).catch(() => { });
-});
-
 btnStop.addEventListener('click', async () => {
   btnStop.disabled = true;
   await chrome.runtime.sendMessage({ type: 'STOP_FLOW', source: 'sidepanel', payload: {} });
-  showToast(isAutoRunScheduledPhase() ? '正在取消倒计时计划...' : '正在停止当前流程...', 'warn', 2000);
+  showToast(currentAutoRun.phase === 'waiting_interval' ? '正在取消等待中的倒计时...' : '正在停止当前流程...', 'warn', 2000);
 });
 
 btnConfigMenu?.addEventListener('click', (event) => {
@@ -12545,7 +16005,8 @@ btnConfigMenu?.addEventListener('click', (event) => {
   toggleConfigMenu();
 });
 
-btnRepoHome?.addEventListener('click', () => {
+linkRepoHome?.addEventListener('click', (event) => {
+  event.preventDefault();
   openRepositoryHomePage();
 });
 
@@ -12604,6 +16065,12 @@ autoStartMessage?.addEventListener('click', (event) => {
   event.preventDefault();
   openExternalUrl(link.dataset.externalUrl || link.href);
 });
+autoRunAdBar?.addEventListener('click', (event) => {
+  const link = event.target?.closest?.('a[data-external-url]');
+  if (!link) return;
+  event.preventDefault();
+  openExternalUrl(link.dataset.externalUrl || link.href);
+});
 btnAutoStartClose?.addEventListener('click', () => resolveModalChoice(null));
 
 async function startAutoRunFromCurrentSettings() {
@@ -12615,11 +16082,10 @@ async function startAutoRunFromCurrentSettings() {
     : getRunCountValue();
   registerPendingAutoRunStartRunCount(requestedTotalRuns);
 
-  try {
-    await refreshContributionContentHint();
-  } catch (error) {
+  // 站点内容刷新只影响提示/广告展示，不应阻塞自动流程启动。
+  refreshContributionContentHint().catch((error) => {
     console.warn('Failed to refresh contribution content hint before auto run:', error);
-  }
+  });
 
   if (typeof persistCurrentSettingsForAction === 'function') {
     await persistCurrentSettingsForAction();
@@ -12634,7 +16100,9 @@ async function startAutoRunFromCurrentSettings() {
     }
     const validationState = {
       ...(latestState || {}),
-      panelMode: typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode() : latestState?.panelMode,
+      targetId: typeof getSelectedTargetId === 'function'
+        ? getSelectedTargetId(getSelectedFlowId(latestState))
+        : latestState?.targetId,
       signupMethod: typeof getSelectedSignupMethod === 'function' ? getSelectedSignupMethod() : latestState?.signupMethod,
       phoneVerificationEnabled: typeof inputPhoneVerificationEnabled !== 'undefined' && inputPhoneVerificationEnabled
         ? Boolean(inputPhoneVerificationEnabled.checked)
@@ -12642,11 +16110,11 @@ async function startAutoRunFromCurrentSettings() {
       plusModeEnabled: typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
         ? Boolean(inputPlusModeEnabled.checked)
         : Boolean(latestState?.plusModeEnabled),
-      contributionMode: Boolean(latestState?.contributionMode),
+      accountContributionEnabled: Boolean(latestState?.accountContributionEnabled),
     };
     return registry.validateAutoRunStart({
       activeFlowId: validationState.activeFlowId,
-      panelMode: validationState.panelMode,
+      targetId: validationState.targetId,
       signupMethod: validationState.signupMethod,
       state: validationState,
     });
@@ -12655,7 +16123,7 @@ async function startAutoRunFromCurrentSettings() {
     clearPendingAutoRunStartRunCount();
     throw new Error(autoRunStartValidation.errors?.[0]?.message || '当前设置不支持启动自动流程。');
   }
-  if (!(await ensureGpcApiKeyReadyForStart())) {
+  if (!(await ensureGpcCardKeyReadyForStart())) {
     clearPendingAutoRunStartRunCount();
     return false;
   }
@@ -12707,20 +16175,23 @@ async function startAutoRunFromCurrentSettings() {
 
   btnAutoRun.disabled = true;
   inputRunCount.disabled = true;
-  const delayEnabled = inputAutoDelayEnabled.checked;
-  const delayMinutes = normalizeAutoDelayMinutes(inputAutoDelayMinutes.value);
-  inputAutoDelayMinutes.value = String(delayMinutes);
-  btnAutoRun.innerHTML = delayEnabled
-    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 计划中...'
-    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> 运行中...';
+  const activeFlowId = typeof getSelectedFlowId === 'function'
+    ? getSelectedFlowId(latestState)
+    : (String(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+  const targetId = typeof getSelectedTargetId === 'function'
+    ? getSelectedTargetId(activeFlowId)
+    : normalizeTargetIdForFlow(activeFlowId, latestState?.targetId || '', getDefaultTargetIdForFlow(activeFlowId));
+  btnAutoRun.textContent = '运行中...';
   const response = await sendSidepanelMessage({
-    type: delayEnabled ? 'SCHEDULE_AUTO_RUN' : 'AUTO_RUN',
+    type: 'AUTO_RUN',
     source: 'sidepanel',
     payload: {
       totalRuns,
-      delayMinutes,
+      activeFlowId,
+      targetId,
       autoRunSkipFailures,
-      contributionMode: Boolean(latestState?.contributionMode),
+      accountContributionEnabled: Boolean(latestState?.accountContributionEnabled),
+      contributionAdapterId: latestState?.contributionAdapterId || '',
       contributionNickname,
       contributionQq,
       mode,
@@ -12761,31 +16232,16 @@ btnAutoContinue.addEventListener('click', async () => {
 btnAutoRunNow?.addEventListener('click', async () => {
   try {
     btnAutoRunNow.disabled = true;
-    const waitingInterval = currentAutoRun.phase === 'waiting_interval';
     await sendSidepanelMessage({
-      type: waitingInterval ? 'SKIP_AUTO_RUN_COUNTDOWN' : 'START_SCHEDULED_AUTO_RUN_NOW',
+      type: 'SKIP_AUTO_RUN_COUNTDOWN',
       source: 'sidepanel',
       payload: {},
     });
-    if (waitingInterval) {
-      showToast('已跳过当前倒计时，自动流程将立即继续。', 'info', 1800);
-    }
+    showToast('已跳过当前倒计时，自动流程将立即继续。', 'info', 1800);
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
     btnAutoRunNow.disabled = false;
-  }
-});
-
-btnAutoCancelSchedule?.addEventListener('click', async () => {
-  try {
-    btnAutoCancelSchedule.disabled = true;
-    await chrome.runtime.sendMessage({ type: 'CANCEL_SCHEDULED_AUTO_RUN', source: 'sidepanel', payload: {} });
-    showToast('已取消倒计时计划。', 'info', 1800);
-  } catch (err) {
-    showToast(err.message, 'error');
-  } finally {
-    btnAutoCancelSchedule.disabled = false;
   }
 });
 
@@ -12818,7 +16274,6 @@ btnReset.addEventListener('click', async () => {
     autoRunCurrentRun: 0,
     autoRunTotalRuns: 1,
     autoRunAttemptRun: 0,
-    scheduledAutoRunAt: null,
     autoRunCountdownAt: null,
     autoRunCountdownTitle: '',
     autoRunCountdownNote: '',
@@ -12827,6 +16282,7 @@ btnReset.addEventListener('click', async () => {
   displayOauthUrl.classList.remove('has-value');
   displayLocalhostUrl.textContent = '等待中...';
   displayLocalhostUrl.classList.remove('has-value');
+  setKiroRsConnectionTestStatus('未测试');
   inputEmail.value = '';
   if (typeof inputSignupPhone !== 'undefined' && inputSignupPhone) {
     inputSignupPhone.value = '';
@@ -12931,11 +16387,24 @@ inputVpsPassword.addEventListener('blur', () => {
     scheduleSettingsAutoSave();
   });
   input?.addEventListener('blur', () => {
+    if (input === inputPlusHostedCheckoutOauthDelaySeconds) {
+      input.value = String(normalizePlusHostedCheckoutOauthDelaySeconds(input.value));
+    }
     saveSettings({ silent: true }).catch(() => { });
   });
 });
 
 [inputLuckmailApiKey, inputLuckmailBaseUrl, inputLuckmailDomain].forEach((input) => {
+  input?.addEventListener('input', () => {
+    markSettingsDirty(true);
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('blur', () => {
+    saveSettings({ silent: true }).catch(() => { });
+  });
+});
+
+[inputYydsMailApiKey, inputYydsMailBaseUrl].forEach((input) => {
   input?.addEventListener('input', () => {
     markSettingsDirty(true);
     scheduleSettingsAutoSave();
@@ -12982,89 +16451,58 @@ inputPlusModeEnabled?.addEventListener('change', () => {
   saveSettings({ silent: true }).catch(() => { });
 });
 
-inputOperationDelayEnabled?.addEventListener('change', () => {
-  persistOperationDelayToggle().catch(() => { });
-});
-
-selectPlusPaymentMethod?.addEventListener('change', () => {
-  selectPlusPaymentMethod.value = normalizePlusPaymentMethod(selectPlusPaymentMethod.value);
-  updatePlusModeUI();
-  const stepDefinitionState = typeof resolveStepDefinitionCapabilityState === 'function'
-    ? resolveStepDefinitionCapabilityState({
-      ...(latestState || {}),
-      plusModeEnabled: Boolean(inputPlusModeEnabled?.checked),
-      signupMethod: getSelectedSignupMethod(),
-    }, {
-      signupMethod: getSelectedSignupMethod(),
-    })
-    : {
-      plusModeEnabled: Boolean(inputPlusModeEnabled?.checked),
-      signupMethod: getSelectedSignupMethod(),
-    };
-  syncStepDefinitionsForMode(stepDefinitionState.plusModeEnabled, selectPlusPaymentMethod.value, {
-    render: true,
-    signupMethod: stepDefinitionState.signupMethod,
-  });
-  markSettingsDirty(true);
-  saveSettings({ silent: true }).catch(() => { });
-});
-
 btnGpcCardKeyPurchase?.addEventListener('click', () => {
   openExternalUrl('https://pay.ldxp.cn/shop/gpc');
 });
 
-btnGpcHelperConvertApiKey?.addEventListener('click', () => {
-  openExternalUrl(GPC_HELPER_PORTAL_URL);
+btnOpenTargetRepository?.addEventListener('click', () => {
+  const repositoryUrl = btnOpenTargetRepository.dataset.repositoryUrl
+    || getTargetRepositoryUrl(getSelectedFlowId(), getSelectedTargetId());
+  if (repositoryUrl) {
+    openExternalUrl(repositoryUrl);
+  }
 });
 
-btnGpcHelperBalance?.addEventListener('click', async () => {
+btnTestKiroRs?.addEventListener('click', async () => {
+  const defaultLabel = btnTestKiroRs.textContent || '测试';
+  btnTestKiroRs.disabled = true;
+  btnTestKiroRs.textContent = '测试中';
+  setKiroRsConnectionTestStatus('测试中...');
   try {
-    const response = await chrome.runtime.sendMessage({
-      type: 'REFRESH_GPC_CARD_BALANCE',
-      source: 'sidepanel',
+    await persistCurrentSettingsForAction();
+    const activeFlowId = typeof getSelectedFlowId === 'function'
+      ? getSelectedFlowId(latestState)
+      : 'kiro';
+    const targetId = typeof getSelectedTargetId === 'function'
+      ? getSelectedTargetId(activeFlowId)
+      : 'kiro-rs';
+    const response = await sendSidepanelMessage({
+      type: 'CHECK_KIRO_RS_CONNECTION',
       payload: {
-        gopayHelperApiUrl: inputGpcHelperApi?.value || DEFAULT_GPC_HELPER_API_URL,
-        gopayHelperApiKey: inputGpcHelperCardKey?.value || '',
-        gopayHelperCountryCode: selectGpcHelperCountryCode?.value || '+86',
-        reason: 'manual',
+        activeFlowId,
+        targetId,
+        baseUrl: String(inputKiroRsUrl?.value || '').trim(),
+        apiKey: String(inputKiroRsKey?.value || ''),
       },
     });
     if (response?.error) {
       throw new Error(response.error);
     }
-    if (displayGpcHelperBalance) {
-      displayGpcHelperBalance.textContent = response?.balance || '余额已更新';
-    }
-    const nextState = {
-      gopayHelperBalance: response?.balance || latestState?.gopayHelperBalance || '',
-      gopayHelperBalancePayload: response?.data || response?.payload?.data || response?.payload || latestState?.gopayHelperBalancePayload || null,
-      gopayHelperBalanceUpdatedAt: response?.updatedAt || Date.now(),
-      gopayHelperBalanceError: '',
-      gopayHelperRemainingUses: getGpcBalanceRemainingUsesFromResponse(response) ?? 0,
-      gopayHelperAutoModeEnabled: getGpcAutoModeEnabledFromResponse(response),
-      gopayHelperApiKeyStatus: response?.apiKeyStatus || response?.data?.status || response?.payload?.data?.status || response?.payload?.status || '',
-    };
-    const nextAutoModePermission = getGpcAutoModePermissionFromPayload(nextState.gopayHelperBalancePayload);
-    const nextAutoModeDenied = nextAutoModePermission === false;
-    const nextAutoModeConfirmed = nextAutoModePermission === true || nextState.gopayHelperAutoModeEnabled;
-    const selectedModeBeforeBalanceState = getSelectedGpcHelperPhoneMode();
-    syncLatestState(nextState);
-    if (nextAutoModeDenied && selectedModeBeforeBalanceState === GPC_HELPER_PHONE_MODE_AUTO) {
-      showToast('当前 API Key 未开通自动模式，已保留当前选择；如需继续请手动切换到手动模式。', 'warn');
-    } else if (nextAutoModeDenied) {
-      showToast('GPC 余额已更新，当前 API Key 只能使用手动模式。', 'success');
-    } else if (nextAutoModeConfirmed) {
-      showToast('GPC 余额已更新，自动模式可用。', 'success');
-    } else {
-      showToast('GPC 余额已更新，当前接口未返回自动模式权限，已保留所选模式。', 'success');
-    }
-    updatePlusModeUI();
+    const message = String(response?.message || '').trim() || 'kiro.rs 测试完成。';
+    setKiroRsConnectionTestStatus(message);
+    showToast(message, response?.ok ? 'success' : 'error', response?.ok ? 2200 : 4200);
   } catch (error) {
-    showToast(error?.message || '查询 GPC 余额失败。', 'error');
+    const message = error?.message || 'kiro.rs 测试失败。';
+    setKiroRsConnectionTestStatus(message);
+    showToast(message, 'error', 4200);
+  } finally {
+    btnTestKiroRs.disabled = false;
+    btnTestKiroRs.textContent = defaultLabel;
   }
 });
 
 selectPlusPaymentMethod?.addEventListener('change', () => {
+  selectPlusPaymentMethod.value = normalizePlusPaymentMethod(selectPlusPaymentMethod.value);
   updatePlusModeUI();
   const stepDefinitionState = typeof resolveStepDefinitionCapabilityState === 'function'
     ? resolveStepDefinitionCapabilityState({
@@ -13088,34 +16526,48 @@ selectPlusPaymentMethod?.addEventListener('change', () => {
 });
 
 [
-  inputGpcHelperApi,
-  inputGpcHelperCardKey,
-  selectGpcHelperPhoneMode,
-  selectGpcHelperCountryCode,
-  inputGpcHelperPhone,
-  selectGpcHelperOtpChannel,
-  inputGpcHelperLocalSmsEnabled,
-  inputGpcHelperLocalSmsUrl,
-  inputGpcHelperPin,
   selectGoPayCountryCode,
   inputGoPayPhone,
   inputGoPayOtp,
   inputGoPayPin,
+  inputHostedCheckoutVerificationUrl,
+  inputHostedCheckoutPhone,
+  inputPlusHostedCheckoutOauthDelaySeconds,
 ].forEach((input) => {
   input?.addEventListener('input', () => {
     markSettingsDirty(true);
     scheduleSettingsAutoSave();
   });
   input?.addEventListener('change', () => {
-    if (input === selectGpcHelperPhoneMode || input === selectGpcHelperOtpChannel || input === inputGpcHelperLocalSmsEnabled) {
-      updatePlusModeUI();
-    }
     markSettingsDirty(true);
     saveSettings({ silent: true }).catch(() => { });
   });
   input?.addEventListener('blur', () => {
     saveSettings({ silent: true }).catch(() => { });
   });
+});
+
+inputGpcCardKey?.addEventListener('input', () => {
+  markSettingsDirty(true);
+  scheduleSettingsAutoSave();
+  scheduleGpcCardKeyStatusRefresh();
+});
+inputGpcCardKey?.addEventListener('change', () => {
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+  refreshGpcCardKeyStatus({ reason: 'change' }).catch(() => { });
+});
+inputGpcCardKey?.addEventListener('blur', () => {
+  saveSettings({ silent: true }).catch(() => { });
+  refreshGpcCardKeyStatus({ reason: 'blur' }).catch(() => { });
+});
+btnGpcCardKeyQuery?.addEventListener('click', async () => {
+  btnGpcCardKeyQuery.disabled = true;
+  try {
+    await refreshGpcCardKeyStatus({ reason: 'manual' });
+  } finally {
+    btnGpcCardKeyQuery.disabled = false;
+  }
 });
 
 selectMailProvider.addEventListener('change', async () => {
@@ -13151,6 +16603,32 @@ selectMailProvider.addEventListener('change', async () => {
   }
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => { });
+});
+
+[
+  selectCustomMailReceiveMode,
+  inputCustomMailHelperBaseUrl,
+].forEach((input) => {
+  input?.addEventListener('input', () => {
+    if (input === selectCustomMailReceiveMode) {
+      updateMailProviderUI();
+    }
+    markSettingsDirty(true);
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('change', () => {
+    if (input === selectCustomMailReceiveMode) {
+      updateMailProviderUI();
+    }
+    markSettingsDirty(true);
+    saveSettings({ silent: true }).catch(() => { });
+  });
+  input?.addEventListener('blur', () => {
+    if (input === inputCustomMailHelperBaseUrl) {
+      inputCustomMailHelperBaseUrl.value = normalizeCustomMailHelperBaseUrl(inputCustomMailHelperBaseUrl.value);
+    }
+    saveSettings({ silent: true }).catch(() => { });
+  });
 });
 
 mail2925ModeButtons.forEach((button) => {
@@ -13240,24 +16718,117 @@ checkboxAutoDeleteIcloud?.addEventListener('change', () => {
 });
 
 selectPanelMode.addEventListener('change', async () => {
-  const previousPanelMode = normalizePanelMode(latestState?.panelMode || 'cpa');
-  const rawNextPanelMode = normalizePanelMode(selectPanelMode.value);
-  selectPanelMode.value = rawNextPanelMode;
-  const nextPanelMode = getSelectedPanelMode();
-  selectPanelMode.value = nextPanelMode;
-  const confirmed = await confirmCpaPhoneSignupIfNeeded({
-    signupMethod: getSelectedSignupMethod(),
-    panelMode: nextPanelMode,
-  });
-  if (!confirmed) {
-    selectPanelMode.value = previousPanelMode;
-    updatePanelModeUI();
-    return;
+  const activeFlowId = typeof getSelectedFlowId === 'function'
+    ? getSelectedFlowId(latestState)
+    : normalizeFlowId(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID);
+  const defaultTargetId = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow(activeFlowId)
+    : (activeFlowId === DEFAULT_ACTIVE_FLOW_ID ? 'cpa' : 'kiro-rs');
+  const previousTargetId = typeof getSelectedTargetIdForState === 'function'
+    ? getSelectedTargetIdForState(latestState, activeFlowId)
+    : normalizeTargetIdForFlow(activeFlowId, latestState?.targetId || '', defaultTargetId);
+  let nextTargetId = typeof normalizeTargetIdForFlow === 'function'
+    ? normalizeTargetIdForFlow(activeFlowId, selectPanelMode.value, defaultTargetId)
+    : (activeFlowId === DEFAULT_ACTIVE_FLOW_ID
+      ? normalizePanelMode(selectPanelMode.value)
+      : String(selectPanelMode.value || defaultTargetId).trim().toLowerCase() || defaultTargetId);
+  if (activeFlowId === DEFAULT_ACTIVE_FLOW_ID) {
+    const nextPanelMode = normalizePanelMode(nextTargetId);
+    selectPanelMode.value = nextPanelMode;
+    const confirmed = await confirmCpaPhoneSignupIfNeeded({
+      signupMethod: getSelectedSignupMethod(),
+      targetId: nextPanelMode,
+    });
+    if (!confirmed) {
+      selectPanelMode.value = previousTargetId;
+      updatePanelModeUI();
+      return;
+    }
+    nextTargetId = nextPanelMode;
+    syncLatestState({
+      activeFlowId,
+      flowId: activeFlowId,
+      targetId: nextPanelMode,
+    });
+    if (
+      typeof selectPlusAccountAccessStrategy !== 'undefined'
+      && selectPlusAccountAccessStrategy
+      && !latestState?.accountContributionEnabled
+    ) {
+      const nextPlusStrategy = resolvePlusAccountAccessStrategyForTarget(
+        selectPlusAccountAccessStrategy.value
+          || selectPlusAccountAccessStrategy.dataset?.requestedValue
+          || currentPlusAccountAccessStrategy,
+        nextPanelMode
+      );
+      currentPlusAccountAccessStrategy = nextPlusStrategy;
+      selectPlusAccountAccessStrategy.dataset.requestedValue = nextPlusStrategy;
+      selectPlusAccountAccessStrategy.value = normalizePlusAccountAccessStrategyUiValue(nextPlusStrategy);
+      syncLatestState({
+        plusAccountAccessStrategy: nextPlusStrategy,
+      });
+    }
+  } else {
+    syncLatestState({
+      activeFlowId,
+      flowId: activeFlowId,
+      targetId: nextTargetId,
+    });
   }
-  syncLatestState({ panelMode: nextPanelMode });
   updatePanelModeUI();
+  if (typeof syncStepDefinitionsFromUiState === 'function') {
+    syncStepDefinitionsFromUiState({
+      plusModeEnabled: typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
+        ? Boolean(inputPlusModeEnabled.checked)
+        : Boolean(latestState?.plusModeEnabled),
+      signupMethod: getSelectedSignupMethod(),
+      phoneSignupReloginAfterBindEmailEnabled: typeof inputPhoneSignupReloginAfterBindEmail !== 'undefined' && inputPhoneSignupReloginAfterBindEmail
+        ? Boolean(inputPhoneSignupReloginAfterBindEmail.checked)
+        : Boolean(latestState?.phoneSignupReloginAfterBindEmailEnabled),
+    });
+  }
+  applyStepExecutionRangeState(latestState);
+  renderStepStatuses(latestState);
+  updateButtonStates();
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => { });
+});
+
+selectPlusAccountAccessStrategy?.addEventListener('change', () => {
+  const nextUiValue = normalizePlusAccountAccessStrategyUiValue(selectPlusAccountAccessStrategy.value);
+  selectPlusAccountAccessStrategy.value = nextUiValue;
+  selectPlusAccountAccessStrategy.dataset.requestedValue = resolvePlusAccountAccessStrategyForTarget(
+    nextUiValue,
+    typeof getSelectedPanelMode === 'function' ? getSelectedPanelMode(latestState) : latestState?.targetId
+  );
+  updatePlusModeUI();
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+[inputKiroRsUrl, inputKiroRsKey].forEach((input) => {
+  input?.addEventListener('input', () => {
+    markSettingsDirty(true);
+    setKiroRsConnectionTestStatus('未测试');
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('blur', () => {
+    saveSettings({ silent: true }).catch(() => { });
+  });
+});
+
+[inputGrokWebchat2ApiUrl, inputGrokWebchat2ApiKey, selectGrokWebchat2ApiPool].forEach((input) => {
+  input?.addEventListener('input', () => {
+    markSettingsDirty(true);
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('change', () => {
+    markSettingsDirty(true);
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('blur', () => {
+    saveSettings({ silent: true }).catch(() => { });
+  });
 });
 
 function syncCurrentIpProxyServiceProfileToLatestState() {
@@ -13984,10 +17555,30 @@ inputTempEmailReceiveMailbox.addEventListener('blur', () => {
   saveSettings({ silent: true }).catch(() => { });
 });
 
-inputTempEmailUseRandomSubdomain?.addEventListener('change', () => {
+tempEmailSubdomainModeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const nextMode = normalizeCloudflareTempEmailSubdomainMode(button.dataset.tempEmailSubdomainMode);
+    const previousMode = getSelectedCloudflareTempEmailSubdomainMode();
+    if (nextMode === previousMode) {
+      return;
+    }
+    setCloudflareTempEmailSubdomainMode(nextMode);
+    updateMailProviderUI();
+    clearRegistrationEmail({ silent: true }).catch(() => { });
+    markSettingsDirty(true);
+    saveSettings({ silent: true }).catch(() => { });
+  });
+});
+
+inputTempEmailSubdomainPrefix?.addEventListener('input', () => {
   updateMailProviderUI();
   clearRegistrationEmail({ silent: true }).catch(() => { });
   markSettingsDirty(true);
+  scheduleSettingsAutoSave();
+});
+inputTempEmailSubdomainPrefix?.addEventListener('blur', () => {
+  inputTempEmailSubdomainPrefix.value = normalizeCloudflareTempEmailSubdomainPrefixValue(inputTempEmailSubdomainPrefix.value);
+  updateMailProviderUI();
   saveSettings({ silent: true }).catch(() => { });
 });
 
@@ -14002,27 +17593,78 @@ inputAutoSkipFailuresThreadIntervalMinutes.addEventListener('blur', () => {
   saveSettings({ silent: true }).catch(() => { });
 });
 
-inputAutoDelayEnabled.addEventListener('change', () => {
-  updateAutoDelayInputState();
-  markSettingsDirty(true);
-  saveSettings({ silent: true }).catch(() => { });
-});
-
 inputStep6CookieCleanupEnabled?.addEventListener('change', () => {
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => { });
 });
 
-inputAutoDelayMinutes.addEventListener('input', () => {
+inputStepExecutionRangeEnabled?.addEventListener('change', () => {
+  const stepExecutionRangeByFlow = buildStepExecutionRangeByFlowPayload(latestState?.stepExecutionRangeByFlow);
+  syncLatestState({ stepExecutionRangeByFlow });
+  applyStepExecutionRangeState(latestState);
+  renderStepStatuses(latestState);
+  updateButtonStates();
   markSettingsDirty(true);
-  scheduleSettingsAutoSave();
-});
-inputAutoDelayMinutes.addEventListener('blur', () => {
-  inputAutoDelayMinutes.value = String(normalizeAutoDelayMinutes(inputAutoDelayMinutes.value));
   saveSettings({ silent: true }).catch(() => { });
 });
 
+selectFlow?.addEventListener('change', () => {
+  const nextActiveFlowId = typeof normalizeFlowId === 'function'
+    ? normalizeFlowId(selectFlow.value, latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID)
+    : (String(selectFlow.value || latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+  const nextStateBase = {
+    ...(latestState || {}),
+    activeFlowId: nextActiveFlowId,
+    flowId: nextActiveFlowId,
+  };
+  const defaultTargetId = typeof getDefaultTargetIdForFlow === 'function'
+    ? getDefaultTargetIdForFlow(nextActiveFlowId)
+    : (nextActiveFlowId === DEFAULT_ACTIVE_FLOW_ID ? 'cpa' : 'kiro-rs');
+  const nextTargetId = typeof getSelectedTargetIdForState === 'function'
+    ? getSelectedTargetIdForState(nextStateBase, nextActiveFlowId)
+    : normalizeTargetIdForFlow(nextActiveFlowId, nextStateBase?.targetId || '', defaultTargetId);
+  syncLatestState({
+    activeFlowId: nextActiveFlowId,
+    flowId: nextActiveFlowId,
+    targetId: typeof normalizeTargetIdForFlow === 'function'
+      ? normalizeTargetIdForFlow(nextActiveFlowId, nextTargetId, defaultTargetId)
+      : (String(nextTargetId || defaultTargetId).trim().toLowerCase() || defaultTargetId),
+  });
+  updatePanelModeUI();
+  if (typeof syncStepDefinitionsFromUiState === 'function') {
+    syncStepDefinitionsFromUiState({
+      plusModeEnabled: typeof inputPlusModeEnabled !== 'undefined' && inputPlusModeEnabled
+        ? Boolean(inputPlusModeEnabled.checked)
+        : Boolean(latestState?.plusModeEnabled),
+      signupMethod: getSelectedSignupMethod(),
+      phoneSignupReloginAfterBindEmailEnabled: typeof inputPhoneSignupReloginAfterBindEmail !== 'undefined' && inputPhoneSignupReloginAfterBindEmail
+        ? Boolean(inputPhoneSignupReloginAfterBindEmail.checked)
+        : Boolean(latestState?.phoneSignupReloginAfterBindEmailEnabled),
+    });
+  }
+  applyStepExecutionRangeState(latestState);
+  renderStepStatuses(latestState);
+  updateButtonStates();
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
 
+[inputStepExecutionRangeFrom, inputStepExecutionRangeTo].forEach((input) => {
+  const handleRangeChange = () => {
+    const stepExecutionRangeByFlow = buildStepExecutionRangeByFlowPayload(latestState?.stepExecutionRangeByFlow);
+    syncLatestState({ stepExecutionRangeByFlow });
+    markSettingsDirty(true);
+    renderStepStatuses(latestState);
+    updateButtonStates();
+    scheduleSettingsAutoSave();
+  };
+  input?.addEventListener('input', handleRangeChange);
+  input?.addEventListener('change', handleRangeChange);
+  input?.addEventListener('blur', () => {
+    clampStepExecutionRangeInputs();
+    saveSettings({ silent: true }).catch(() => { });
+  });
+});
 
 function getPhoneSmsCountrySelectionForProvider(provider = getSelectedPhoneSmsProvider(), options = {}) {
   const normalizedProvider = normalizePhoneSmsProvider(provider);
@@ -14077,85 +17719,236 @@ function getPhoneSmsCountrySelectionForProvider(provider = getSelectedPhoneSmsPr
   });
 }
 
-async function switchPhoneSmsProvider(nextProvider) {
-  const previousProvider = getLastAppliedPhoneSmsProvider();
-  const normalizedNextProvider = normalizePhoneSmsProvider(nextProvider);
+function buildPhoneSmsProviderStatePatch(provider = getSelectedPhoneSmsProvider()) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
+    const currentSelection = typeof getPhoneSmsCountrySelectionForProvider === 'function'
+      ? getPhoneSmsCountrySelectionForProvider(normalizedProvider, { ensureDefault: true })
+      : [];
+    const currentPrimary = currentSelection[0] || {
+      id: latestState?.fiveSimCountryId || DEFAULT_FIVE_SIM_COUNTRY_ID,
+      label: latestState?.fiveSimCountryLabel || DEFAULT_FIVE_SIM_COUNTRY_LABEL,
+    };
+    const currentFallback = currentSelection.slice(1);
+    return {
+      fiveSimApiKey: String(inputFiveSimApiKey?.value || ''),
+      fiveSimMaxPrice: normalizePhoneSmsMaxPriceValue(inputHeroSmsMaxPrice?.value || '', normalizedProvider),
+      fiveSimMinPrice: normalizePhoneSmsMinPriceValue(inputHeroSmsMinPrice?.value || '', normalizedProvider),
+      fiveSimCountryId: currentPrimary.id,
+      fiveSimCountryLabel: currentPrimary.label,
+      fiveSimCountryFallback: currentFallback,
+      fiveSimCountryOrder: [currentPrimary, ...currentFallback]
+        .map((country) => normalizeFiveSimCountryId(country?.id, ''))
+        .filter(Boolean),
+      fiveSimOperator: normalizeFiveSimOperator(inputFiveSimOperator?.value || latestState?.fiveSimOperator),
+      fiveSimProduct: normalizeFiveSimProductValue(inputFiveSimProduct?.value || latestState?.fiveSimProduct || DEFAULT_FIVE_SIM_PRODUCT),
+    };
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_NEXSMS) {
+    const nexSmsCountryOrder = typeof getSelectedNexSmsCountries === 'function'
+      ? getSelectedNexSmsCountries()
+        .map((country) => normalizeNexSmsCountryIdValue(country?.id, -1))
+        .filter((countryId) => countryId >= 0)
+      : normalizeNexSmsCountryOrderValue(latestState?.nexSmsCountryOrder || []);
+    return {
+      nexSmsApiKey: String(inputNexSmsApiKey?.value || ''),
+      nexSmsCountryOrder,
+      nexSmsServiceCode: normalizeNexSmsServiceCodeValue(inputNexSmsServiceCode?.value || latestState?.nexSmsServiceCode || DEFAULT_NEX_SMS_SERVICE_CODE),
+    };
+  }
+  if (normalizedProvider === PHONE_SMS_PROVIDER_MADAO) {
+    const maDaoMode = normalizeMaDaoModeValue(selectMaDaoMode?.value || latestState?.madaoMode);
+    const maDaoDirectModeValue = typeof MADAO_MODE_DIRECT !== 'undefined'
+      ? MADAO_MODE_DIRECT
+      : 'direct';
+    const shouldReadMaDaoDirectControls = maDaoMode === maDaoDirectModeValue;
+    return {
+      madaoBaseUrl: normalizeMaDaoBaseUrlValue(inputMaDaoBaseUrl?.value || latestState?.madaoBaseUrl),
+      madaoHttpSecret: String(inputMaDaoHttpSecret?.value || ''),
+      madaoMode: maDaoMode,
+      madaoRoutingPlanId: normalizeMaDaoRoutingPlanIdValue(
+        typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId
+          ? selectMaDaoRoutingPlanId.value
+          : latestState?.madaoRoutingPlanId
+      ),
+      madaoProviderId: shouldReadMaDaoDirectControls
+        ? normalizeMaDaoProviderIdValue(selectMaDaoProviderId?.value || '')
+        : normalizeMaDaoProviderIdValue(latestState?.madaoProviderId || ''),
+      madaoCountry: shouldReadMaDaoDirectControls
+        ? normalizeMaDaoCountry(selectMaDaoCountry?.value || '')
+        : normalizeMaDaoCountry(latestState?.madaoCountry || ''),
+      madaoOperator: shouldReadMaDaoDirectControls
+        ? normalizeMaDaoOperatorValue(selectMaDaoOperator?.value || '')
+        : normalizeMaDaoOperatorValue(latestState?.madaoOperator || ''),
+      madaoAutoPickCountry: typeof inputMaDaoAutoPickCountry !== 'undefined' && inputMaDaoAutoPickCountry
+        ? Boolean(inputMaDaoAutoPickCountry.checked)
+        : (latestState?.madaoAutoPickCountry !== undefined ? Boolean(latestState.madaoAutoPickCountry) : true),
+      madaoReusePhone: typeof inputMaDaoReusePhone !== 'undefined' && inputMaDaoReusePhone
+        ? Boolean(inputMaDaoReusePhone.checked)
+        : (latestState?.madaoReusePhone !== undefined ? Boolean(latestState.madaoReusePhone) : true),
+      madaoMinPrice: normalizeMaDaoPriceValue(inputMaDaoMinPrice?.value || ''),
+      madaoMaxPrice: normalizeMaDaoPriceValue(inputMaDaoMaxPrice?.value || ''),
+    };
+  }
 
-  const currentApiKey = String(inputHeroSmsApiKey?.value || '');
-  const currentMaxPrice = normalizePhoneSmsMaxPriceValue(inputHeroSmsMaxPrice?.value || '', previousProvider);
-  const currentMinPrice = normalizePhoneSmsMinPriceValue(inputHeroSmsMinPrice?.value || '', previousProvider);
   const currentSelection = typeof getPhoneSmsCountrySelectionForProvider === 'function'
-    ? getPhoneSmsCountrySelectionForProvider(previousProvider, { ensureDefault: true })
+    ? getPhoneSmsCountrySelectionForProvider(PHONE_SMS_PROVIDER_HERO_SMS, { ensureDefault: true })
     : [];
   const currentPrimary = currentSelection[0] || getSelectedHeroSmsCountryOption();
   const currentFallback = currentSelection.slice(1);
+  return {
+    heroSmsApiKey: String(inputHeroSmsApiKey?.value || ''),
+    heroSmsMaxPrice: normalizePhoneSmsMaxPriceValue(inputHeroSmsMaxPrice?.value || '', PHONE_SMS_PROVIDER_HERO_SMS),
+    heroSmsMinPrice: normalizePhoneSmsMinPriceValue(inputHeroSmsMinPrice?.value || '', PHONE_SMS_PROVIDER_HERO_SMS),
+    heroSmsOperator: normalizeHeroSmsOperatorValue(selectHeroSmsOperator?.value || latestState?.heroSmsOperator),
+    heroSmsCountryId: currentPrimary.id,
+    heroSmsCountryLabel: currentPrimary.label,
+    heroSmsCountryFallback: currentFallback,
+    heroSmsPreferredPrice: normalizeHeroSmsMaxPriceValue(inputHeroSmsPreferredPrice?.value || latestState?.heroSmsPreferredPrice || ''),
+  };
+}
+
+function applyPhoneSmsProviderFieldsToInputs(provider = getSelectedPhoneSmsProvider(), state = latestState || {}) {
+  const normalizedProvider = normalizePhoneSmsProvider(provider);
+  if (inputHeroSmsApiKey) {
+    inputHeroSmsApiKey.value = String(state?.heroSmsApiKey || '');
+  }
+  if (typeof inputFiveSimApiKey !== 'undefined' && inputFiveSimApiKey) {
+    inputFiveSimApiKey.value = String(state?.fiveSimApiKey || '');
+  }
+  if (typeof inputNexSmsApiKey !== 'undefined' && inputNexSmsApiKey) {
+    inputNexSmsApiKey.value = String(state?.nexSmsApiKey || '');
+  }
+  if (typeof inputMaDaoBaseUrl !== 'undefined' && inputMaDaoBaseUrl) {
+    inputMaDaoBaseUrl.value = normalizeMaDaoBaseUrlValue(state?.madaoBaseUrl);
+  }
+  if (typeof inputMaDaoHttpSecret !== 'undefined' && inputMaDaoHttpSecret) {
+    inputMaDaoHttpSecret.value = String(state?.madaoHttpSecret || '');
+  }
+  if (typeof selectMaDaoMode !== 'undefined' && selectMaDaoMode) {
+    selectMaDaoMode.value = normalizeMaDaoModeValue(state?.madaoMode);
+  }
+  if (typeof selectMaDaoRoutingPlanId !== 'undefined' && selectMaDaoRoutingPlanId) {
+    setMaDaoRoutingPlanSelectOptions(state?.madaoRoutingPlanId || '');
+  }
+  if (typeof selectMaDaoProviderId !== 'undefined' && selectMaDaoProviderId) {
+    setMaDaoProviderSelectOptions(state?.madaoProviderId || '');
+  }
+  if (typeof selectMaDaoCountry !== 'undefined' && selectMaDaoCountry) {
+    setMaDaoCountrySelectOptions(state?.madaoCountry || '');
+  }
+  if (typeof selectMaDaoOperator !== 'undefined' && selectMaDaoOperator) {
+    setMaDaoOperatorSelectOptions(state?.madaoOperator || '');
+  }
+  if (typeof inputMaDaoAutoPickCountry !== 'undefined' && inputMaDaoAutoPickCountry) {
+    inputMaDaoAutoPickCountry.checked = state?.madaoAutoPickCountry !== undefined
+      ? Boolean(state.madaoAutoPickCountry)
+      : true;
+  }
+  if (typeof inputMaDaoReusePhone !== 'undefined' && inputMaDaoReusePhone) {
+    inputMaDaoReusePhone.checked = state?.madaoReusePhone !== undefined
+      ? Boolean(state.madaoReusePhone)
+      : true;
+  }
+  if (typeof inputMaDaoMinPrice !== 'undefined' && inputMaDaoMinPrice) {
+    inputMaDaoMinPrice.value = normalizeMaDaoPriceValue(state?.madaoMinPrice || '');
+  }
+  if (typeof inputMaDaoMaxPrice !== 'undefined' && inputMaDaoMaxPrice) {
+    inputMaDaoMaxPrice.value = normalizeMaDaoPriceValue(state?.madaoMaxPrice || '');
+  }
+  if (inputHeroSmsMaxPrice) {
+    inputHeroSmsMaxPrice.value = normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM
+      ? normalizeFiveSimMaxPriceValue(state?.fiveSimMaxPrice || '')
+      : normalizeHeroSmsMaxPriceValue(state?.heroSmsMaxPrice || '');
+  }
+  if (typeof inputHeroSmsMinPrice !== 'undefined' && inputHeroSmsMinPrice) {
+    inputHeroSmsMinPrice.value = normalizedProvider === PHONE_SMS_PROVIDER_FIVE_SIM
+      ? normalizePhoneSmsMinPriceValue(state?.fiveSimMinPrice || '', PHONE_SMS_PROVIDER_FIVE_SIM)
+      : normalizePhoneSmsMinPriceValue(state?.heroSmsMinPrice || '', PHONE_SMS_PROVIDER_HERO_SMS);
+  }
+  if (typeof inputHeroSmsPreferredPrice !== 'undefined' && inputHeroSmsPreferredPrice) {
+    inputHeroSmsPreferredPrice.value = normalizeHeroSmsMaxPriceValue(state?.heroSmsPreferredPrice || '');
+  }
+  if (typeof inputFiveSimOperator !== 'undefined' && inputFiveSimOperator) {
+    inputFiveSimOperator.value = normalizeFiveSimOperator(state?.fiveSimOperator);
+  }
+  if (typeof inputFiveSimProduct !== 'undefined' && inputFiveSimProduct) {
+    inputFiveSimProduct.value = normalizeFiveSimProductValue(state?.fiveSimProduct || DEFAULT_FIVE_SIM_PRODUCT);
+  }
+  if (selectHeroSmsOperator) {
+    setHeroSmsOperatorSelectValue(state?.heroSmsOperator);
+  }
+  if (typeof inputNexSmsServiceCode !== 'undefined' && inputNexSmsServiceCode) {
+    inputNexSmsServiceCode.value = normalizeNexSmsServiceCodeValue(state?.nexSmsServiceCode || DEFAULT_NEX_SMS_SERVICE_CODE);
+  }
+}
+
+async function switchPhoneSmsProvider(nextProvider) {
+  const previousProvider = normalizePhoneSmsProvider(
+    lastPhoneSmsProviderBeforeChange
+      || getLastAppliedPhoneSmsProvider()
+      || latestState?.phoneSmsProvider
+  );
+  lastPhoneSmsProviderBeforeChange = null;
+  const normalizedNextProvider = normalizePhoneSmsProvider(nextProvider);
 
   const patch = {
+    ...buildPhoneSmsProviderStatePatch(previousProvider),
     phoneSmsProvider: normalizedNextProvider,
   };
-  if (previousProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
-    patch.fiveSimApiKey = currentApiKey;
-    patch.fiveSimMaxPrice = currentMaxPrice;
-    patch.fiveSimMinPrice = currentMinPrice;
-    patch.fiveSimCountryId = currentPrimary.id;
-    patch.fiveSimCountryLabel = currentPrimary.label;
-    patch.fiveSimCountryFallback = currentFallback;
-    patch.fiveSimCountryOrder = [currentPrimary, ...currentFallback]
-      .map((country) => normalizeFiveSimCountryId(country?.id, ''))
-      .filter(Boolean);
-    patch.fiveSimOperator = normalizeFiveSimOperator(inputFiveSimOperator?.value || latestState?.fiveSimOperator);
-  } else {
-    patch.heroSmsApiKey = currentApiKey;
-    patch.heroSmsMaxPrice = currentMaxPrice;
-    patch.heroSmsMinPrice = currentMinPrice;
-    patch.heroSmsCountryId = currentPrimary.id;
-    patch.heroSmsCountryLabel = currentPrimary.label;
-    patch.heroSmsCountryFallback = currentFallback;
-  }
 
   syncLatestState(patch);
   setPhoneSmsProviderSelectValue(normalizedNextProvider);
+  const nextProviderOrder = setPhoneSmsProviderOrderPrimary(normalizedNextProvider);
+  syncLatestState({ phoneSmsProviderOrder: nextProviderOrder });
   heroSmsCountrySelectionOrder = [];
-  if (inputHeroSmsApiKey) {
-    inputHeroSmsApiKey.value = normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM
-      ? String(latestState?.fiveSimApiKey || '')
-      : String(latestState?.heroSmsApiKey || '');
-  }
-  if (inputHeroSmsMaxPrice) {
-    inputHeroSmsMaxPrice.value = normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM
-      ? normalizeFiveSimMaxPriceValue(latestState?.fiveSimMaxPrice || '')
-      : normalizeHeroSmsMaxPriceValue(latestState?.heroSmsMaxPrice || '');
-  }
-  if (typeof inputHeroSmsMinPrice !== 'undefined' && inputHeroSmsMinPrice) {
-    inputHeroSmsMinPrice.value = normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM
-      ? normalizePhoneSmsMinPriceValue(latestState?.fiveSimMinPrice || '', PHONE_SMS_PROVIDER_FIVE_SIM)
-      : normalizePhoneSmsMinPriceValue(latestState?.heroSmsMinPrice || '', normalizedNextProvider);
-  }
-  if (inputFiveSimOperator) {
-    inputFiveSimOperator.value = normalizeFiveSimOperator(latestState?.fiveSimOperator);
-  }
+  applyPhoneSmsProviderFieldsToInputs(normalizedNextProvider, latestState);
   if (displayHeroSmsPriceTiers) displayHeroSmsPriceTiers.textContent = '未获取';
   if (displayPhoneSmsBalance) displayPhoneSmsBalance.textContent = '余额未获取';
   if (rowHeroSmsPriceTiers) rowHeroSmsPriceTiers.style.display = 'none';
 
-  await loadHeroSmsCountries();
-  const restoredPrimary = normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM
-    ? {
-      id: normalizeFiveSimCountryId(latestState?.fiveSimCountryId),
-      label: normalizeFiveSimCountryLabel(latestState?.fiveSimCountryLabel),
-    }
-    : {
+  if (normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM) {
+    await loadFiveSimCountries({ silent: true }).catch(() => {});
+    applyFiveSimCountrySelection(
+      Array.isArray(latestState?.fiveSimCountryOrder) ? latestState.fiveSimCountryOrder : []
+    );
+  } else if (normalizedNextProvider === PHONE_SMS_PROVIDER_NEXSMS) {
+    await loadNexSmsCountries({ silent: true }).catch(() => {});
+    applyNexSmsCountrySelection(
+      Array.isArray(latestState?.nexSmsCountryOrder) ? latestState.nexSmsCountryOrder : []
+    );
+  } else if (normalizedNextProvider === PHONE_SMS_PROVIDER_MADAO) {
+    await loadMaDaoRoutingPlans({ silent: true }).catch(() => {
+      setMaDaoRoutingPlanSelectOptions(latestState?.madaoRoutingPlanId || '');
+    });
+    await loadMaDaoProviders({ silent: true }).catch(() => {
+      setMaDaoProviderSelectOptions(latestState?.madaoProviderId || '');
+      setMaDaoCountrySelectOptions(latestState?.madaoCountry || '');
+      setMaDaoOperatorSelectOptions(latestState?.madaoOperator || '');
+    });
+  } else if (normalizedNextProvider === PHONE_SMS_PROVIDER_HERO_SMS) {
+    await loadHeroSmsCountries({ silent: true });
+    const restoredPrimary = {
       id: normalizeHeroSmsCountryId(latestState?.heroSmsCountryId),
       label: normalizeHeroSmsCountryLabel(latestState?.heroSmsCountryLabel),
     };
-  const restoredFallback = normalizedNextProvider === PHONE_SMS_PROVIDER_FIVE_SIM
-    ? normalizeFiveSimCountryFallbackList(latestState?.fiveSimCountryFallback || [])
-    : normalizeHeroSmsCountryFallbackList(latestState?.heroSmsCountryFallback || []);
-  applyHeroSmsFallbackSelection([restoredPrimary, ...restoredFallback], { includePrimary: true });
+    const restoredFallback = normalizeHeroSmsCountryFallbackList(latestState?.heroSmsCountryFallback || []);
+    applyHeroSmsFallbackSelection([restoredPrimary, ...restoredFallback], { includePrimary: true });
+  }
+  if (normalizedNextProvider === PHONE_SMS_PROVIDER_HERO_SMS) {
+    refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: latestState?.heroSmsOperator });
+  }
   updatePhoneVerificationSettingsUI();
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => {});
 }
+
+selectPhoneSmsProvider?.addEventListener('pointerdown', () => {
+  lastPhoneSmsProviderBeforeChange = getSelectedPhoneSmsProvider();
+});
+selectPhoneSmsProvider?.addEventListener('focus', () => {
+  lastPhoneSmsProviderBeforeChange = getSelectedPhoneSmsProvider();
+});
 
 selectPhoneSmsProvider?.addEventListener('change', () => {
   switchPhoneSmsProvider(selectPhoneSmsProvider.value).catch((error) => {
@@ -14171,6 +17964,10 @@ inputPhoneVerificationEnabled?.addEventListener('change', () => {
     updatePhoneVerificationSettingsUI();
     showToast('已切回邮箱注册', 'info', 1600);
   }
+  syncStepDefinitionsFromUiState({
+    phoneVerificationEnabled: Boolean(inputPhoneVerificationEnabled.checked),
+    signupMethod: getSelectedSignupMethod(),
+  });
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => { });
 });
@@ -14183,7 +17980,7 @@ signupMethodButtons.forEach((button) => {
     const nextSignupMethod = normalizeSignupMethod(button.dataset.signupMethod);
     const confirmed = await confirmCpaPhoneSignupIfNeeded({
       signupMethod: nextSignupMethod,
-      panelMode: getSelectedPanelMode(),
+      targetId: getSelectedPanelMode(latestState),
     });
     if (!confirmed) {
       updateSignupMethodUI();
@@ -14220,48 +18017,6 @@ inputPhoneSignupReloginAfterBindEmail?.addEventListener('change', () => {
     phoneSignupReloginAfterBindEmailEnabled: Boolean(inputPhoneSignupReloginAfterBindEmail.checked),
   });
   updatePhoneVerificationSettingsUI();
-  markSettingsDirty(true);
-  saveSettings({ silent: true }).catch(() => { });
-});
-
-selectPhoneSmsProvider?.addEventListener('change', async () => {
-  if (selectPhoneSmsProvider) {
-    selectPhoneSmsProvider.value = normalizePhoneSmsProviderValue(selectPhoneSmsProvider.value);
-  }
-  if (selectPhoneSmsProvider?.value === PHONE_SMS_PROVIDER_FIVE_SIM) {
-    await loadFiveSimCountries().catch(() => { });
-    applyFiveSimCountrySelection(
-      Array.isArray(latestState?.fiveSimCountryOrder) ? latestState.fiveSimCountryOrder : []
-    );
-  } else if (selectPhoneSmsProvider?.value === PHONE_SMS_PROVIDER_NEXSMS) {
-    await loadNexSmsCountries().catch(() => { });
-    applyNexSmsCountrySelection(
-      Array.isArray(latestState?.nexSmsCountryOrder) ? latestState.nexSmsCountryOrder : []
-    );
-  } else {
-    await loadHeroSmsCountries().catch(() => { });
-    const nextPrimaryCountryId = normalizeHeroSmsCountryId(latestState?.heroSmsCountryId, 0);
-    const nextPrimaryCountries = nextPrimaryCountryId > 0
-      ? [{
-        id: nextPrimaryCountryId,
-        label: normalizeHeroSmsCountryLabel(latestState?.heroSmsCountryLabel),
-      }]
-      : [];
-    applyHeroSmsFallbackSelection(
-      [
-        ...nextPrimaryCountries,
-        ...normalizeHeroSmsCountryFallbackList(
-          Array.isArray(latestState?.heroSmsCountryFallback) ? latestState.heroSmsCountryFallback : []
-        ),
-      ],
-      { includePrimary: true }
-    );
-  }
-  updateHeroSmsPlatformDisplay();
-  updatePhoneVerificationSettingsUI();
-  if (rowHeroSmsPriceTiers) {
-    rowHeroSmsPriceTiers.style.display = 'none';
-  }
   markSettingsDirty(true);
   saveSettings({ silent: true }).catch(() => { });
 });
@@ -14354,6 +18109,131 @@ inputNexSmsServiceCode?.addEventListener('blur', () => {
   inputNexSmsServiceCode.value = normalizeNexSmsServiceCodeValue(inputNexSmsServiceCode.value);
   updateHeroSmsPlatformDisplay();
   saveSettings({ silent: true }).catch(() => { });
+});
+
+inputMaDaoBaseUrl?.addEventListener('input', () => {
+  markSettingsDirty(true);
+  scheduleSettingsAutoSave();
+});
+inputMaDaoBaseUrl?.addEventListener('blur', () => {
+  inputMaDaoBaseUrl.value = normalizeMaDaoBaseUrlValue(inputMaDaoBaseUrl.value);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+inputMaDaoHttpSecret?.addEventListener('input', () => {
+  markSettingsDirty(true);
+  scheduleSettingsAutoSave();
+});
+inputMaDaoHttpSecret?.addEventListener('blur', () => {
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+selectMaDaoMode?.addEventListener('change', () => {
+  selectMaDaoMode.value = normalizeMaDaoModeValue(selectMaDaoMode.value);
+  updateHeroSmsPlatformDisplay();
+  updatePhoneVerificationSettingsUI();
+  if (selectMaDaoMode.value === MADAO_MODE_ROUTING_PLAN) {
+    loadMaDaoRoutingPlans({ silent: true }).catch(() => {
+      setMaDaoRoutingPlanSelectOptions(latestState?.madaoRoutingPlanId || '');
+    });
+  } else {
+    loadMaDaoProviders({ silent: true }).catch(() => {
+      setMaDaoProviderSelectOptions(latestState?.madaoProviderId || '');
+      setMaDaoCountrySelectOptions(latestState?.madaoCountry || '');
+      setMaDaoOperatorSelectOptions(latestState?.madaoOperator || '');
+    });
+  }
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+selectMaDaoRoutingPlanId?.addEventListener('change', () => {
+  updateHeroSmsPlatformDisplay();
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+btnMaDaoRefreshRoutingPlans?.addEventListener('click', () => {
+  loadMaDaoRoutingPlans().catch((error) => {
+    showToast(`刷新 MaDao 路由计划失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+selectMaDaoProviderId?.addEventListener('change', () => {
+  maDaoCountryOptions = [];
+  maDaoOperatorOptions = [];
+  setMaDaoCountrySelectOptions('');
+  setMaDaoOperatorSelectOptions('');
+  syncLatestState({
+    madaoProviderId: normalizeMaDaoProviderIdValue(selectMaDaoProviderId.value),
+    madaoCountry: '',
+    madaoOperator: '',
+  });
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+  loadMaDaoCountries({ silent: true }).catch((error) => {
+    showToast(`刷新 MaDao 国家失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+btnMaDaoRefreshProviders?.addEventListener('click', () => {
+  loadMaDaoProviders().catch((error) => {
+    showToast(`刷新 MaDao 服务商失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+selectMaDaoCountry?.addEventListener('change', () => {
+  maDaoOperatorOptions = [];
+  setMaDaoOperatorSelectOptions('');
+  updateHeroSmsPlatformDisplay();
+  syncLatestState({
+    madaoCountry: normalizeMaDaoCountry(selectMaDaoCountry.value),
+    madaoOperator: '',
+  });
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+  loadMaDaoOperators({ silent: true }).catch((error) => {
+    showToast(`刷新 MaDao 线路失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+btnMaDaoRefreshCountries?.addEventListener('click', () => {
+  loadMaDaoCountries().catch((error) => {
+    showToast(`刷新 MaDao 国家失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+selectMaDaoOperator?.addEventListener('change', () => {
+  updateHeroSmsPlatformDisplay();
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+btnMaDaoRefreshOperators?.addEventListener('click', () => {
+  loadMaDaoOperators().catch((error) => {
+    showToast(`刷新 MaDao 线路失败：${error?.message || error}`, 'warn', 2200);
+  });
+});
+
+inputMaDaoAutoPickCountry?.addEventListener('change', () => {
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+inputMaDaoReusePhone?.addEventListener('change', () => {
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+
+[inputMaDaoMinPrice, inputMaDaoMaxPrice].forEach((input) => {
+  input?.addEventListener('input', () => {
+    markSettingsDirty(true);
+    scheduleSettingsAutoSave();
+  });
+  input?.addEventListener('blur', () => {
+    input.value = normalizeMaDaoPriceValue(input.value);
+    saveSettings({ silent: true }).catch(() => { });
+  });
 });
 
 inputHeroSmsReuseEnabled?.addEventListener('change', () => {
@@ -14473,6 +18353,19 @@ inputFiveSimOperator?.addEventListener('input', () => {
 inputFiveSimOperator?.addEventListener('blur', () => {
   inputFiveSimOperator.value = normalizeFiveSimOperator(inputFiveSimOperator.value);
   saveSettings({ silent: true }).catch(() => { });
+});
+selectHeroSmsOperator?.addEventListener('change', () => {
+  const nextOperator = normalizeHeroSmsOperatorValue(selectHeroSmsOperator.value);
+  setHeroSmsOperatorSelectValue(nextOperator);
+  syncLatestState({ heroSmsOperator: nextOperator });
+  markSettingsDirty(true);
+  saveSettings({ silent: true }).catch(() => { });
+});
+selectHeroSmsOperator?.addEventListener('focus', () => {
+  refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: selectHeroSmsOperator.value });
+});
+selectHeroSmsOperator?.addEventListener('pointerdown', () => {
+  refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: selectHeroSmsOperator.value });
 });
 inputHeroSmsPreferredPrice?.addEventListener('input', () => {
   markSettingsDirty(true);
@@ -14815,7 +18708,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         password: null,
         nodeStatuses: NODE_DEFAULT_STATUSES,
         logs: [],
-        scheduledAutoRunAt: null,
         autoRunCountdownAt: null,
         autoRunCountdownTitle: '',
         autoRunCountdownNote: '',
@@ -14850,7 +18742,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         autoRunCurrentRun: 0,
         autoRunTotalRuns: 1,
         autoRunAttemptRun: 0,
-        scheduledAutoRunAt: null,
         autoRunCountdownAt: null,
         autoRunCountdownTitle: '',
         autoRunCountdownNote: '',
@@ -14869,6 +18760,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     case 'DATA_UPDATED': {
       syncLatestState(message.payload);
+      const activeSettingsEditor = typeof document !== 'undefined' ? document.activeElement : null;
+      const shouldDeferDataUpdatedUiApply = settingsSaveInFlight
+        && isEditableElementInSettingsCard(activeSettingsEditor);
+      if (shouldDeferDataUpdatedUiApply) {
+        // Avoid overwriting the focused editor while the current save request
+        // is still in flight; otherwise typing can be interrupted by DATA_UPDATED.
+        if (message.payload.operationDelayEnabled !== undefined && typeof applyOperationDelayState === 'function') {
+          applyOperationDelayState(message.payload);
+        }
+        updateAccountRunHistorySettingsUI();
+        renderContributionMode();
+        void syncPlusManualConfirmationDialog();
+        break;
+      }
       if (message.payload.operationDelayEnabled !== undefined && typeof applyOperationDelayState === 'function') {
         applyOperationDelayState(message.payload);
       }
@@ -14888,15 +18793,38 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (
         message.payload.password !== undefined
         || message.payload.customPassword !== undefined
-        || message.payload.contributionMode !== undefined
+        || message.payload.accountContributionEnabled !== undefined
       ) {
         syncPasswordField(latestState || {});
+      }
+      if (
+        message.payload.grokRegisterStatus !== undefined
+        || message.payload.grokCompletedAt !== undefined
+        || message.payload.grokSsoCookie !== undefined
+        || message.payload.grokSsoCookies !== undefined
+        || message.payload.grokSsoExtractedAt !== undefined
+        || message.payload.runtimeState !== undefined
+        || message.payload.flowState !== undefined
+      ) {
+        renderGrokRuntimeState(latestState);
       }
       if (message.payload.localCpaStep9Mode !== undefined) {
         setLocalCpaStep9Mode(message.payload.localCpaStep9Mode);
       }
-      if (message.payload.panelMode !== undefined) {
-        selectPanelMode.value = normalizePanelMode(message.payload.panelMode || 'cpa');
+      if (
+        message.payload.targetId !== undefined
+        || message.payload.activeFlowId !== undefined
+        || message.payload.flowId !== undefined
+      ) {
+        if (typeof syncFlowSelectorsFromState === 'function') {
+          syncFlowSelectorsFromState(latestState);
+        } else if (message.payload.targetId !== undefined) {
+          selectPanelMode.value = normalizeTargetIdForFlow(
+            latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID,
+            message.payload.targetId || '',
+            getDefaultTargetIdForFlow(latestState?.activeFlowId || latestState?.flowId || DEFAULT_ACTIVE_FLOW_ID)
+          );
+        }
         updatePanelModeUI();
       }
       if (
@@ -15075,14 +19003,38 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.payload.cloudflareTempEmailReceiveMailbox !== undefined) {
         inputTempEmailReceiveMailbox.value = message.payload.cloudflareTempEmailReceiveMailbox || '';
       }
-      if (message.payload.cloudflareTempEmailUseRandomSubdomain !== undefined && inputTempEmailUseRandomSubdomain) {
-        inputTempEmailUseRandomSubdomain.checked = Boolean(message.payload.cloudflareTempEmailUseRandomSubdomain);
+      if (
+        message.payload.cloudflareTempEmailUseRandomSubdomain !== undefined
+        || message.payload.cloudflareTempEmailUseFixedSubdomain !== undefined
+      ) {
+        const useFixedSubdomain = Boolean(
+          message.payload.cloudflareTempEmailUseFixedSubdomain
+          ?? latestState?.cloudflareTempEmailUseFixedSubdomain
+        );
+        const useRandomSubdomain = Boolean(
+          message.payload.cloudflareTempEmailUseRandomSubdomain
+          ?? latestState?.cloudflareTempEmailUseRandomSubdomain
+        );
+        setCloudflareTempEmailSubdomainMode(
+          useFixedSubdomain
+            ? CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_FIXED
+            : (useRandomSubdomain
+              ? CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_RANDOM
+              : CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE_NONE)
+        );
+      }
+      if (message.payload.cloudflareTempEmailSubdomainPrefix !== undefined && inputTempEmailSubdomainPrefix) {
+        inputTempEmailSubdomainPrefix.value = normalizeCloudflareTempEmailSubdomainPrefixValue(
+          message.payload.cloudflareTempEmailSubdomainPrefix || ''
+        );
       }
       if (message.payload.cloudflareTempEmailDomain !== undefined || message.payload.cloudflareTempEmailDomains !== undefined) {
         renderCloudflareTempEmailDomainOptions(message.payload.cloudflareTempEmailDomain || latestState?.cloudflareTempEmailDomain || '');
       }
       if (
         message.payload.cloudflareTempEmailUseRandomSubdomain !== undefined
+        || message.payload.cloudflareTempEmailUseFixedSubdomain !== undefined
+        || message.payload.cloudflareTempEmailSubdomainPrefix !== undefined
         || message.payload.cloudflareTempEmailLookupMode !== undefined
         || message.payload.cloudflareTempEmailDomain !== undefined
         || message.payload.cloudflareTempEmailDomains !== undefined
@@ -15110,34 +19062,36 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.payload.plusPaymentMethod !== undefined && selectPlusPaymentMethod) {
         selectPlusPaymentMethod.value = normalizePlusPaymentMethod(message.payload.plusPaymentMethod);
       }
-      if (message.payload.gopayHelperPhoneMode !== undefined && selectGpcHelperPhoneMode) {
-        selectGpcHelperPhoneMode.value = normalizeGpcHelperPhoneModeValue(message.payload.gopayHelperPhoneMode);
+      if (message.payload.gpcCardKey !== undefined && inputGpcCardKey) {
+        inputGpcCardKey.value = message.payload.gpcCardKey || '';
       }
-      if (message.payload.gopayHelperOtpChannel !== undefined && selectGpcHelperOtpChannel) {
-        selectGpcHelperOtpChannel.value = normalizeGpcOtpChannelValue(message.payload.gopayHelperOtpChannel);
+      if (
+        message.payload.gpcBalance !== undefined
+        || message.payload.gpcRemainingUses !== undefined
+        || message.payload.gpcCardStatus !== undefined
+        || message.payload.gpcBalanceError !== undefined
+      ) {
+        if (message.payload.gpcBalanceError) {
+          setGpcCardKeyStatus(message.payload.gpcBalanceError, 'error');
+        } else {
+          setGpcCardKeyStatus(formatGpcCardKeyBalanceStatus({
+            balance: latestState?.gpcBalance,
+            remainingUses: latestState?.gpcRemainingUses,
+            cardStatus: latestState?.gpcCardStatus,
+          }), 'ok');
+        }
       }
-      if (message.payload.gopayHelperLocalSmsHelperEnabled !== undefined && inputGpcHelperLocalSmsEnabled) {
-        inputGpcHelperLocalSmsEnabled.checked = Boolean(message.payload.gopayHelperLocalSmsHelperEnabled);
-      }
-      if (message.payload.gopayHelperLocalSmsHelperUrl !== undefined && inputGpcHelperLocalSmsUrl) {
-        inputGpcHelperLocalSmsUrl.value = normalizeGpcLocalSmsHelperBaseUrlValue(message.payload.gopayHelperLocalSmsHelperUrl);
-      }
-      if (message.payload.gopayHelperBalance !== undefined || message.payload.gopayHelperBalanceError !== undefined) {
-        if (typeof displayGpcHelperBalance !== 'undefined' && displayGpcHelperBalance) {
-          const balanceText = String(message.payload.gopayHelperBalance ?? latestState?.gopayHelperBalance ?? '').trim();
-          const balanceError = String(message.payload.gopayHelperBalanceError ?? latestState?.gopayHelperBalanceError ?? '').trim();
-          displayGpcHelperBalance.textContent = balanceError
-            ? `余额查询失败：${balanceError}`
-            : (balanceText || '余额已更新');
+      if (message.payload.plusAccountAccessStrategy !== undefined && selectPlusAccountAccessStrategy) {
+        currentPlusAccountAccessStrategy = normalizePlusAccountAccessStrategy(message.payload.plusAccountAccessStrategy);
+        selectPlusAccountAccessStrategy.dataset.requestedValue = currentPlusAccountAccessStrategy;
+        if (!selectPlusAccountAccessStrategy.disabled) {
+          selectPlusAccountAccessStrategy.value = normalizePlusAccountAccessStrategyUiValue(currentPlusAccountAccessStrategy);
         }
       }
       if (
         message.payload.plusModeEnabled !== undefined
         || message.payload.plusPaymentMethod !== undefined
-        || message.payload.gopayHelperPhoneMode !== undefined
-        || message.payload.gopayHelperAutoModeEnabled !== undefined
-        || message.payload.gopayHelperOtpChannel !== undefined
-        || message.payload.gopayHelperLocalSmsHelperEnabled !== undefined
+        || message.payload.plusAccountAccessStrategy !== undefined
       ) {
         const stepDefinitionState = typeof resolveStepDefinitionCapabilityState === 'function'
           ? resolveStepDefinitionCapabilityState(latestState, {
@@ -15239,10 +19193,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         inputAutoSkipFailures.checked = Boolean(message.payload.autoRunSkipFailures);
         updateFallbackThreadIntervalInputState();
       }
-      if (message.payload.autoRunDelayEnabled !== undefined) {
-        inputAutoDelayEnabled.checked = Boolean(message.payload.autoRunDelayEnabled);
-        updateAutoDelayInputState();
-      }
       if (
         message.payload.step6CookieCleanupEnabled !== undefined
         && typeof inputStep6CookieCleanupEnabled !== 'undefined'
@@ -15250,8 +19200,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       ) {
         inputStep6CookieCleanupEnabled.checked = Boolean(message.payload.step6CookieCleanupEnabled);
       }
-      if (message.payload.autoRunDelayMinutes !== undefined) {
-        inputAutoDelayMinutes.value = String(normalizeAutoDelayMinutes(message.payload.autoRunDelayMinutes));
+      if (message.payload.stepExecutionRangeByFlow !== undefined) {
+        applyStepExecutionRangeState({
+          ...(latestState || {}),
+          stepExecutionRangeByFlow: message.payload.stepExecutionRangeByFlow,
+        });
+        renderStepStatuses(latestState);
+        updateButtonStates();
       }
       if (message.payload.autoRunFallbackThreadIntervalMinutes !== undefined) {
         inputAutoSkipFailuresThreadIntervalMinutes.value = String(
@@ -15261,9 +19216,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       if (message.payload.autoStepDelaySeconds !== undefined) {
         inputAutoStepDelaySeconds.value = formatAutoStepDelayInputValue(message.payload.autoStepDelaySeconds);
-      }
-      if (message.payload.oauthFlowTimeoutEnabled !== undefined && typeof inputOAuthFlowTimeoutEnabled !== 'undefined' && inputOAuthFlowTimeoutEnabled) {
-        inputOAuthFlowTimeoutEnabled.checked = Boolean(message.payload.oauthFlowTimeoutEnabled);
       }
       if (
         (
@@ -15316,6 +19268,40 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message.payload.nexSmsServiceCode !== undefined && inputNexSmsServiceCode) {
         inputNexSmsServiceCode.value = normalizeNexSmsServiceCodeValue(message.payload.nexSmsServiceCode);
       }
+      if (message.payload.madaoBaseUrl !== undefined && inputMaDaoBaseUrl) {
+        inputMaDaoBaseUrl.value = normalizeMaDaoBaseUrlValue(message.payload.madaoBaseUrl);
+      }
+      if (message.payload.madaoHttpSecret !== undefined && inputMaDaoHttpSecret) {
+        inputMaDaoHttpSecret.value = String(message.payload.madaoHttpSecret || '');
+      }
+      if (message.payload.madaoMode !== undefined && selectMaDaoMode) {
+        selectMaDaoMode.value = normalizeMaDaoModeValue(message.payload.madaoMode);
+        updatePhoneVerificationSettingsUI();
+      }
+      if (message.payload.madaoRoutingPlanId !== undefined && selectMaDaoRoutingPlanId) {
+        setMaDaoRoutingPlanSelectOptions(message.payload.madaoRoutingPlanId);
+      }
+      if (message.payload.madaoProviderId !== undefined && selectMaDaoProviderId) {
+        setMaDaoProviderSelectOptions(message.payload.madaoProviderId);
+      }
+      if (message.payload.madaoCountry !== undefined && selectMaDaoCountry) {
+        setMaDaoCountrySelectOptions(message.payload.madaoCountry);
+      }
+      if (message.payload.madaoOperator !== undefined && selectMaDaoOperator) {
+        setMaDaoOperatorSelectOptions(message.payload.madaoOperator);
+      }
+      if (message.payload.madaoAutoPickCountry !== undefined && inputMaDaoAutoPickCountry) {
+        inputMaDaoAutoPickCountry.checked = Boolean(message.payload.madaoAutoPickCountry);
+      }
+      if (message.payload.madaoReusePhone !== undefined && inputMaDaoReusePhone) {
+        inputMaDaoReusePhone.checked = Boolean(message.payload.madaoReusePhone);
+      }
+      if (message.payload.madaoMinPrice !== undefined && inputMaDaoMinPrice) {
+        inputMaDaoMinPrice.value = normalizeMaDaoPriceValue(message.payload.madaoMinPrice);
+      }
+      if (message.payload.madaoMaxPrice !== undefined && inputMaDaoMaxPrice) {
+        inputMaDaoMaxPrice.value = normalizeMaDaoPriceValue(message.payload.madaoMaxPrice);
+      }
       if (
         (message.payload.phoneSmsReuseEnabled !== undefined
           || message.payload.heroSmsReuseEnabled !== undefined)
@@ -15337,6 +19323,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       if (message.payload.heroSmsAcquirePriority !== undefined && selectHeroSmsAcquirePriority) {
         selectHeroSmsAcquirePriority.value = normalizeHeroSmsAcquirePriority(message.payload.heroSmsAcquirePriority);
+      }
+      if (message.payload.heroSmsOperator !== undefined && selectHeroSmsOperator) {
+        setHeroSmsOperatorSelectValue(message.payload.heroSmsOperator);
       }
       if ((message.payload.heroSmsMaxPrice !== undefined || message.payload.fiveSimMaxPrice !== undefined) && inputHeroSmsMaxPrice) {
         inputHeroSmsMaxPrice.value = getSelectedPhoneSmsProvider() === PHONE_SMS_PROVIDER_FIVE_SIM
@@ -15415,6 +19404,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       if (message.payload.phoneVerificationEnabled !== undefined || message.payload.signupMethod !== undefined) {
         updatePhoneVerificationSettingsUI();
+        syncStepDefinitionsFromUiState({
+          phoneVerificationEnabled: inputPhoneVerificationEnabled
+            ? Boolean(inputPhoneVerificationEnabled.checked)
+            : Boolean(latestState?.phoneVerificationEnabled),
+          signupMethod: typeof getSelectedSignupMethod === 'function'
+            ? getSelectedSignupMethod()
+            : latestState?.signupMethod,
+        });
       }
       const activePhoneSmsProvider = normalizePhoneSmsProviderValue(
         message.payload.phoneSmsProvider !== undefined
@@ -15498,6 +19495,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           { includePrimary: true }
         );
         updateHeroSmsPlatformDisplay();
+        if (activeProvider === PHONE_SMS_PROVIDER_HERO_SMS) {
+          refreshHeroSmsOperatorOptions({ silent: true, selectedOperator: latestState?.heroSmsOperator });
+        }
       }
       if (
         message.payload.currentPhoneActivation !== undefined
@@ -15544,12 +19544,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
     case 'AUTO_RUN_STATUS': {
       syncLatestState({
-        autoRunning: ['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(message.payload.phase),
+        autoRunning: ['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(message.payload.phase),
         autoRunPhase: message.payload.phase,
         autoRunCurrentRun: message.payload.currentRun,
         autoRunTotalRuns: message.payload.totalRuns,
         autoRunAttemptRun: message.payload.attemptRun,
-        scheduledAutoRunAt: message.payload.scheduledAt ?? null,
         autoRunCountdownAt: message.payload.countdownAt ?? null,
         autoRunCountdownTitle: message.payload.countdownTitle ?? '',
         autoRunCountdownNote: message.payload.countdownNote ?? '',
@@ -15557,7 +19556,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       applyAutoRunStatus(message.payload);
       updateStatusDisplay(latestState);
       updateButtonStates();
-      if (!['scheduled', 'running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(message.payload.phase)) {
+      if (!['running', 'waiting_step', 'waiting_email', 'retrying', 'waiting_interval'].includes(message.payload.phase)) {
         scheduleAccountRunHistoryRefresh();
       }
       break;
@@ -15647,6 +19646,7 @@ document.addEventListener('keydown', (event) => {
 
 window.addEventListener('resize', () => {
   positionContributionUpdateHint();
+  scheduleAutoRunAdScrollSync();
 });
 
 document.addEventListener('scroll', () => {
@@ -15658,7 +19658,6 @@ document.addEventListener('scroll', () => {
 // ============================================================
 
 initializeManualStepActions();
-bindPasswordVisibilityToggles();
 initTheme();
 initHotmailListExpandedState();
 initMail2925ListExpandedState();
@@ -15669,30 +19668,30 @@ if (typeof initPhoneVerificationSectionExpandedState === 'function') {
   initPhoneVerificationSectionExpandedState();
 }
 applyPhoneSmsProviderOrderSelection([], { ensureDefault: false, syncProvider: false });
-updateSaveButtonState();
-updateConfigMenuControls();
+updateSettingsSaveState();
 setLocalCpaStep9Mode(DEFAULT_LOCAL_CPA_STEP9_MODE);
 setMail2925Mode(DEFAULT_MAIL_2925_MODE);
 setCloudflareTempEmailLookupMode(DEFAULT_CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE);
+setCloudflareTempEmailSubdomainMode(DEFAULT_CLOUDFLARE_TEMP_EMAIL_SUBDOMAIN_MODE);
 initializeReleaseInfo().catch((err) => {
   console.error('Failed to initialize release info:', err);
 });
 Promise.allSettled([
-  loadHeroSmsCountries(),
-  loadFiveSimCountries(),
-  loadNexSmsCountries({ silent: true }),
+  loadHeroSmsCountries({ silent: true }),
+  loadFiveSimCountries({ silent: true }),
+  loadNexSmsCountries(),
 ]).then((results) => {
   const heroResult = results[0];
   const fiveSimResult = results[1];
   const nexSmsResult = results[2];
   if (heroResult?.status === 'rejected') {
-    console.error('加载 HeroSMS 国家列表失败：', heroResult.reason);
+    console.debug('HeroSMS country list startup load skipped:', heroResult.reason);
   }
   if (fiveSimResult?.status === 'rejected') {
-    console.error('加载 5sim 国家列表失败：', fiveSimResult.reason);
+    console.debug('5sim country list startup load skipped:', fiveSimResult.reason);
   }
   if (nexSmsResult?.status === 'rejected') {
-    console.error('加载 NexSMS 国家列表失败：', nexSmsResult.reason);
+    console.debug('NexSMS country list startup load skipped:', nexSmsResult.reason);
   }
   return restoreState().then(() => {
     syncPasswordToggleLabel();

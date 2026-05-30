@@ -78,6 +78,24 @@
       if (dom.btnLuckmailBulkEnable) dom.btnLuckmailBulkEnable.disabled = !hasSelection;
     }
 
+    function getLuckmailProjectCode() {
+      const rawProjectCode = typeof helpers.getLuckmailProjectCode === 'function'
+        ? helpers.getLuckmailProjectCode()
+        : '';
+      return helpers.normalizeLuckmailProjectName(rawProjectCode) || 'openai';
+    }
+
+    function syncLuckmailProjectLabels() {
+      const projectCode = getLuckmailProjectCode();
+      if (dom.luckmailProjectValue) {
+        dom.luckmailProjectValue.textContent = projectCode;
+      }
+      if (dom.luckmailProjectFilterLabel) {
+        dom.luckmailProjectFilterLabel.textContent = projectCode;
+      }
+      return projectCode;
+    }
+
     function setLuckmailLoadingState(loading, summary = '') {
       if (dom.btnLuckmailRefresh) dom.btnLuckmailRefresh.disabled = loading;
       if (dom.btnLuckmailDisableUsed) dom.btnLuckmailDisableUsed.disabled = loading;
@@ -98,14 +116,15 @@
     function renderLuckmailPurchases(purchases = renderedPurchases) {
       if (!dom.luckmailList || !dom.luckmailSummary) return;
 
+      const projectCode = syncLuckmailProjectLabels();
       renderedPurchases = Array.isArray(purchases) ? purchases : [];
       pruneLuckmailSelection(renderedPurchases);
       dom.luckmailList.innerHTML = '';
 
       if (!renderedPurchases.length) {
         selectedPurchaseIds.clear();
-        dom.luckmailList.innerHTML = '<div class="luckmail-empty">未找到 openai 项目的 LuckMail 邮箱。</div>';
-        dom.luckmailSummary.textContent = '加载已购邮箱后可在这里管理 openai 项目的 LuckMail 邮箱。';
+        dom.luckmailList.innerHTML = `<div class="luckmail-empty">未找到 ${helpers.escapeHtml(projectCode)} 项目的 LuckMail 邮箱。</div>`;
+        dom.luckmailSummary.textContent = `加载已购邮箱后可在这里管理 ${projectCode} 项目的 LuckMail 邮箱。`;
         if (dom.btnLuckmailDisableUsed) dom.btnLuckmailDisableUsed.disabled = true;
         updateLuckmailBulkUI([]);
         return;
@@ -114,7 +133,7 @@
       const usedCount = renderedPurchases.filter((purchase) => purchase.used).length;
       const reusableCount = renderedPurchases.filter((purchase) => purchase.reusable).length;
       const disableUsedCount = renderedPurchases.filter((purchase) => purchase.used && !purchase.preserved && !purchase.disabled).length;
-      dom.luckmailSummary.textContent = `已加载 ${renderedPurchases.length} 个 openai 邮箱，其中 ${reusableCount} 个可复用，${usedCount} 个已本地标记为已用。`;
+      dom.luckmailSummary.textContent = `已加载 ${renderedPurchases.length} 个 ${projectCode} 邮箱，其中 ${reusableCount} 个可复用，${usedCount} 个已本地标记为已用。`;
       if (dom.btnLuckmailDisableUsed) {
         dom.btnLuckmailDisableUsed.textContent = `禁用已用${disableUsedCount > 0 ? `（${disableUsedCount}）` : ''}`;
         dom.btnLuckmailDisableUsed.disabled = disableUsedCount === 0;
@@ -145,7 +164,7 @@
               >${copyIcon}</button>
             </div>
             <div class="luckmail-item-meta">
-              <span class="luckmail-tag">${helpers.escapeHtml(helpers.normalizeLuckmailProjectName(purchase.project_name) || 'openai')}</span>
+              <span class="luckmail-tag">${helpers.escapeHtml(helpers.normalizeLuckmailProjectName(purchase.project_name) || projectCode)}</span>
               ${purchase.reusable ? '<span class="luckmail-tag active">可复用</span>' : ''}
               ${purchase.current ? '<span class="luckmail-tag current">当前</span>' : ''}
               ${purchase.used ? '<span class="luckmail-tag used">已用</span>' : ''}
@@ -204,7 +223,8 @@
         return;
       }
 
-      if (!silent) setLuckmailLoadingState(true, '正在加载 LuckMail openai 邮箱...');
+      const projectCode = syncLuckmailProjectLabels();
+      if (!silent) setLuckmailLoadingState(true, `正在加载 LuckMail ${projectCode} 邮箱...`);
       try {
         const response = await runtime.sendMessage({
           type: 'LIST_LUCKMAIL_PURCHASES',
@@ -356,7 +376,7 @@
     async function disableUsedLuckmailPurchases() {
       const confirmed = await helpers.openConfirmModal({
         title: '禁用已用 LuckMail 邮箱',
-        message: '确认禁用所有本地已用且未保留的 openai LuckMail 邮箱吗？',
+        message: `确认禁用所有本地已用且未保留的 ${getLuckmailProjectCode()} LuckMail 邮箱吗？`,
         confirmLabel: '确认禁用',
         confirmVariant: 'btn-danger',
       });
@@ -392,7 +412,8 @@
       if (dom.inputLuckmailSearch) dom.inputLuckmailSearch.value = '';
       if (dom.selectLuckmailFilter) dom.selectLuckmailFilter.value = 'all';
       if (dom.luckmailList) dom.luckmailList.innerHTML = '';
-      if (dom.luckmailSummary) dom.luckmailSummary.textContent = '加载已购邮箱后可在这里管理 openai 项目的 LuckMail 邮箱。';
+      const projectCode = syncLuckmailProjectLabels();
+      if (dom.luckmailSummary) dom.luckmailSummary.textContent = `加载已购邮箱后可在这里管理 ${projectCode} 项目的 LuckMail 邮箱。`;
       if (dom.btnLuckmailDisableUsed) dom.btnLuckmailDisableUsed.disabled = true;
       updateLuckmailBulkUI([]);
     }

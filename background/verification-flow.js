@@ -12,6 +12,7 @@
       closeConflictingTabsForSource,
       CLOUDFLARE_TEMP_EMAIL_PROVIDER,
       CLOUD_MAIL_PROVIDER = 'cloudmail',
+      CUSTOM_MAIL_PROVIDER = 'custom',
       completeNodeFromBackground,
       confirmCustomVerificationStepBypassRequest,
       getNodeIdByStepForState,
@@ -24,12 +25,15 @@
       isMail2925LimitReachedError,
       isStopError,
       LUCKMAIL_PROVIDER,
+      YYDS_MAIL_PROVIDER = 'yyds-mail',
       MAIL_2925_VERIFICATION_INTERVAL_MS,
       MAIL_2925_VERIFICATION_MAX_ATTEMPTS,
       pollCloudflareTempEmailVerificationCode,
       pollCloudMailVerificationCode,
+      pollCustomMailVerificationCode,
       pollHotmailVerificationCode,
       pollLuckmailVerificationCode,
+      pollYydsMailVerificationCode,
       sendToContentScript,
       sendToContentScriptResilient,
       sendToMailContentScriptResilient,
@@ -240,7 +244,7 @@
           const requestTimeoutMs = Math.max(1200, Math.min(5000, timeoutMs));
           const result = typeof sendToContentScriptResilient === 'function'
             ? await sendToContentScriptResilient(
-              'signup-page',
+              'openai-auth',
               request,
               {
                 timeoutMs: requestTimeoutMs,
@@ -249,7 +253,7 @@
                 logMessage: `步骤 ${step}：验证码提交后页面正在切换，等待页面恢复并确认授权状态...`,
               }
             )
-            : await sendToContentScript('signup-page', request, {
+            : await sendToContentScript('openai-auth', request, {
               responseTimeoutMs: requestTimeoutMs,
             });
 
@@ -514,7 +518,7 @@
 
     async function requestVerificationCodeResend(step, options = {}) {
       throwIfStopped();
-      const signupTabId = await getTabId('signup-page');
+      const signupTabId = await getTabId('openai-auth');
       if (!signupTabId) {
         throw new Error('认证页面标签页已关闭，无法重新请求验证码。');
       }
@@ -523,7 +527,7 @@
       await chrome.tabs.update(signupTabId, { active: true });
       throwIfStopped();
 
-      const result = await sendToContentScript('signup-page', {
+      const result = await sendToContentScript('openai-auth', {
         type: 'RESEND_VERIFICATION_CODE',
         step,
         source: 'background',
@@ -985,6 +989,20 @@
         }, cleanPollOverrides, `轮询${getVerificationCodeLabel(step)}验证码邮箱`);
         return pollCloudMailVerificationCode(step, state, timedPoll.payload);
       }
+      if (mail.provider === CUSTOM_MAIL_PROVIDER && typeof pollCustomMailVerificationCode === 'function') {
+        const timedPoll = await applyMailPollingTimeBudget(step, {
+          ...getVerificationPollPayload(step, state),
+          ...cleanPollOverrides,
+        }, cleanPollOverrides, `轮询${getVerificationCodeLabel(step)}验证码邮箱`);
+        return pollCustomMailVerificationCode(step, state, timedPoll.payload);
+      }
+      if (mail.provider === YYDS_MAIL_PROVIDER) {
+        const timedPoll = await applyMailPollingTimeBudget(step, {
+          ...getVerificationPollPayload(step, state),
+          ...cleanPollOverrides,
+        }, cleanPollOverrides, `轮询${getVerificationCodeLabel(step)}验证码邮箱`);
+        return pollYydsMailVerificationCode(step, state, timedPoll.payload);
+      }
 
       if (Number(pollOverrides.resendIntervalMs) > 0) {
         return pollFreshVerificationCodeWithResendInterval(step, state, mail, pollOverrides);
@@ -1102,12 +1120,13 @@
     async function submitVerificationCode(step, code, options = {}) {
       const completionStep = getCompletionStep(step, options);
       const authLoginStep = completionStep >= 11 ? 10 : 7;
-      const signupTabId = await getTabId('signup-page');
+      const signupTabId = await getTabId('openai-auth');
       if (!signupTabId) {
         throw new Error('认证页面标签页已关闭，无法填写验证码。');
       }
 
       await chrome.tabs.update(signupTabId, { active: true });
+      const completionNodeId = await getNodeIdForStep(completionStep);
       const baseResponseTimeoutMs = await getResponseTimeoutMsForStep(
         step,
         step === 8
@@ -1125,6 +1144,7 @@
         source: 'background',
         payload: {
           code,
+          ...(completionNodeId ? { nodeId: completionNodeId } : {}),
           ...(step === 4 && options.signupProfile ? { signupProfile: options.signupProfile } : {}),
         },
       };
@@ -1132,7 +1152,7 @@
       const shouldAvoidReplaySubmit = step === 8;
       if (typeof sendToContentScriptResilient === 'function' && !shouldAvoidReplaySubmit) {
         try {
-          result = await sendToContentScriptResilient('signup-page', message, {
+          result = await sendToContentScriptResilient('openai-auth', message, {
             timeoutMs: Math.max(baseResponseTimeoutMs + 15000, 30000),
             retryDelayMs: 700,
             responseTimeoutMs: baseResponseTimeoutMs,
@@ -1195,7 +1215,7 @@
         }
       } else if (shouldAvoidReplaySubmit) {
         try {
-          result = await sendToContentScript('signup-page', message, {
+          result = await sendToContentScript('openai-auth', message, {
             responseTimeoutMs: baseResponseTimeoutMs,
           });
         } catch (err) {
@@ -1244,7 +1264,7 @@
           throw err;
         }
       } else {
-        result = await sendToContentScript('signup-page', message, {
+        result = await sendToContentScript('openai-auth', message, {
           responseTimeoutMs: baseResponseTimeoutMs,
         });
       }
@@ -1259,6 +1279,7 @@
     async function resolveVerificationStep(step, state, mail, options = {}) {
       const completionStep = getCompletionStep(step, options);
       activeVerificationLogStep = completionStep;
+      const completionNodeId = await getNodeIdForStep(completionStep);
       const stateKey = getVerificationCodeStateKey(step);
       const rejectedCodes = new Set();
       const hotmailPollConfig = mail.provider === HOTMAIL_PROVIDER
@@ -1410,7 +1431,6 @@
             [stateKey]: result.code,
           });
 
-          const completionNodeId = await getNodeIdForStep(completionStep);
           if (!completionNodeId) {
             throw new Error(`步骤 ${completionStep} 未映射到验证码节点。`);
           }

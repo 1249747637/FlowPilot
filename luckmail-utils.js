@@ -125,13 +125,16 @@
 
   function normalizeLuckmailPurchase(item = {}) {
     const safeItem = item && typeof item === 'object' ? item : {};
-    const projectName = firstNonEmptyString([safeItem.project_name, safeItem.project]);
+    const projectName = firstNonEmptyString([safeItem.project_name, safeItem.project, safeItem.project_code]);
+    const projectCode = normalizeLuckmailProjectName(
+      firstNonEmptyString([safeItem.project_code, safeItem.project, safeItem.project_name])
+    );
     return {
       id: Number(safeItem.id) || 0,
       email_address: firstNonEmptyString([safeItem.email_address, safeItem.address]),
       token: firstNonEmptyString([safeItem.token]),
       project_name: projectName,
-      project_code: normalizeLuckmailProjectName(projectName),
+      project_code: projectCode,
       price: firstNonEmptyString([safeItem.price]) || '0.0000',
       status: Number(safeItem.status) || 0,
       tag_id: Number(safeItem.tag_id) || 0,
@@ -189,7 +192,7 @@
 
   function isLuckmailPurchaseForProject(purchase, projectCode = DEFAULT_LUCKMAIL_PROJECT_CODE) {
     const normalizedPurchase = normalizeLuckmailPurchase(purchase);
-    return normalizeLuckmailProjectName(normalizedPurchase.project_name) === normalizeLuckmailProjectName(projectCode);
+    return normalizeLuckmailProjectName(normalizedPurchase.project_code || normalizedPurchase.project_name) === normalizeLuckmailProjectName(projectCode);
   }
 
   function normalizeLuckmailTokenMail(mail = {}) {

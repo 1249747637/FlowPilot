@@ -99,11 +99,15 @@ test('ensureLuckmailPurchaseForFlow buys openai mailbox and defaults email type 
   const bundle = [
     extractFunction('getLuckmailSessionConfig'),
     extractFunction('getCurrentLuckmailPurchase'),
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('isCurrentLuckmailPurchaseReusableForProject'),
     extractFunction('ensureLuckmailPurchaseForFlow'),
   ].join('\n');
 
   const factory = new Function('initialState', `
 let currentState = { ...initialState };
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
 const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
 const purchaseCalls = [];
 const activateCalls = [];
@@ -118,6 +122,9 @@ function normalizeLuckmailEmailType(value) {
 }
 function normalizeLuckmailPurchase(value) {
   return value;
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
 }
 function normalizeLuckmailPurchases(value) {
   return value.purchases || [];
@@ -186,17 +193,24 @@ test('ensureLuckmailPurchaseForFlow reuses reusable openai mailbox before buying
   const bundle = [
     extractFunction('getLuckmailSessionConfig'),
     extractFunction('getCurrentLuckmailPurchase'),
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('isCurrentLuckmailPurchaseReusableForProject'),
     extractFunction('ensureLuckmailPurchaseForFlow'),
   ].join('\n');
 
   const factory = new Function('initialState', `
 let currentState = { ...initialState };
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
 const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
 const purchaseCalls = [];
 const activateCalls = [];
 
 function normalizeLuckmailBaseUrl(value) {
   return String(value || '').trim() || 'https://mails.luckyous.com';
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
 }
 function normalizeLuckmailEmailType(value) {
   return ['self_built', 'ms_imap', 'ms_graph', 'google_variant'].includes(String(value || '').trim())
@@ -263,9 +277,280 @@ return {
   assert.equal(snapshot.activateCalls[0].options.initializeCursor, true);
   assert.match(snapshot.activateCalls[0].options.logMessage, /已复用 openai 邮箱/);
 });
+test('ensureLuckmailPurchaseForFlow buys Grok mailbox with grok project code', async () => {
+  const bundle = [
+    extractFunction('getLuckmailSessionConfig'),
+    extractFunction('getCurrentLuckmailPurchase'),
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('isCurrentLuckmailPurchaseReusableForProject'),
+    extractFunction('ensureLuckmailPurchaseForFlow'),
+  ].join('\n');
+
+  const factory = new Function('initialState', `
+let currentState = { ...initialState };
+const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
+const purchaseCalls = [];
+const activateCalls = [];
+
+function normalizeLuckmailBaseUrl(value) {
+  return String(value || '').trim() || 'https://mails.luckyous.com';
+}
+function normalizeLuckmailEmailType(value) {
+  return ['self_built', 'ms_imap', 'ms_graph', 'google_variant'].includes(String(value || '').trim())
+    ? String(value || '').trim()
+    : 'ms_graph';
+}
+function normalizeLuckmailPurchase(value) {
+  return value;
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
+}
+function normalizeLuckmailPurchases(value) {
+  return value.purchases || [];
+}
+async function getState() {
+  return currentState;
+}
+function createLuckmailClient() {
+  return {
+    user: {
+      async purchaseEmails(projectCode, quantity, options) {
+        purchaseCalls.push({ projectCode, quantity, options });
+        return {
+          purchases: [{ id: 18, email_address: 'grok@outlook.com', token: 'tok-grok' }],
+        };
+      },
+    },
+  };
+}
+async function findReusableLuckmailPurchaseForFlow() {
+  return null;
+}
+async function activateLuckmailPurchaseForFlow(state, client, purchase, options) {
+  activateCalls.push({ state, purchase, options });
+  currentState.currentLuckmailPurchase = purchase;
+  currentState.email = purchase.email_address;
+  return purchase;
+}
+
+${bundle}
+
+return {
+  ensureLuckmailPurchaseForFlow,
+  snapshot() {
+    return { currentState, purchaseCalls, activateCalls };
+  },
+};
+`);
+
+  const api = factory({
+    activeFlowId: 'grok',
+    luckmailApiKey: 'sk-test',
+    luckmailBaseUrl: '',
+    luckmailEmailType: 'ms_graph',
+    luckmailDomain: '',
+    currentLuckmailPurchase: null,
+    email: null,
+  });
+
+  const purchase = await api.ensureLuckmailPurchaseForFlow();
+  const snapshot = api.snapshot();
+
+  assert.equal(purchase.email_address, 'grok@outlook.com');
+  assert.deepStrictEqual(snapshot.purchaseCalls, [{
+    projectCode: 'grok',
+    quantity: 1,
+    options: {
+      emailType: 'ms_graph',
+      domain: undefined,
+    },
+  }]);
+  assert.match(snapshot.activateCalls[0].options.logMessage, /项目：grok/);
+});
+
+test('ensureLuckmailPurchaseForFlow does not reuse current openai mailbox for Grok flow', async () => {
+  const bundle = [
+    extractFunction('getLuckmailSessionConfig'),
+    extractFunction('getCurrentLuckmailPurchase'),
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('isCurrentLuckmailPurchaseReusableForProject'),
+    extractFunction('ensureLuckmailPurchaseForFlow'),
+  ].join('\n');
+
+  const factory = new Function('initialState', `
+let currentState = { ...initialState };
+const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
+const purchaseCalls = [];
+const activateCalls = [];
+
+function normalizeLuckmailBaseUrl(value) {
+  return String(value || '').trim() || 'https://mails.luckyous.com';
+}
+function normalizeLuckmailEmailType(value) {
+  return ['self_built', 'ms_imap', 'ms_graph', 'google_variant'].includes(String(value || '').trim())
+    ? String(value || '').trim()
+    : 'ms_graph';
+}
+function normalizeLuckmailPurchase(value) {
+  return value;
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
+}
+function normalizeLuckmailPurchases(value) {
+  return value.purchases || [];
+}
+async function getState() {
+  return currentState;
+}
+function createLuckmailClient() {
+  return {
+    user: {
+      async purchaseEmails(projectCode, quantity, options) {
+        purchaseCalls.push({ projectCode, quantity, options });
+        return {
+          purchases: [{ id: 19, email_address: 'fresh-grok@outlook.com', token: 'tok-fresh' }],
+        };
+      },
+    },
+  };
+}
+async function findReusableLuckmailPurchaseForFlow() {
+  return null;
+}
+async function activateLuckmailPurchaseForFlow(state, client, purchase, options) {
+  activateCalls.push({ state, purchase, options });
+  currentState.currentLuckmailPurchase = purchase;
+  currentState.email = purchase.email_address;
+  return purchase;
+}
+async function setEmailState(value) {
+  currentState.email = value;
+}
+
+${bundle}
+
+return {
+  ensureLuckmailPurchaseForFlow,
+  snapshot() {
+    return { currentState, purchaseCalls, activateCalls };
+  },
+};
+`);
+
+  const api = factory({
+    activeFlowId: 'grok',
+    luckmailApiKey: 'sk-test',
+    luckmailEmailType: 'ms_graph',
+    currentLuckmailPurchase: {
+      id: 15,
+      email_address: 'openai@outlook.com',
+      token: 'tok-openai',
+      project_name: 'openai',
+      project_code: 'openai',
+    },
+    email: 'openai@outlook.com',
+  });
+
+  const purchase = await api.ensureLuckmailPurchaseForFlow();
+  const snapshot = api.snapshot();
+
+  assert.equal(purchase.email_address, 'fresh-grok@outlook.com');
+  assert.deepStrictEqual(snapshot.purchaseCalls.map((call) => call.projectCode), ['grok']);
+  assert.equal(snapshot.activateCalls.length, 1);
+});
+
+test('ensureLuckmailPurchaseForFlow reuses current Grok mailbox for Grok flow', async () => {
+  const bundle = [
+    extractFunction('getLuckmailSessionConfig'),
+    extractFunction('getCurrentLuckmailPurchase'),
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('isCurrentLuckmailPurchaseReusableForProject'),
+    extractFunction('ensureLuckmailPurchaseForFlow'),
+  ].join('\n');
+
+  const factory = new Function('initialState', `
+let currentState = { ...initialState };
+const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
+const purchaseCalls = [];
+
+function normalizeLuckmailBaseUrl(value) {
+  return String(value || '').trim() || 'https://mails.luckyous.com';
+}
+function normalizeLuckmailEmailType(value) {
+  return String(value || '').trim() || 'ms_graph';
+}
+function normalizeLuckmailPurchase(value) {
+  return value;
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
+}
+function normalizeLuckmailPurchases(value) {
+  return value.purchases || [];
+}
+async function getState() {
+  return currentState;
+}
+function createLuckmailClient() {
+  return {
+    user: {
+      async purchaseEmails(projectCode) {
+        purchaseCalls.push(projectCode);
+        return { purchases: [] };
+      },
+    },
+  };
+}
+async function findReusableLuckmailPurchaseForFlow() {
+  return null;
+}
+async function setEmailState(value) {
+  currentState.email = value;
+}
+
+${bundle}
+
+return {
+  ensureLuckmailPurchaseForFlow,
+  snapshot() {
+    return { currentState, purchaseCalls };
+  },
+};
+`);
+
+  const api = factory({
+    activeFlowId: 'grok',
+    currentLuckmailPurchase: {
+      id: 22,
+      email_address: 'ready-grok@outlook.com',
+      token: 'tok-grok-ready',
+      project_code: 'grok',
+    },
+    email: '',
+  });
+
+  const purchase = await api.ensureLuckmailPurchaseForFlow();
+  const snapshot = api.snapshot();
+
+  assert.equal(purchase.id, 22);
+  assert.deepStrictEqual(snapshot.purchaseCalls, []);
+  assert.equal(snapshot.currentState.email, 'ready-grok@outlook.com');
+});
 
 test('activateLuckmailPurchaseForFlow builds baseline cursor from existing mails when reusing mailbox', async () => {
-  const bundle = extractFunction('activateLuckmailPurchaseForFlow');
+  const bundle = [
+    extractFunction('resolveLuckmailProjectCodeForFlow'),
+    extractFunction('getLuckmailPurchaseProjectCode'),
+    extractFunction('activateLuckmailPurchaseForFlow'),
+  ].join('\n');
 
   const factory = new Function(`
 let currentPurchase = null;
@@ -273,8 +558,13 @@ let currentCursor = null;
 let currentEmail = null;
 const buildCalls = [];
 
+const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
 function normalizeLuckmailPurchase(value) {
   return value;
+}
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
 }
 async function setLuckmailPurchaseState(value) {
   currentPurchase = value;
@@ -480,6 +770,111 @@ return {
   assert.equal(snapshot.tokenCodeCalls, 2);
 });
 
+test('pollLuckmailVerificationCode accepts the first LuckMail code after the submit timestamp without self-snapshotting it as old', async () => {
+  const bundle = extractFunction('pollLuckmailVerificationCode');
+
+  const factory = new Function(`
+let currentState = {
+  currentLuckmailPurchase: {
+    id: 8,
+    email_address: 'grok@example.com',
+    token: 'tok-grok',
+  },
+  currentLuckmailMailCursor: null,
+};
+const cursorWrites = [];
+const logs = [];
+let getTokenMailsCalls = 0;
+
+function getCurrentLuckmailPurchase(state) {
+  return state.currentLuckmailPurchase;
+}
+function createLuckmailClient() {
+  return {
+    user: {
+      async getTokenMails() {
+        getTokenMailsCalls += 1;
+        return {
+          mails: [
+            { message_id: 'new-grok-mail', received_at: '2026-04-14 13:32:05', verification_code: '333333' },
+          ],
+        };
+      },
+      async getTokenCode() {
+        return {
+          email_address: 'grok@example.com',
+          has_new_mail: true,
+          verification_code: '333333',
+          mail: { message_id: 'new-grok-mail', received_at: '2026-04-14 13:32:05', verification_code: '333333' },
+        };
+      },
+    },
+  };
+}
+async function getState() {
+  return currentState;
+}
+async function setLuckmailMailCursorState(cursor) {
+  currentState = { ...currentState, currentLuckmailMailCursor: cursor };
+  cursorWrites.push(cursor);
+}
+function normalizeLuckmailMailCursor(cursor) {
+  return {
+    messageId: cursor?.messageId || cursor?.message_id || '',
+    receivedAt: cursor?.receivedAt || cursor?.received_at || '',
+  };
+}
+function normalizeLuckmailTimestamp(value) {
+  return Date.parse(String(value || '').replace(' ', 'T') + 'Z') || 0;
+}
+function buildLuckmailMailCursor(mail) {
+  return { messageId: mail.message_id || '', receivedAt: mail.received_at || '' };
+}
+function buildLuckmailBaselineCursor(mails) {
+  const latest = mails[0] || null;
+  return latest ? buildLuckmailMailCursor(latest) : null;
+}
+function isLuckmailMailNewerThanCursor(mail, cursor) {
+  if (!cursor?.messageId && !cursor?.receivedAt) return true;
+  if (mail.message_id === cursor.messageId) return false;
+  return normalizeLuckmailTimestamp(mail.received_at) > normalizeLuckmailTimestamp(cursor.receivedAt);
+}
+async function addLog(message, level) {
+  logs.push({ message, level });
+}
+function throwIfStopped() {}
+function isStopError() {
+  return false;
+}
+async function sleepWithStop() {}
+
+${bundle}
+
+return {
+  pollLuckmailVerificationCode,
+  snapshot() {
+    return { currentState, cursorWrites, getTokenMailsCalls, logs };
+  },
+};
+`);
+
+  const api = factory();
+  const result = await api.pollLuckmailVerificationCode(3, await api.snapshot().currentState, {
+    maxAttempts: 1,
+    intervalMs: 1000,
+    filterAfterTimestamp: Date.parse('2026-04-14T13:32:00Z'),
+  });
+
+  assert.equal(result.code, '333333');
+  const snapshot = api.snapshot();
+  assert.equal(snapshot.getTokenMailsCalls, 0);
+  assert.deepStrictEqual(snapshot.cursorWrites, [{
+    messageId: 'new-grok-mail',
+    receivedAt: '2026-04-14 13:32:05',
+  }]);
+  assert.equal(snapshot.logs.some((entry) => /已保存当前邮箱旧邮件快照/.test(entry.message)), false);
+});
+
 test('buildPersistentSettingsPayload keeps LuckMail config fields for storage.local persistence', () => {
   const bundle = [
     extractFunction('normalizePersistentSettingValue'),
@@ -563,8 +958,12 @@ test('listLuckmailPurchasesByProject only keeps openai purchases', async () => {
 
   const factory = new Function(`
 const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
 function normalizeLuckmailProjectName(value) {
   return String(value || '').trim().toLowerCase();
+}
+function resolveLuckmailProjectCodeForFlow(_state = {}, options = {}) {
+  return normalizeLuckmailProjectName(options.projectCode || DEFAULT_LUCKMAIL_PROJECT_CODE) || DEFAULT_LUCKMAIL_PROJECT_CODE;
 }
 function isLuckmailPurchaseForProject(purchase, projectCode) {
   return normalizeLuckmailProjectName(purchase.project_name || purchase.project) === normalizeLuckmailProjectName(projectCode);
@@ -594,6 +993,13 @@ test('disableUsedLuckmailPurchases only disables locally used and non-preserved 
 let clearedOptions = null;
 const disabledCalls = [];
 const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
+function normalizeLuckmailProjectName(value) {
+  return String(value || '').trim().toLowerCase();
+}
+function resolveLuckmailProjectCodeForFlow(state = {}, options = {}) {
+  return normalizeLuckmailProjectName(options.projectCode || state.activeFlowId || DEFAULT_LUCKMAIL_PROJECT_CODE) || DEFAULT_LUCKMAIL_PROJECT_CODE;
+}
 
 function normalizeLuckmailPurchaseId(value) {
   const numeric = Number(value);
@@ -674,7 +1080,7 @@ return {
 
 test('resetState preserves LuckMail session config, used map, and preserve tag cache while clearing runtime purchase state', async () => {
   const bundle = [
-    extractFunction('buildContributionModeState'),
+    extractFunction('buildAccountContributionState'),
     extractFunction('resetState'),
   ].join('\n');
 
@@ -688,18 +1094,21 @@ test('resetState preserves LuckMail session config, used map, and preserve tag c
     "  luckmailBaseUrl: 'https://mails.luckyous.com',",
     "  luckmailEmailType: 'ms_graph',",
     "  luckmailDomain: '',",
+    "  yydsMailApiKey: '',",
+    "  yydsMailBaseUrl: 'https://maliapi.215.im/v1',",
     "  panelMode: 'cpa',",
     '  luckmailUsedPurchases: {},',
     '  luckmailPreserveTagId: 0,',
     "  luckmailPreserveTagName: '保留',",
     "  currentLuckmailPurchase: { token: 'stale' },",
     "  currentLuckmailMailCursor: { messageId: 'stale' },",
+    "  currentYydsMailInbox: { address: 'stale@example.com', token: 'stale-token' },",
     '  currentPhoneActivation: null,',
     '  reusablePhoneActivation: null,',
     '  email: null,',
     '};',
     'const CONTRIBUTION_RUNTIME_DEFAULTS = {',
-    '  contributionMode: false,',
+    '  accountContributionEnabled: false,',
     "  contributionSessionId: '',",
     "  contributionAuthUrl: '',",
     "  contributionAuthState: '',",
@@ -724,6 +1133,12 @@ test('resetState preserves LuckMail session config, used map, and preserve tag c
     '}',
     'function normalizeLuckmailUsedPurchases(value) {',
     '  return value || {};',
+    '}',
+    'function normalizeYydsMailApiKey(value) {',
+    "  return String(value || '').trim();",
+    '}',
+    'function normalizeYydsMailBaseUrl(value) {',
+    "  return (String(value || '').trim() || 'https://maliapi.215.im/v1').replace(/\\/$/, '');",
     '}',
     'async function getPersistedSettings() {',
     "  return { mailProvider: '163' };",
@@ -752,6 +1167,8 @@ test('resetState preserves LuckMail session config, used map, and preserve tag c
     "          luckmailUsedPurchases: { 88: true },",
     '          luckmailPreserveTagId: 9,',
     "          luckmailPreserveTagName: '保留',",
+    "          yydsMailApiKey: 'AC-session',",
+    "          yydsMailBaseUrl: 'https://maliapi.215.im/v1/',",
     '        };',
     '      },',
     '      async clear() {',
@@ -786,6 +1203,9 @@ test('resetState preserves LuckMail session config, used map, and preserve tag c
   assert.equal(snapshot.storedPayload.luckmailPreserveTagName, '保留');
   assert.equal(snapshot.storedPayload.currentLuckmailPurchase, null);
   assert.equal(snapshot.storedPayload.currentLuckmailMailCursor, null);
+  assert.equal(snapshot.storedPayload.yydsMailApiKey, 'AC-session');
+  assert.equal(snapshot.storedPayload.yydsMailBaseUrl, 'https://maliapi.215.im/v1');
+  assert.equal(snapshot.storedPayload.currentYydsMailInbox, null);
   assert.deepStrictEqual(snapshot.storedPayload.reusablePhoneActivation, {
     activationId: 'rx-001',
     phoneNumber: '66951112222',

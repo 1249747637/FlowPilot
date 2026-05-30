@@ -64,3 +64,56 @@ test('luckmail manager exposes a factory and renders empty state', () => {
   manager.renderLuckmailPurchases([]);
   manager.reset();
 });
+
+test('luckmail manager renders the active flow project label instead of hardcoded openai copy', () => {
+  const source = fs.readFileSync('sidepanel/luckmail-manager.js', 'utf8');
+  const windowObject = {};
+  const api = new Function('window', `${source}; return window.SidepanelLuckmailManager;`)(windowObject);
+
+  const dom = {
+    btnLuckmailBulkDisable: { disabled: false },
+    btnLuckmailBulkEnable: { disabled: false },
+    btnLuckmailBulkPreserve: { disabled: false },
+    btnLuckmailBulkUnpreserve: { disabled: false },
+    btnLuckmailBulkUnused: { disabled: false },
+    btnLuckmailBulkUsed: { disabled: false },
+    btnLuckmailDisableUsed: { disabled: false, textContent: '' },
+    btnLuckmailRefresh: { disabled: false },
+    checkboxLuckmailSelectAll: { checked: false, indeterminate: false, disabled: false },
+    inputEmail: { value: '' },
+    inputLuckmailSearch: { value: '', disabled: false },
+    luckmailList: { innerHTML: '' },
+    luckmailProjectFilterLabel: { textContent: '' },
+    luckmailProjectValue: { textContent: '' },
+    luckmailSection: { style: { display: '' } },
+    luckmailSelectionSummary: { textContent: '' },
+    luckmailSummary: { textContent: '' },
+    selectLuckmailFilter: { value: 'all', disabled: false },
+  };
+  const manager = api.createLuckmailManager({
+    dom,
+    helpers: {
+      copyTextToClipboard: async () => {},
+      escapeHtml: (value) => String(value || ''),
+      formatLuckmailDateTime: (value) => String(value || ''),
+      getLuckmailPreserveTagName: () => '保留',
+      getLuckmailProjectCode: () => 'grok',
+      normalizeLuckmailProjectName: (value) => String(value || '').trim().toLowerCase(),
+      openConfirmModal: async () => true,
+      showToast() {},
+    },
+    runtime: {
+      sendMessage: async () => ({ purchases: [] }),
+    },
+    constants: {
+      copyIcon: '',
+    },
+  });
+
+  manager.renderLuckmailPurchases([]);
+
+  assert.equal(dom.luckmailProjectValue.textContent, 'grok');
+  assert.equal(dom.luckmailProjectFilterLabel.textContent, 'grok');
+  assert.match(dom.luckmailList.innerHTML, /grok 项目的 LuckMail 邮箱/);
+  assert.match(dom.luckmailSummary.textContent, /grok 项目的 LuckMail 邮箱/);
+});

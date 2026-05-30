@@ -11,6 +11,7 @@
       AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS,
       broadcastAutoRunStatus,
       broadcastStopToContentScripts,
+      buildFreshAutoRunKeepState,
       cancelPendingCommands,
       clearStopRequest,
       createAutoRunSessionId,
@@ -18,12 +19,14 @@
       getAutoRunStatusPayload,
       getErrorMessage,
       getFirstUnfinishedNodeId,
+      getNodeIdsForState,
       getPendingAutoRunTimerPlan,
       getRunningNodeIds,
       getState,
       hasSavedNodeProgress,
       isAddPhoneAuthFailure,
-      isGpcTaskEndedFailure,
+      isGpcPageFlowEndedFailure,
+      isKiroProxyFailure,
       isPhoneSmsPlatformRateLimitFailure,
       isPlusCheckoutNonFreeTrialFailure,
       isRestartCurrentAttemptError,
@@ -63,6 +66,102 @@
       return false;
     }
 
+    const EMPTY_REGISTRATION_EMAIL_STATE = Object.freeze({
+      current: '',
+      previous: '',
+      source: '',
+      updatedAt: 0,
+    });
+    const DONE_NODE_STATUSES = new Set(['completed', 'manual_completed', 'skipped']);
+
+    function buildFreshAttemptIdentityResetPatch() {
+      return {
+        currentPhoneActivation: null,
+        phoneNumber: '',
+        accountIdentifierType: null,
+        accountIdentifier: '',
+        signupPhoneNumber: '',
+        signupPhoneActivation: null,
+        signupPhoneCompletedActivation: null,
+        signupPhoneVerificationRequestedAt: null,
+        signupPhoneVerificationPurpose: '',
+        currentPhoneVerificationCode: '',
+        currentPhoneVerificationCountdownEndsAt: 0,
+        currentPhoneVerificationCountdownWindowIndex: 0,
+        currentPhoneVerificationCountdownWindowTotal: 0,
+        email: null,
+        registrationEmailState: { ...EMPTY_REGISTRATION_EMAIL_STATE },
+        step8VerificationTargetEmail: '',
+        lastEmailTimestamp: null,
+        lastSignupCode: '',
+        lastLoginCode: '',
+        bindEmailSubmitted: false,
+      };
+    }
+
+    function isPhoneSignupFlow(state = {}) {
+      const resolvedSignupMethod = String(state?.resolvedSignupMethod || '').trim().toLowerCase();
+      if (resolvedSignupMethod === 'phone' || resolvedSignupMethod === 'email') {
+        return resolvedSignupMethod === 'phone';
+      }
+      const signupMethod = String(state?.signupMethod || '').trim().toLowerCase();
+      return signupMethod === 'phone';
+    }
+
+    function getFullWorkflowNodeIds(state = {}) {
+      if (typeof getNodeIdsForState === 'function') {
+        const nodeIds = getNodeIdsForState(state);
+        if (Array.isArray(nodeIds) && nodeIds.length) {
+          return Array.from(new Set(
+            nodeIds
+              .map((nodeId) => String(nodeId || '').trim())
+              .filter(Boolean)
+          ));
+        }
+      }
+      return getKnownNodeIdsFromState(state);
+    }
+
+    function isFullWorkflowDone(state = {}) {
+      const nodeIds = getFullWorkflowNodeIds(state);
+      if (!nodeIds.length) {
+        return false;
+      }
+      const nodeStatuses = state?.nodeStatuses || {};
+      return nodeIds.every((nodeId) => DONE_NODE_STATUSES.has(String(nodeStatuses[nodeId] || 'pending').trim()));
+    }
+
+    async function clearPhoneSignupRuntimeAfterRoundSuccess() {
+      const currentState = await getState();
+      if (!isPhoneSignupFlow(currentState) || !isFullWorkflowDone(currentState)) {
+        return false;
+      }
+
+      await setState({
+        accountIdentifierType: null,
+        accountIdentifier: '',
+        currentPhoneActivation: null,
+        phoneNumber: '',
+        signupPhoneNumber: '',
+        signupPhoneActivation: null,
+        signupPhoneCompletedActivation: null,
+        signupPhoneVerificationRequestedAt: null,
+        signupPhoneVerificationPurpose: '',
+        currentPhoneVerificationCode: '',
+        currentPhoneVerificationCountdownEndsAt: 0,
+        currentPhoneVerificationCountdownWindowIndex: 0,
+        currentPhoneVerificationCountdownWindowTotal: 0,
+        email: null,
+        registrationEmailState: { ...EMPTY_REGISTRATION_EMAIL_STATE },
+        step8VerificationTargetEmail: '',
+        lastEmailTimestamp: null,
+        lastSignupCode: '',
+        lastLoginCode: '',
+        bindEmailSubmitted: false,
+      });
+      return true;
+    }
+
     async function waitForRunningWorkflowNodesToFinish(payload = {}) {
       if (typeof waitForRunningNodesToFinish === 'function') {
         return waitForRunningNodesToFinish(payload);
@@ -75,6 +174,102 @@
         return runAutoSequenceFromNode(startNodeId, context);
       }
       throw new Error('自动运行节点执行器未接入。');
+    }
+
+    function buildFreshStartStateSnapshot(state = {}) {
+      return {
+        ...(state || {}),
+        currentNodeId: '',
+        nodeStatuses: {},
+        stepStatuses: {},
+      };
+    }
+
+    function resolveFreshStartNodeId(state = {}) {
+      const freshState = buildFreshStartStateSnapshot(state);
+      return String(getFirstUnfinishedWorkflowNode(freshState) || '').trim();
+    }
+
+    function stripRuntimeProgressFromFreshKeepState(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return value;
+      }
+      const next = {
+        ...value,
+      };
+      delete next.currentNodeId;
+      delete next.nodeStatuses;
+      delete next.stepStatuses;
+      if (next.runtimeState && typeof next.runtimeState === 'object' && !Array.isArray(next.runtimeState)) {
+        const runtimeState = {
+          ...next.runtimeState,
+        };
+        delete runtimeState.currentNodeId;
+        delete runtimeState.nodeStatuses;
+        if (runtimeState.sharedState && typeof runtimeState.sharedState === 'object' && !Array.isArray(runtimeState.sharedState)) {
+          const sharedState = {
+            ...runtimeState.sharedState,
+          };
+          delete sharedState.tabRegistry;
+          delete sharedState.sourceLastUrls;
+          delete sharedState.flowStartTime;
+          runtimeState.sharedState = sharedState;
+        }
+        next.runtimeState = runtimeState;
+      }
+      return next;
+    }
+
+    function buildFreshAttemptNodeStatuses(state = {}) {
+      const knownNodeIds = getKnownNodeIdsFromState(state);
+      if (knownNodeIds.length) {
+        return Object.fromEntries(knownNodeIds.map((nodeId) => [nodeId, 'pending']));
+      }
+      return {};
+    }
+
+    function buildFreshAttemptKeepState(state = {}, context = {}) {
+      if (typeof buildFreshAutoRunKeepState === 'function') {
+        const helperPatch = buildFreshAutoRunKeepState(state, context);
+        if (helperPatch && typeof helperPatch === 'object' && !Array.isArray(helperPatch)) {
+          return stripRuntimeProgressFromFreshKeepState({
+            ...helperPatch,
+          });
+        }
+      }
+
+      return stripRuntimeProgressFromFreshKeepState({
+        activeFlowId: state.activeFlowId,
+        flowId: state.flowId || state.activeFlowId,
+        targetId: state.targetId,
+        vpsUrl: state.vpsUrl,
+        vpsPassword: state.vpsPassword,
+        customPassword: state.customPassword,
+        plusModeEnabled: state.plusModeEnabled,
+        plusPaymentMethod: state.plusPaymentMethod,
+        phoneVerificationEnabled: state.phoneVerificationEnabled,
+        phoneSignupReloginAfterBindEmailEnabled: state.phoneSignupReloginAfterBindEmailEnabled,
+        paypalEmail: state.paypalEmail,
+        paypalPassword: state.paypalPassword,
+        kiroRsUrl: state.kiroRsUrl,
+        kiroRsKey: state.kiroRsKey,
+        autoRunSkipFailures: state.autoRunSkipFailures,
+        autoRunFallbackThreadIntervalMinutes: state.autoRunFallbackThreadIntervalMinutes,
+        autoStepDelaySeconds: state.autoStepDelaySeconds,
+        stepExecutionRangeByFlow: state.stepExecutionRangeByFlow,
+        signupMethod: state.signupMethod,
+        mailProvider: state.mailProvider,
+        emailGenerator: state.emailGenerator,
+        gmailBaseEmail: state.gmailBaseEmail,
+        mail2925BaseEmail: state.mail2925BaseEmail,
+        currentMail2925AccountId: state.currentMail2925AccountId,
+        emailPrefix: state.emailPrefix,
+        inbucketHost: state.inbucketHost,
+        inbucketMailbox: state.inbucketMailbox,
+        cloudflareDomain: state.cloudflareDomain,
+        cloudflareDomains: state.cloudflareDomains,
+        reusablePhoneActivation: state.reusablePhoneActivation,
+      });
     }
 
     function createAutoRunRoundSummary(round) {
@@ -402,7 +597,6 @@
       }, {
         autoRunSessionId: 0,
         autoRunTimerPlan: null,
-        scheduledAutoRunPlan: null,
       });
       clearStopRequest();
     }
@@ -502,12 +696,13 @@
             autoRunAttemptRun: attemptRun,
           });
           roundSummary.attempts = attemptRun;
-          const defaultStartNodeId = typeof runAutoSequenceFromNode === 'function' ? 'open-chatgpt' : 1;
+          const attemptState = await getState();
+          const defaultStartNodeId = resolveFreshStartNodeId(attemptState);
           let startNodeId = defaultStartNodeId;
           let useExistingProgress = false;
 
           if (reuseExistingProgress) {
-            let currentState = await getState();
+            let currentState = attemptState;
             if (getRunningWorkflowNodes(currentState).length) {
               currentState = await waitForRunningWorkflowNodesToFinish({
                 currentRun: targetRun,
@@ -525,31 +720,17 @@
           }
 
           if (!useExistingProgress) {
-            const prevState = await getState();
+            const prevState = attemptState;
             const keepSettings = {
-              vpsUrl: prevState.vpsUrl,
-              vpsPassword: prevState.vpsPassword,
-              customPassword: prevState.customPassword,
-              plusModeEnabled: prevState.plusModeEnabled,
-              paypalEmail: prevState.paypalEmail,
-              paypalPassword: prevState.paypalPassword,
-              autoRunSkipFailures: prevState.autoRunSkipFailures,
-              autoRunFallbackThreadIntervalMinutes: prevState.autoRunFallbackThreadIntervalMinutes,
-              autoRunDelayEnabled: prevState.autoRunDelayEnabled,
-              autoRunDelayMinutes: prevState.autoRunDelayMinutes,
-              autoStepDelaySeconds: prevState.autoStepDelaySeconds,
-              signupMethod: prevState.signupMethod,
-              mailProvider: prevState.mailProvider,
-              emailGenerator: prevState.emailGenerator,
-              gmailBaseEmail: prevState.gmailBaseEmail,
-              mail2925BaseEmail: prevState.mail2925BaseEmail,
-              currentMail2925AccountId: prevState.currentMail2925AccountId,
-              emailPrefix: prevState.emailPrefix,
-              inbucketHost: prevState.inbucketHost,
-              inbucketMailbox: prevState.inbucketMailbox,
-              cloudflareDomain: prevState.cloudflareDomain,
-              cloudflareDomains: prevState.cloudflareDomains,
-              reusablePhoneActivation: prevState.reusablePhoneActivation,
+              ...buildFreshAttemptKeepState(prevState, {
+                targetRun,
+                totalRuns,
+                attemptRun,
+                sessionId,
+              }),
+              ...buildFreshAttemptIdentityResetPatch(),
+              currentNodeId: '',
+              nodeStatuses: buildFreshAttemptNodeStatuses(prevState),
               autoRunRoundSummaries: serializeAutoRunRoundSummaries(totalRuns, roundSummaries),
               autoRunSessionId: sessionId,
               tabRegistry: {},
@@ -615,6 +796,7 @@
               attemptRuns: attemptRun,
               continued: useExistingProgress,
             });
+            await clearPhoneSignupRuntimeAfterRoundSuccess();
 
             roundSummary.status = 'success';
             roundSummary.finalFailureReason = '';
@@ -650,19 +832,23 @@
               && isAddPhoneAuthFailure(err);
             const blockedByPlusNonFreeTrial = typeof isPlusCheckoutNonFreeTrialFailure === 'function'
               && isPlusCheckoutNonFreeTrialFailure(err);
-            const blockedByGpcTaskEnded = typeof isGpcTaskEndedFailure === 'function'
-              ? isGpcTaskEndedFailure(err)
-              : /GPC_TASK_ENDED::/i.test(err?.message || String(err || ''));
+            const blockedByGpcPageFlowEnded = typeof isGpcPageFlowEndedFailure === 'function'
+              ? isGpcPageFlowEndedFailure(err)
+              : /GPC_PAGE_FLOW_ENDED::/i.test(err?.message || String(err || ''));
             const blockedBySignupUserAlreadyExists = typeof isSignupUserAlreadyExistsFailure === 'function'
               && !keepSameEmailUntilAddPhone
               && isSignupUserAlreadyExistsFailure(err);
             const blockedByStep4Route405 = typeof isStep4Route405RecoveryLimitFailure === 'function'
               && isStep4Route405RecoveryLimitFailure(err);
+            const blockedByKiroProxy = typeof isKiroProxyFailure === 'function'
+              && isKiroProxyFailure(err);
             const canRetry = !blockedByAddPhone
               && !blockedByPhoneNoSupply
               && !blockedByPlusNonFreeTrial
-              && !blockedByGpcTaskEnded
+              && !blockedByGpcPageFlowEnded
               && !blockedBySignupUserAlreadyExists
+              && !blockedByStep4Route405
+              && !blockedByKiroProxy
               && autoRunSkipFailures
               && attemptRun < maxAttemptsForRound;
 
@@ -775,18 +961,18 @@
               break;
             }
 
-            if (blockedByGpcTaskEnded) {
+            if (blockedByGpcPageFlowEnded) {
               roundSummary.status = 'failed';
               roundSummary.finalFailureReason = reason;
               await setState({
                 autoRunRoundSummaries: serializeAutoRunRoundSummaries(totalRuns, roundSummaries),
               });
               await appendRoundRecordIfNeeded('failed', reason, err);
-              cancelPendingCommands('当前轮因 GPC 任务已结束。');
+              cancelPendingCommands('当前轮因 GPC 页面流程已结束。');
               await broadcastStopToContentScripts();
               if (!autoRunSkipFailures) {
                 await addLog(
-                  `第 ${targetRun}/${totalRuns} 轮 GPC 任务已结束，自动重试未开启，当前自动运行将停止。`,
+                  `第 ${targetRun}/${totalRuns} 轮 GPC 页面流程已结束，自动重试未开启，当前自动运行将停止。`,
                   'warn'
                 );
                 stoppedEarly = true;
@@ -799,11 +985,11 @@
                 break;
               }
 
-              await addLog(`第 ${targetRun}/${totalRuns} 轮 GPC 任务已结束，本轮将直接失败并跳过剩余重试。`, 'warn');
+              await addLog(`第 ${targetRun}/${totalRuns} 轮 GPC 页面流程已结束，本轮将直接失败并跳过剩余重试。`, 'warn');
               await addLog(
                 targetRun < totalRuns
-                  ? `第 ${targetRun}/${totalRuns} 轮因 GPC 任务结束提前结束，自动流程将继续下一轮。`
-                  : `第 ${targetRun}/${totalRuns} 轮因 GPC 任务结束提前结束，已无后续轮次，本次自动运行结束。`,
+                  ? `第 ${targetRun}/${totalRuns} 轮因 GPC 页面流程结束提前结束，自动流程将继续下一轮。`
+                  : `第 ${targetRun}/${totalRuns} 轮因 GPC 页面流程结束提前结束，已无后续轮次，本次自动运行结束。`,
                 'warn'
               );
               forceFreshTabsNextRun = true;
@@ -877,6 +1063,27 @@
                 'warn'
               );
               forceFreshTabsNextRun = true;
+              break;
+            }
+
+            if (blockedByKiroProxy) {
+              roundSummary.status = 'failed';
+              roundSummary.finalFailureReason = reason;
+              await setState({
+                autoRunRoundSummaries: serializeAutoRunRoundSummaries(totalRuns, roundSummaries),
+              });
+              await appendRoundRecordIfNeeded('failed', reason, err);
+              cancelPendingCommands('当前轮检测到 Kiro 代理异常页，已停止自动运行，等待用户切换代理。');
+              await broadcastStopToContentScripts();
+              await addLog(`第 ${targetRun}/${totalRuns} 轮检测到 Kiro 代理异常页：${reason}`, 'error');
+              await addLog('当前代理可能不可用，请先切换代理后再继续。自动运行已停止。', 'warn');
+              stoppedEarly = true;
+              await broadcastAutoRunStatus('stopped', {
+                currentRun: targetRun,
+                totalRuns,
+                attemptRun,
+                sessionId: 0,
+              });
               break;
             }
 
@@ -1048,7 +1255,6 @@
         autoRunSessionId: 0,
         autoRunRoundSummaries: serializeAutoRunRoundSummaries(totalRuns, roundSummaries),
         autoRunTimerPlan: null,
-        scheduledAutoRunPlan: null,
         ...getAutoRunStatusPayload(deps.getStopRequested() || stoppedEarly ? 'stopped' : 'complete', {
           currentRun: deps.getStopRequested() || stoppedEarly ? afterRuntime.autoRunCurrentRun : afterRuntime.autoRunTotalRuns,
           totalRuns: afterRuntime.autoRunTotalRuns,

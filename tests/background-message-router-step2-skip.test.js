@@ -27,7 +27,7 @@ function createRouter(overrides = {}) {
     executedSteps: [],
     accountRecords: [],
   };
-  const nodeByStep = {
+  const nodeByStep = overrides.nodeByStep || {
     1: 'open-chatgpt',
     2: 'submit-signup-email',
     3: 'fill-password',
@@ -42,6 +42,7 @@ function createRouter(overrides = {}) {
     12: 'confirm-oauth',
     13: 'platform-verify',
   };
+  const stepByNode = overrides.stepByNode || null;
   const normalStepByNode = {
     'open-chatgpt': 1,
     'submit-signup-email': 2,
@@ -67,6 +68,12 @@ function createRouter(overrides = {}) {
   };
   const getStepForNode = (nodeId) => {
     const state = normalizeState(overrides.state || {});
+    if (typeof overrides.getStepIdByNodeIdForState === 'function') {
+      return overrides.getStepIdByNodeIdForState(nodeId, state) || 0;
+    }
+    if (stepByNode && Object.prototype.hasOwnProperty.call(stepByNode, nodeId)) {
+      return stepByNode[nodeId] || 0;
+    }
     return (state.plusModeEnabled ? plusStepByNode : normalStepByNode)[nodeId] || 0;
   };
   const normalizeState = (state = {}) => {
@@ -80,6 +87,7 @@ function createRouter(overrides = {}) {
     }
     return next;
   };
+  let currentState = normalizeState(overrides.state || { nodeStatuses: { 'fill-password': 'pending' } });
 
   const router = api.createMessageRouter({
     addLog: async (message, level, options = {}) => {
@@ -96,7 +104,6 @@ function createRouter(overrides = {}) {
     broadcastDataUpdate: (updates) => {
       events.broadcasts.push(updates);
     },
-    cancelScheduledAutoRun: async () => {},
     checkIcloudSession: async () => {},
     clearAutoRunTimerAlarm: async () => {},
     clearLuckmailRuntimeState: async () => {},
@@ -111,12 +118,12 @@ function createRouter(overrides = {}) {
     deleteIcloudAlias: async () => {},
     deleteUsedIcloudAliases: async () => {},
     disableUsedLuckmailPurchases: async () => {},
-    doesNodeUseCompletionSignal: () => false,
+    doesNodeUseCompletionSignal: overrides.doesNodeUseCompletionSignal || (() => false),
     ensureManualInteractionAllowed: async () => ({}),
     executeNode: async (nodeId) => {
       events.executedSteps.push(getStepForNode(nodeId) || nodeId);
     },
-    executeNodeViaCompletionSignal: async () => {},
+    executeNodeViaCompletionSignal: overrides.executeNodeViaCompletionSignal || (async () => ({})),
     exportSettingsBundle: async () => ({}),
     fetchGeneratedEmail: async () => '',
     finalizePhoneActivationAfterSuccessfulFlow: overrides.finalizePhoneActivationAfterSuccessfulFlow || (async (state) => {
@@ -125,17 +132,20 @@ function createRouter(overrides = {}) {
     finalizeStep3Completion: overrides.finalizeStep3Completion || (async (payload) => {
       events.finalizePayloads.push(payload);
     }),
+    finalizeStep5Completion: overrides.finalizeStep5Completion,
     finalizeIcloudAliasAfterSuccessfulFlow: overrides.finalizeIcloudAliasAfterSuccessfulFlow || (async () => {}),
     findHotmailAccount: async () => null,
     flushCommand: async () => {},
     getCurrentLuckmailPurchase: () => null,
     getPendingAutoRunTimerPlan: () => null,
     getSourceLabel: () => '',
-    getState: async () => normalizeState(overrides.state || { nodeStatuses: { 'fill-password': 'pending' } }),
-    getNodeIdsForState: () => ['open-chatgpt', 'submit-signup-email', 'fill-password', 'fetch-signup-code', 'fill-profile', 'wait-registration-success', 'oauth-login', 'fetch-login-code', 'confirm-oauth', 'platform-verify'],
-    getStepIdByNodeIdForState: (nodeId, state = {}) => (state.plusModeEnabled ? plusStepByNode : normalStepByNode)[nodeId] || 0,
+    getState: async () => normalizeState(currentState),
+    getNodeIdsForState: overrides.getNodeIdsForState || (() => ['open-chatgpt', 'submit-signup-email', 'fill-password', 'fetch-signup-code', 'fill-profile', 'wait-registration-success', 'oauth-login', 'fetch-login-code', 'confirm-oauth', 'platform-verify']),
+    getStepIdByNodeIdForState: overrides.getStepIdByNodeIdForState || ((nodeId, state = {}) => (stepByNode && Object.prototype.hasOwnProperty.call(stepByNode, nodeId))
+      ? stepByNode[nodeId] || 0
+      : (state.plusModeEnabled ? plusStepByNode : normalStepByNode)[nodeId] || 0),
     getStepDefinitionForState: overrides.getStepDefinitionForState,
-    getStepIdsForState: overrides.getStepIdsForState,
+    getStepIdsForState: overrides.getStepIdsForState || (() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
     getLastStepIdForState: overrides.getLastStepIdForState,
     getTabId: overrides.getTabId || (async () => null),
     getStopRequested: () => false,
@@ -161,7 +171,6 @@ function createRouter(overrides = {}) {
     listLuckmailPurchasesForManagement: async () => [],
     normalizeHotmailAccounts: (items) => items,
     normalizeRunCount: (value) => value,
-    AUTO_RUN_TIMER_KIND_SCHEDULED_START: 'scheduled',
     notifyNodeComplete: (nodeId, payload) => {
       events.notifyCompletions.push({ step: getStepForNode(nodeId), nodeId, payload });
     },
@@ -173,7 +182,6 @@ function createRouter(overrides = {}) {
     requestStop: async () => {},
     resetState: async () => {},
     resumeAutoRun: async () => {},
-    scheduleAutoRun: async () => {},
     selectLuckmailPurchase: async () => {},
     setCurrentHotmailAccount: async () => {},
     setEmailState: async (email) => {
@@ -197,11 +205,24 @@ function createRouter(overrides = {}) {
     setPersistentSettings: async () => {},
     setState: async (updates) => {
       events.stateUpdates.push(updates);
+      currentState = normalizeState({
+        ...currentState,
+        ...updates,
+        nodeStatuses: updates.nodeStatuses ? { ...updates.nodeStatuses } : currentState.nodeStatuses,
+        stepStatuses: updates.stepStatuses ? { ...updates.stepStatuses } : currentState.stepStatuses,
+      });
     },
     setNodeStatus: async (nodeId, status) => {
       events.nodeStatuses.push({ nodeId, status });
       const step = getStepForNode(nodeId);
       events.stepStatuses.push({ step, status });
+      currentState = normalizeState({
+        ...currentState,
+        nodeStatuses: {
+          ...(currentState.nodeStatuses || {}),
+          [nodeId]: status,
+        },
+      });
     },
     skipAutoRunCountdown: async () => false,
     skipNode: async () => {},
@@ -212,11 +233,11 @@ function createRouter(overrides = {}) {
     verifyHotmailAccount: async () => {},
     refreshGpcCardBalance: overrides.refreshGpcCardBalance || (async (state, options) => {
       events.balanceRefreshes.push({ state, options });
-      return { balance: '余额 3', remainingUses: 3, autoModeEnabled: true, apiKeyStatus: 'active' };
+      return { balance: '余额 3', remainingUses: 3, cardStatus: 'active' };
     }),
   });
 
-  return { router, events };
+  return { router, events, getState: () => normalizeState(currentState) };
 }
 
 test('message router skips step 3 when step 2 lands on verification page', async () => {
@@ -426,7 +447,7 @@ test('message router finalizes step 3 before marking it completed', async () => 
   const response = await router.handleMessage({
     type: 'NODE_COMPLETE',
     nodeId: 'fill-password',
-    source: 'signup-page',
+    source: 'openai-auth',
     payload: {
       nodeId: 'fill-password',
       email: 'user@example.com',
@@ -548,7 +569,7 @@ test('message router marks step 3 failed when post-submit finalize fails', async
   const response = await router.handleMessage({
     type: 'NODE_COMPLETE',
     nodeId: 'fill-password',
-    source: 'signup-page',
+    source: 'openai-auth',
     payload: {
       nodeId: 'fill-password',
       email: 'user@example.com',
@@ -567,6 +588,159 @@ test('message router marks step 3 failed when post-submit finalize fails', async
   assert.deepStrictEqual(response, { ok: true, error: '步骤 3 提交后仍停留在密码页。' });
 });
 
+test('message router skips signup tail after finalize confirms phone login password page advanced', async () => {
+  const finalizeResult = { ready: true, state: 'phone_verification_page' };
+  const { router, events } = createRouter({
+    state: {
+      signupMethod: 'phone',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      nodeStatuses: {
+        'fill-password': 'running',
+        'fetch-signup-code': 'pending',
+        'fill-profile': 'pending',
+        'wait-registration-success': 'pending',
+      },
+    },
+    finalizeStep3Completion: async (payload) => {
+      events.finalizePayloads.push(payload);
+      return finalizeResult;
+    },
+  });
+
+  const response = await router.handleMessage({
+    type: 'NODE_COMPLETE',
+    nodeId: 'fill-password',
+    source: 'openai-auth',
+    payload: {
+      nodeId: 'fill-password',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      signupVerificationRequestedAt: 123456,
+      deferredSubmit: true,
+      passwordPageUrl: 'https://auth.openai.com/log-in/password',
+      passwordPagePath: '/log-in/password',
+      passwordPageMode: 'login',
+    },
+  }, {});
+
+  assert.deepStrictEqual(response, { ok: true });
+  assert.deepStrictEqual(events.finalizePayloads.map((payload) => payload.passwordPageMode), ['login']);
+  assert.deepStrictEqual(events.stepStatuses, [
+    { step: 3, status: 'completed' },
+    { step: 4, status: 'skipped' },
+    { step: 5, status: 'skipped' },
+    { step: 6, status: 'skipped' },
+  ]);
+  assert.equal(events.stateUpdates.some((updates) => updates.signupVerificationRequestedAt === 123456), false);
+  assert.equal(events.stateUpdates.some((updates) => updates.signupVerificationRequestedAt === null), true);
+  assert.equal(events.logs.some(({ message }) => /手机号密码提交后已确认账号进入登录后续状态/.test(message)), true);
+  assert.equal(events.notifyCompletions[0].payload.passwordLoginFlow, true);
+  assert.equal(events.notifyCompletions[0].payload.skipRegistrationFlow, true);
+  assert.equal(events.notifyCompletions[0].payload.signupVerificationRequestedAt, null);
+  assert.equal(events.notifyCompletions[0].payload.state, 'phone_verification_page');
+});
+
+test('message router keeps signup tail when phone password submit used create-account page', async () => {
+  const finalizeResult = { ready: true, state: 'verification' };
+  const { router, events } = createRouter({
+    state: {
+      signupMethod: 'phone',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      nodeStatuses: {
+        'fill-password': 'running',
+        'fetch-signup-code': 'pending',
+        'fill-profile': 'pending',
+        'wait-registration-success': 'pending',
+      },
+    },
+    finalizeStep3Completion: async (payload) => {
+      events.finalizePayloads.push(payload);
+      return finalizeResult;
+    },
+  });
+
+  const response = await router.handleMessage({
+    type: 'NODE_COMPLETE',
+    nodeId: 'fill-password',
+    source: 'openai-auth',
+    payload: {
+      nodeId: 'fill-password',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      signupVerificationRequestedAt: 123456,
+      deferredSubmit: true,
+      passwordPageUrl: 'https://auth.openai.com/create-account/password',
+      passwordPagePath: '/create-account/password',
+      passwordPageMode: 'signup',
+    },
+  }, {});
+
+  assert.deepStrictEqual(response, { ok: true });
+  assert.deepStrictEqual(events.finalizePayloads.map((payload) => payload.passwordPageMode), ['signup']);
+  assert.deepStrictEqual(events.stepStatuses, [
+    { step: 3, status: 'completed' },
+  ]);
+  assert.equal(events.stateUpdates.some((updates) => updates.signupVerificationRequestedAt === 123456), true);
+  assert.equal(events.stateUpdates.some((updates) => updates.signupVerificationRequestedAt === null), false);
+  assert.equal(events.notifyCompletions[0].payload.state, 'verification');
+  assert.equal(events.notifyCompletions[0].payload.skipRegistrationFlow, undefined);
+});
+
+test('message router does not skip signup tail when login password finalize fails', async () => {
+  const { router, events } = createRouter({
+    state: {
+      signupMethod: 'phone',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      nodeStatuses: {
+        'fill-password': 'running',
+        'fetch-signup-code': 'pending',
+        'fill-profile': 'pending',
+        'wait-registration-success': 'pending',
+      },
+    },
+    finalizeStep3Completion: async (payload) => {
+      events.finalizePayloads.push(payload);
+      throw new Error('步骤 3 收尾仍停留在登录密码页。');
+    },
+  });
+
+  const response = await router.handleMessage({
+    type: 'NODE_COMPLETE',
+    nodeId: 'fill-password',
+    source: 'openai-auth',
+    payload: {
+      nodeId: 'fill-password',
+      accountIdentifierType: 'phone',
+      accountIdentifier: '+66959916439',
+      signupPhoneNumber: '+66959916439',
+      signupVerificationRequestedAt: null,
+      deferredSubmit: true,
+      passwordPageUrl: 'https://auth.openai.com/log-in/password',
+      passwordPagePath: '/log-in/password',
+      passwordPageMode: 'login',
+      passwordLoginFlow: true,
+    },
+  }, {});
+
+  assert.deepStrictEqual(response, { ok: true, error: '步骤 3 收尾仍停留在登录密码页。' });
+  assert.deepStrictEqual(events.finalizePayloads.map((payload) => payload.passwordPageMode), ['login']);
+  assert.deepStrictEqual(events.stepStatuses, [
+    { step: 3, status: 'failed' },
+  ]);
+  assert.equal(events.stepStatuses.some(({ step, status }) => step === 4 && status === 'skipped'), false);
+  assert.equal(events.stepStatuses.some(({ step, status }) => step === 5 && status === 'skipped'), false);
+  assert.equal(events.stepStatuses.some(({ step, status }) => step === 6 && status === 'skipped'), false);
+  assert.equal(events.notifyCompletions.length, 0);
+});
+
 test('message router does not duplicate step 3 mismatch failure log after finalize already failed', async () => {
   const mismatchError = 'SIGNUP_PHONE_PASSWORD_MISMATCH::步骤 3：检测到注册手机号或密码不正确，需要重新开始当前轮。页面提示：Incorrect phone number or password';
   const state = {
@@ -581,7 +755,7 @@ test('message router does not duplicate step 3 mismatch failure log after finali
   const response = await router.handleMessage({
     type: 'NODE_ERROR',
     nodeId: 'fill-password',
-    source: 'signup-page',
+    source: 'openai-auth',
     payload: { nodeId: 'fill-password' },
     error: mismatchError,
   }, {});
@@ -604,7 +778,7 @@ test('message router stops the flow and surfaces cloudflare security block error
   const response = await router.handleMessage({
     type: 'NODE_ERROR',
     nodeId: 'oauth-login',
-    source: 'signup-page',
+    source: 'openai-auth',
     payload: { nodeId: 'oauth-login' },
     error: 'CF_SECURITY_BLOCKED::您已触发Cloudflare 安全防护系统',
   }, {});
@@ -623,59 +797,82 @@ test('message router stops the flow and surfaces cloudflare security block error
   });
 });
 
-test('message router blocks manual step 4 execution when signup page tab is missing', async () => {
+test('message router delegates OpenAI manual step 4 to the OpenAI node executor', async () => {
   const { router, events } = createRouter({
     getTabId: async () => null,
     isTabAlive: async () => false,
   });
 
-  await assert.rejects(
-    () => router.handleMessage({
-      type: 'EXECUTE_NODE',
-      source: 'sidepanel',
-      nodeId: 'fetch-signup-code',
-      payload: { nodeId: 'fetch-signup-code' },
-    }, {}),
-    /手动执行步骤 4 前，请先执行步骤 1 或步骤 2/
-  );
-
-  assert.deepStrictEqual(events.invalidations, []);
-  assert.deepStrictEqual(events.executedSteps, []);
-});
-
-test('message router resolves GPC OTP manual confirmation without completing step early', async () => {
-  const state = {
-    plusManualConfirmationPending: true,
-    plusManualConfirmationRequestId: 'otp-request-1',
-    plusManualConfirmationStep: 7,
-    plusManualConfirmationMethod: 'gopay-otp',
-  };
-  const { router, events } = createRouter({ state });
-
-  const response = await router.handleMessage({
-    type: 'RESOLVE_PLUS_MANUAL_CONFIRMATION',
+  await router.handleMessage({
+    type: 'EXECUTE_NODE',
     source: 'sidepanel',
-    payload: {
-      step: 7,
-      requestId: 'otp-request-1',
-      confirmed: true,
-      otp: ' 12-34 56 ',
-    },
+    nodeId: 'fetch-signup-code',
+    payload: { nodeId: 'fetch-signup-code' },
   }, {});
 
-  assert.deepStrictEqual(response, { ok: true });
-  assert.equal(events.notifyCompletions.length, 0);
-  assert.equal(events.stepStatuses.length, 0);
-  assert.equal(events.stateUpdates[0].gopayHelperResolvedOtp, '123456');
-  assert.equal(events.stateUpdates[0].plusManualConfirmationPending, false);
-  assert.deepStrictEqual(events.broadcasts[0], events.stateUpdates[0]);
+  assert.deepStrictEqual(events.invalidations, [
+    { step: 4, options: { logLabel: '节点 fetch-signup-code 重新执行' } },
+  ]);
+  assert.deepStrictEqual(events.executedSteps, [4]);
+});
+
+test('message router delegates Kiro manual step 4 without OpenAI auth-tab prerequisites', async () => {
+  const kiroNodeByStep = {
+    1: 'kiro-open-register-page',
+    2: 'kiro-submit-email',
+    3: 'kiro-submit-name',
+    4: 'kiro-submit-verification-code',
+    5: 'kiro-submit-password',
+    6: 'kiro-complete-register-consent',
+    7: 'kiro-start-desktop-authorize',
+    8: 'kiro-complete-desktop-authorize',
+    9: 'kiro-upload-credential',
+  };
+  const kiroStepByNode = Object.fromEntries(
+    Object.entries(kiroNodeByStep).map(([step, nodeId]) => [nodeId, Number(step)])
+  );
+  const { router, events } = createRouter({
+    state: {
+      activeFlowId: 'kiro',
+      flowId: 'kiro',
+      nodeStatuses: {
+        'kiro-open-register-page': 'completed',
+        'kiro-submit-email': 'completed',
+        'kiro-submit-name': 'completed',
+        'kiro-submit-verification-code': 'failed',
+      },
+    },
+    nodeByStep: kiroNodeByStep,
+    stepByNode: kiroStepByNode,
+    getNodeIdsForState: () => Object.values(kiroNodeByStep),
+    getTabId: async (sourceId) => {
+      assert.notEqual(sourceId, 'openai-auth');
+      return null;
+    },
+    isTabAlive: async (sourceId) => {
+      assert.notEqual(sourceId, 'openai-auth');
+      return false;
+    },
+  });
+
+  await router.handleMessage({
+    type: 'EXECUTE_NODE',
+    source: 'sidepanel',
+    nodeId: 'kiro-submit-verification-code',
+    payload: { nodeId: 'kiro-submit-verification-code' },
+  }, {});
+
+  assert.deepStrictEqual(events.invalidations, [
+    { step: 4, options: { logLabel: '节点 kiro-submit-verification-code 重新执行' } },
+  ]);
+  assert.deepStrictEqual(events.executedSteps, [4]);
 });
 
 test('message router refreshes GPC balance through explicit sidepanel message', async () => {
   const state = {
     plusPaymentMethod: 'gpc-helper',
-    gopayHelperApiUrl: 'http://localhost:18473/',
-    gopayHelperApiKey: 'state_api_key',
+    gpcBaseUrl: 'http://localhost:18473/',
+    gpcCardKey: 'GPC-11111111-22222222-33333333',
   };
   const { router, events } = createRouter({ state });
 
@@ -683,15 +880,15 @@ test('message router refreshes GPC balance through explicit sidepanel message', 
     type: 'REFRESH_GPC_CARD_BALANCE',
     source: 'sidepanel',
     payload: {
-      gopayHelperApiKey: 'payload_api_key',
+      gpcCardKey: 'GPC-6C9F1A32-45734795-914E6F00',
       reason: 'manual',
     },
   }, {});
 
-  assert.deepStrictEqual(response, { ok: true, balance: '余额 3', remainingUses: 3, autoModeEnabled: true, apiKeyStatus: 'active' });
+  assert.deepStrictEqual(response, { ok: true, balance: '余额 3', remainingUses: 3, cardStatus: 'active' });
   assert.equal(events.balanceRefreshes.length, 1);
-  assert.equal(events.balanceRefreshes[0].state.gopayHelperApiUrl, 'http://localhost:18473/');
-  assert.equal(events.balanceRefreshes[0].state.gopayHelperApiKey, 'payload_api_key');
+  assert.equal(events.balanceRefreshes[0].state.gpcBaseUrl, 'http://localhost:18473/');
+  assert.equal(events.balanceRefreshes[0].state.gpcCardKey, 'GPC-6C9F1A32-45734795-914E6F00');
   assert.deepStrictEqual(events.balanceRefreshes[0].options, { reason: 'manual' });
 });
 
@@ -751,4 +948,84 @@ test('message router ignores stale step 2 completion while auto-run is already o
   assert.deepStrictEqual(events.notifyCompletions, []);
   assert.deepStrictEqual(events.emailStates, []);
   assert.equal(events.logs.some(({ message }) => /忽略过期的节点 submit-signup-email 完成消息/.test(message)), true);
+});
+
+test('message router defers fill-profile completion status until background validation', async () => {
+  const { router, events } = createRouter({
+    state: {
+      currentNodeId: 'fill-profile',
+      nodeStatuses: {
+        'fill-profile': 'running',
+        'wait-registration-success': 'pending',
+      },
+    },
+  });
+
+  const response = await router.handleMessage({
+    type: 'NODE_COMPLETE',
+    nodeId: 'fill-profile',
+    payload: {
+      nodeId: 'fill-profile',
+      outcome: 'navigation_started',
+      url: 'https://auth.openai.com/about-you',
+      navigationStarted: true,
+    },
+  }, {});
+
+  assert.deepStrictEqual(response, { ok: true });
+  assert.deepStrictEqual(events.stepStatuses, []);
+  assert.deepStrictEqual(events.nodeStatuses, []);
+  assert.deepStrictEqual(events.notifyCompletions, [
+    {
+      step: 5,
+      nodeId: 'fill-profile',
+      payload: {
+        nodeId: 'fill-profile',
+        outcome: 'navigation_started',
+        url: 'https://auth.openai.com/about-you',
+        navigationStarted: true,
+        step: 5,
+      },
+    },
+  ]);
+  assert.equal(events.logs.some(({ message }) => /等待后台最终复核后再标记完成/.test(message)), true);
+});
+
+test('message router finalizes manual fill-profile execution through background validation', async () => {
+  const finalizePayloads = [];
+  const { router } = createRouter({
+    state: {
+      currentNodeId: 'fill-profile',
+      nodeStatuses: {
+        'fill-profile': 'pending',
+      },
+    },
+    executeNodeViaCompletionSignal: async (nodeId) => ({
+      nodeId,
+      outcome: 'logged_in_home',
+      url: 'https://chatgpt.com/',
+    }),
+    doesNodeUseCompletionSignal: (nodeId) => nodeId === 'fill-profile',
+    finalizeStep5Completion: async (payload) => {
+      finalizePayloads.push(payload);
+    },
+  });
+
+  const response = await router.handleMessage({
+    type: 'EXECUTE_NODE',
+    source: 'sidepanel',
+    nodeId: 'fill-profile',
+    payload: {
+      nodeId: 'fill-profile',
+    },
+  }, {});
+
+  assert.deepStrictEqual(response, { ok: true });
+  assert.deepStrictEqual(finalizePayloads, [
+    {
+      nodeId: 'fill-profile',
+      outcome: 'logged_in_home',
+      url: 'https://chatgpt.com/',
+    },
+  ]);
 });

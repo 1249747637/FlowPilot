@@ -159,6 +159,7 @@ const bundle = [
   extractFunction('startAutoRunNodeIdleLogWatchdog'),
   extractFunction('runAutoNodeActionWithIdleLogWatchdog'),
   extractFunction('executeNodeAndWaitWithAutoRunIdleLogWatchdog'),
+  extractFunction('getDownstreamStateResets'),
   extractFunction('getPostStep6AutoRestartDecision'),
   NODE_COMPAT_HELPERS,
   extractFunction('getAutoRunWorkflowNodeIds'),
@@ -173,8 +174,8 @@ const defaultStepDefinitions = {
   4: { key: 'verify-email' },
   5: { key: 'profile-basic' },
   6: { key: 'profile-finish' },
-  7: { key: 'auth-login' },
-  8: { key: 'auth-email-code' },
+  7: { key: 'oauth-login' },
+  8: { key: 'fetch-login-code' },
   9: { key: 'confirm-oauth' },
   10: { key: 'platform-verify' },
 };
@@ -279,6 +280,7 @@ const events = {
   steps: [],
   logs: [],
   invalidations: [],
+  stateUpdates: [],
   cancellations: [],
   stopBroadcasts: 0,
 };
@@ -330,6 +332,10 @@ async function getTabId() {
 }
 async function invalidateDownstreamAfterStepRestart(step, options = {}) {
   events.invalidations.push({ step, options });
+  const resets = getDownstreamStateResets(step, await getState());
+  if (Object.keys(resets).length > 0) {
+    events.stateUpdates.push(resets);
+  }
 }
 function cancelPendingCommands(reason = '') {
   events.cancellations.push(reason);
@@ -407,7 +413,7 @@ test('auto-run keeps restarting from step 7 after post-login failures without a 
       7, 8, 9, 10,
     ]
   );
-  assert.ok(events.logs.some(({ message }) => /回到节点 auth-login 重新开始授权流程/.test(message)));
+  assert.ok(events.logs.some(({ message }) => /回到节点 oauth-login 重新开始授权流程/.test(message)));
 });
 
 test('auto-run restarts the current step after five minutes without new logs', async () => {
@@ -559,7 +565,7 @@ test('auto-run restarts from confirm-oauth step after transient step10 token_exc
       stepStatuses: { 3: 'completed' },
       stepsVersion: 'ultra2.0',
       visibleStep: 10,
-      contributionMode: false,
+      accountContributionEnabled: false,
     },
   });
 
@@ -574,6 +580,47 @@ test('auto-run restarts from confirm-oauth step after transient step10 token_exc
     },
   });
   assert.ok(events.logs.some(({ message }) => /回到节点 confirm-oauth 重新开始授权流程/.test(message)));
+});
+
+test('auto-run restarts SUB2API expired oauth session from oauth-login and clears stale session state', async () => {
+  const harness = createHarness({
+    failureStep: 10,
+    failureBudget: 1,
+    failureMessage: 'session not found or expired',
+    authState: { state: 'oauth_consent_page', url: 'https://auth.openai.com/sign-in-with-chatgpt/codex/consent' },
+    customState: {
+      panelMode: 'sub2api',
+      stepStatuses: { 3: 'completed' },
+      stepsVersion: 'ultra2.0',
+      visibleStep: 10,
+      sub2apiSessionId: 'expired-session',
+      sub2apiOAuthState: 'expired-state',
+      sub2apiGroupId: 5,
+      sub2apiGroupIds: [5],
+      sub2apiDraftName: 'draft',
+      sub2apiProxyId: 7,
+      accountContributionEnabled: false,
+    },
+  });
+
+  const events = await harness.run();
+
+  assert.deepStrictEqual(events.steps, [7, 8, 9, 10, 7, 8, 9, 10]);
+  assert.equal(events.invalidations.length, 1);
+  assert.deepStrictEqual(events.invalidations[0], {
+    step: 6,
+    options: {
+      logLabel: '节点 platform-verify 报错后准备回到 oauth-login 重试（第 1 次重开）',
+    },
+  });
+  const resetPatch = events.stateUpdates.find((updates) => updates.sub2apiSessionId === null);
+  assert.ok(resetPatch, 'expected oauth-login restart to clear stale SUB2API OAuth runtime');
+  assert.equal(resetPatch.sub2apiOAuthState, null);
+  assert.equal(resetPatch.sub2apiGroupId, null);
+  assert.deepStrictEqual(resetPatch.sub2apiGroupIds, []);
+  assert.equal(resetPatch.sub2apiDraftName, null);
+  assert.equal(resetPatch.sub2apiProxyId, null);
+  assert.ok(events.logs.some(({ message }) => /回到节点 oauth-login 重新开始授权流程/.test(message)));
 });
 
 test('auto-run restarts Plus/GPC oauth-login aggregate entry-open failure from step 10', async () => {
@@ -752,7 +799,7 @@ test('auto-run restarts Plus checkout from step 6 when billing fails for non-fre
   assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新创建 Plus Checkout/.test(message)));
 });
 
-test('auto-run restarts GPC checkout from step 6 when step 7 task polling stalls', async () => {
+test('auto-run restarts GPC checkout from step 6 when step 7 page flow stalls', async () => {
   const plusGpcSteps = {
     6: { key: 'plus-checkout-create' },
     7: { key: 'plus-checkout-billing' },
@@ -765,7 +812,7 @@ test('auto-run restarts GPC checkout from step 6 when step 7 task polling stalls
     startStep: 6,
     failureStep: 7,
     failureBudget: 2,
-    failureMessage: 'GPC API 请求超时（>30 秒）：https://gpc.qlhazycoder.top/api/gp/tasks/task_stalled',
+    failureMessage: 'GPC_PAGE_FLOW_ENDED::步骤 7：GPC 页面等待超时，未检测到订阅完成。',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -785,7 +832,7 @@ test('auto-run restarts GPC checkout from step 6 when step 7 task polling stalls
     events.invalidations.map((entry) => entry.step),
     [5, 5]
   );
-  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新创建 GPC 任务/.test(message)));
+  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新准备 GPC 页面/.test(message)));
 });
 
 test('auto-run treats GPC account binding as recoverable step 6 restart', async () => {
@@ -801,7 +848,7 @@ test('auto-run treats GPC account binding as recoverable step 6 restart', async 
     startStep: 6,
     failureStep: 7,
     failureBudget: 1,
-    failureMessage: 'GPC_TASK_ENDED::GOPAY已经绑了订阅，需要手动解绑',
+    failureMessage: 'GPC_PAGE_FLOW_ENDED::GOPAY已经绑了订阅，需要手动解绑',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -817,7 +864,7 @@ test('auto-run treats GPC account binding as recoverable step 6 restart', async 
   assert.deepStrictEqual(events.invalidations.map((entry) => entry.step), [5]);
 });
 
-test('auto-run restarts GPC checkout from step 6 when accessToken cannot be read', async () => {
+test('auto-run restarts GPC checkout from step 6 when ChatGPT session cannot be read', async () => {
   const plusGpcSteps = {
     6: { key: 'plus-checkout-create' },
     7: { key: 'plus-checkout-billing' },
@@ -830,7 +877,7 @@ test('auto-run restarts GPC checkout from step 6 when accessToken cannot be read
     startStep: 6,
     failureStep: 6,
     failureBudget: 1,
-    failureMessage: '步骤 6：GPC 模式获取 accessToken 失败。',
+    failureMessage: '步骤 6：GPC 模式获取 ChatGPT session 失败。',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -844,10 +891,10 @@ test('auto-run restarts GPC checkout from step 6 when accessToken cannot be read
 
   assert.deepStrictEqual(events.steps, [6, 6, 7, 10, 11, 12, 13]);
   assert.deepStrictEqual(events.invalidations.map((entry) => entry.step), [5]);
-  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新创建 GPC 任务/.test(message)));
+  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新准备 GPC 页面/.test(message)));
 });
 
-test('auto-run restarts GPC checkout from step 6 when task status has no progress', async () => {
+test('auto-run restarts GPC checkout from step 6 when page returns without completion', async () => {
   const plusGpcSteps = {
     6: { key: 'plus-checkout-create' },
     7: { key: 'plus-checkout-billing' },
@@ -860,7 +907,7 @@ test('auto-run restarts GPC checkout from step 6 when task status has no progres
     startStep: 6,
     failureStep: 7,
     failureBudget: 1,
-    failureMessage: 'GPC_TASK_ENDED::GPC 任务状态超过 60 秒无进展（已创建），请重新创建任务。',
+    failureMessage: 'GPC_PAGE_FLOW_ENDED::步骤 7：GPC 页面已尝试启动 10 次仍未显示订阅完成。',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -874,7 +921,7 @@ test('auto-run restarts GPC checkout from step 6 when task status has no progres
 
   assert.deepStrictEqual(events.steps, [6, 7, 6, 7, 10, 11, 12, 13]);
   assert.deepStrictEqual(events.invalidations.map((entry) => entry.step), [5]);
-  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新创建 GPC 任务/.test(message)));
+  assert.ok(events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新准备 GPC 页面/.test(message)));
 });
 
 test('auto-run keeps rebuilding GPC checkout beyond three failures', async () => {
@@ -890,7 +937,7 @@ test('auto-run keeps rebuilding GPC checkout beyond three failures', async () =>
     startStep: 6,
     failureStep: 7,
     failureBudget: 4,
-    failureMessage: 'GPC_TASK_ENDED::GPC task status stalled, recreate the task.',
+    failureMessage: 'GPC_PAGE_FLOW_ENDED::步骤 7：GPC 页面等待超时，未检测到订阅完成。',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -947,7 +994,7 @@ test('auto-run does not restart GPC checkout when account already has a ChatGPT 
     startStep: 6,
     failureStep: 7,
     failureBudget: 1,
-    failureMessage: 'GPC_TASK_ENDED::该账号已经开通过ChatGPT订阅套餐，不能重复订阅。（checkout_order）',
+    failureMessage: 'GPC_PAGE_FLOW_ENDED::该账号已经开通过ChatGPT订阅套餐，不能重复订阅。（checkout_order）',
     stepDefinitions: plusGpcSteps,
     finalOAuthChainStartStep: 10,
     customState: {
@@ -962,5 +1009,44 @@ test('auto-run does not restart GPC checkout when account already has a ChatGPT 
   assert.ok(result?.error);
   assert.deepStrictEqual(result.events.steps, [6, 7]);
   assert.equal(result.events.invalidations.length, 0);
-  assert.ok(!result.events.logs.some(({ message }) => /回到步骤 6 重新创建 GPC 任务/.test(message)));
+  assert.ok(!result.events.logs.some(({ message }) => /回到节点 plus-checkout-create 重新准备 GPC 页面/.test(message)));
+});
+
+test('auto-run does not reroute SUB2API session import failures into OAuth restarts', async () => {
+  const plusSessionSteps = {
+    6: { key: 'plus-checkout-create' },
+    7: { key: 'plus-checkout-billing' },
+    8: { key: 'paypal-approve' },
+    9: { key: 'plus-checkout-return' },
+    10: { key: 'sub2api-session-import' },
+  };
+  const harness = createHarness({
+    startStep: 10,
+    failureStep: 10,
+    failureBudget: 1,
+    failureMessage: '步骤 10：当前页面未读取到有效的 ChatGPT session。',
+    stepDefinitions: plusSessionSteps,
+    finalOAuthChainStartStep: 10,
+    customState: {
+      stepStatuses: {
+        3: 'completed',
+        6: 'completed',
+        7: 'completed',
+        8: 'completed',
+        9: 'completed',
+      },
+      plusModeEnabled: true,
+      plusPaymentMethod: 'paypal',
+      panelMode: 'sub2api',
+      plusAccountAccessStrategy: 'sub2api_codex_session',
+    },
+  });
+
+  const result = await harness.runAndCaptureError();
+
+  assert.ok(result?.error);
+  assert.match(result.error.message, /未读取到有效的 ChatGPT session/);
+  assert.deepStrictEqual(result.events.steps, [10]);
+  assert.equal(result.events.invalidations.length, 0);
+  assert.ok(!result.events.logs.some(({ message }) => /回到节点 oauth-login|回到节点 confirm-oauth|重新开始授权流程/.test(message)));
 });

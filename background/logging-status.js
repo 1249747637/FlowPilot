@@ -22,7 +22,6 @@
         'openai-auth': '认证页',
         'gmail-mail': 'Gmail 邮箱',
         'sidepanel': '侧边栏',
-        'signup-page': '认证页',
         'vps-panel': 'CPA 面板',
         'sub2api-panel': 'SUB2API 后台',
         'codex2api-panel': 'Codex2API 后台',
@@ -93,7 +92,7 @@
 
     function getErrorMessage(error) {
       return String(typeof error === 'string' ? error : error?.message || '')
-        .replace(/^GPC_TASK_ENDED::/i, '')
+        .replace(/^GPC_PAGE_FLOW_ENDED::/i, '')
         .replace(/^AUTO_RUN_STEP_IDLE_RESTART::/i, '');
     }
 
@@ -122,6 +121,8 @@
           return '登录超时报错页';
         case 'oauth_consent_page':
           return 'OAuth 授权页';
+        case 'choose_account_page':
+          return 'OpenAI choose account page';
         case 'add_phone_page':
           return '手机号页';
         case 'add_email_page':
@@ -141,6 +142,11 @@
     function isSignupUserAlreadyExistsFailure(error) {
       const message = getErrorMessage(error);
       return /SIGNUP_USER_ALREADY_EXISTS::|user_already_exists/i.test(message);
+    }
+
+    function isKiroProxyFailure(error) {
+      const message = getErrorMessage(error);
+      return /Kiro\s*(?:注册页|桌面授权页).*(?:CloudFront\s*拒绝请求|AWS\s*请求异常)|(?:当前代理\s*IP|出口区域异常).*(?:切换代理|更换代理)|AWS\s*风控.*(?:切换代理|更换代理)/i.test(message);
     }
 
     function isStep9RecoverableAuthError(error) {
@@ -205,8 +211,7 @@
 
     function getAutoRunStatusPayload(phase, payload = {}) {
       return {
-        autoRunning: phase === 'scheduled'
-          || phase === 'running'
+        autoRunning: phase === 'running'
           || phase === 'waiting_step'
           || phase === 'waiting_email'
           || phase === 'retrying'
@@ -216,7 +221,6 @@
         autoRunTotalRuns: payload.totalRuns ?? 1,
         autoRunAttemptRun: payload.attemptRun ?? 0,
         autoRunSessionId: Math.max(0, Math.floor(Number(payload.sessionId ?? payload.autoRunSessionId) || 0)),
-        scheduledAutoRunAt: Number.isFinite(Number(payload.scheduledAt)) ? Number(payload.scheduledAt) : null,
         autoRunCountdownAt: Number.isFinite(Number(payload.countdownAt)) ? Number(payload.countdownAt) : null,
         autoRunCountdownTitle: payload.countdownTitle === undefined ? '' : String(payload.countdownTitle || ''),
         autoRunCountdownNote: payload.countdownNote === undefined ? '' : String(payload.countdownNote || ''),
@@ -236,6 +240,7 @@
       getSourceLabel,
       hasSavedNodeProgress,
       hasSavedProgress,
+      isKiroProxyFailure,
       isLegacyStep9RecoverableAuthError,
       isRestartCurrentAttemptError,
       isSignupUserAlreadyExistsFailure,

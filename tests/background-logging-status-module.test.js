@@ -4,11 +4,11 @@ const fs = require('node:fs');
 
 test('background imports logging/status module', () => {
   const source = fs.readFileSync('background.js', 'utf8');
-  assert.match(source, /background\/logging-status\.js/);
+  assert.match(source, /core\/flow-kernel\/logging-status\.js/);
 });
 
 test('logging/status module exposes a factory', () => {
-  const source = fs.readFileSync('background/logging-status.js', 'utf8');
+  const source = fs.readFileSync('core/flow-kernel/logging-status.js', 'utf8');
   const globalScope = {};
 
   const api = new Function('self', `${source}; return self.MultiPageBackgroundLoggingStatus;`)(globalScope);
@@ -17,7 +17,7 @@ test('logging/status module exposes a factory', () => {
 });
 
 test('logging/status add-phone detection ignores step 2 phone-entry switch failures', () => {
-  const source = fs.readFileSync('background/logging-status.js', 'utf8');
+  const source = fs.readFileSync('core/flow-kernel/logging-status.js', 'utf8');
   const globalScope = {};
   const api = new Function('self', `${source}; return self.MultiPageBackgroundLoggingStatus;`)(globalScope);
 
@@ -46,8 +46,21 @@ test('logging/status add-phone detection ignores step 2 phone-entry switch failu
   assert.equal(loggingStatus.getLoginAuthStateLabel('phone_verification_page'), '手机验证码页');
   assert.equal(loggingStatus.getLoginAuthStateLabel('add_email_page'), '添加邮箱页');
   assert.equal(loggingStatus.getLoginAuthStateLabel('oauth_consent_page'), 'OAuth 授权页');
+  assert.equal(loggingStatus.getLoginAuthStateLabel('choose_account_page'), 'OpenAI choose account page');
   assert.equal(
-    loggingStatus.getErrorMessage(new Error('GPC_TASK_ENDED::GPC OTP 超时，请重新创建任务')),
-    'GPC OTP 超时，请重新创建任务'
+    loggingStatus.getErrorMessage(new Error('GPC_PAGE_FLOW_ENDED::步骤 7：GPC 页面等待超时，未检测到订阅完成。')),
+    '步骤 7：GPC 页面等待超时，未检测到订阅完成。'
+  );
+  assert.equal(
+    loggingStatus.isKiroProxyFailure('Kiro 注册页出现 AWS 请求异常，通常是当前代理 IP 或出口区域异常，请先切换代理后再重试。'),
+    true
+  );
+  assert.equal(
+    loggingStatus.isKiroProxyFailure('Kiro 注册页返回 403（CloudFront 拒绝请求），通常是当前代理 IP 或区域触发了 AWS 风控，请更换代理后重试。'),
+    true
+  );
+  assert.equal(
+    loggingStatus.isKiroProxyFailure('步骤 2：邮箱已提交，当前已进入姓名页。'),
+    false
   );
 });

@@ -1,14 +1,28 @@
 // background.js — Service Worker: orchestration, state, tab management, message routing
 
 importScripts(
-  'shared/source-registry.js',
-  'shared/flow-capabilities.js',
+  'flows/openai/index.js',
+  'flows/openai/workflow.js',
+  'flows/kiro/index.js',
+  'flows/kiro/workflow.js',
+  'flows/grok/index.js',
+  'flows/grok/workflow.js',
+  'flows/index.js',
+  'core/flow-kernel/flow-registry.js',
+  'shared/contribution-registry.js',
+  'core/flow-kernel/settings-schema.js',
+  'imports/legacy/settings-importer.js',
+  'core/flow-kernel/source-registry.js',
+  'core/flow-kernel/flow-capabilities.js',
+  'shared/kiro-timeouts.js',
   'managed-alias-utils.js',
   'mail2925-utils.js',
   'paypal-utils.js',
   'gopay-utils.js',
   'phone-sms/providers/hero-sms.js',
   'phone-sms/providers/five-sim.js',
+  'phone-sms/providers/nexsms.js',
+  'phone-sms/providers/madao.js',
   'phone-sms/providers/registry.js',
   'background/phone-verification-flow.js',
   'background/account-run-history.js',
@@ -18,39 +32,56 @@ importScripts(
   'background/ip-proxy-provider-711proxy.js',
   'background/ip-proxy-core.js',
   'background/sub2api-api.js',
+  'background/cpa-api.js',
   'background/panel-bridge.js',
   'background/registration-email-state.js',
-  'background/workflow-engine.js',
-  'background/runtime-state.js',
+  'core/flow-kernel/workflow-engine.js',
+  'core/flow-kernel/runtime-state.js',
+  'flows/kiro/background/state.js',
+  'flows/grok/background/state.js',
+  'flows/kiro/background/credential-artifact.js',
+  'background/contribution/adapters/kiro-builder-id.js',
+  'flows/kiro/background/register-runner.js',
+  'flows/grok/background/register-runner.js',
+  'flows/kiro/background/desktop-client.js',
+  'flows/kiro/background/desktop-authorize-runner.js',
+  'flows/kiro/background/publisher-kiro-rs.js',
+  'flows/grok/background/publisher-webchat2api.js',
+  'background/email-local-part-helpers.js',
   'background/generated-email-helpers.js',
   'background/signup-flow-helpers.js',
   'background/mail-rule-registry.js',
   'flows/openai/mail-rules.js',
+  'flows/kiro/mail-rules.js',
+  'flows/grok/mail-rules.js',
+  'background/flow-mail-polling.js',
   'background/message-router.js',
   'background/verification-flow.js',
   'background/auto-run-controller.js',
-  'background/tab-runtime.js',
+  'core/flow-kernel/tab-runtime.js',
   'background/navigation-utils.js',
-  'background/logging-status.js',
-  'background/steps/registry.js',
+  'core/flow-kernel/logging-status.js',
+  'core/flow-kernel/step-registry.js',
   'data/step-definitions.js',
   'data/address-sources.js',
-  'background/steps/open-chatgpt.js',
-  'background/steps/submit-signup-email.js',
-  'background/steps/fill-password.js',
-  'background/steps/fetch-signup-code.js',
-  'background/steps/fill-profile.js',
-  'background/steps/wait-registration-success.js',
-  'background/steps/create-plus-checkout.js',
-  'background/steps/fill-plus-checkout.js',
-  'background/steps/gopay-manual-confirm.js',
-  'background/steps/paypal-approve.js',
-  'background/steps/gopay-approve.js',
-  'background/steps/plus-return-confirm.js',
-  'background/steps/oauth-login.js',
-  'background/steps/fetch-login-code.js',
-  'background/steps/confirm-oauth.js',
-  'background/steps/platform-verify.js',
+  'flows/openai/background/steps/open-chatgpt.js',
+  'flows/openai/background/steps/submit-signup-email.js',
+  'flows/openai/background/steps/fill-password.js',
+  'flows/openai/background/steps/fetch-signup-code.js',
+  'flows/openai/background/steps/fill-profile.js',
+  'flows/openai/background/steps/wait-registration-success.js',
+  'flows/openai/background/steps/create-plus-checkout.js',
+  'flows/openai/background/steps/fill-plus-checkout.js',
+  'flows/openai/background/steps/gopay-manual-confirm.js',
+  'flows/openai/background/steps/paypal-approve.js',
+  'flows/openai/background/steps/gopay-approve.js',
+  'flows/openai/background/steps/plus-return-confirm.js',
+  'flows/openai/background/steps/sub2api-session-import.js',
+  'flows/openai/background/steps/cpa-session-import.js',
+  'flows/openai/background/steps/oauth-login.js',
+  'flows/openai/background/steps/fetch-login-code.js',
+  'flows/openai/background/steps/confirm-oauth.js',
+  'flows/openai/background/steps/platform-verify.js',
   'data/names.js',
   'hotmail-utils.js',
   'microsoft-email.js',
@@ -58,12 +89,17 @@ importScripts(
   'cloudflare-temp-email-utils.js',
   'cloudmail-utils.js',
   'background/cloudmail-provider.js',
+  'yyds-mail-utils.js',
+  'background/yyds-mail-provider.js',
   'icloud-utils.js',
   'mail-provider-utils.js',
   'content/activation-utils.js'
 );
 
 const DEFAULT_ACTIVE_FLOW_ID = 'openai';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH = 'oauth';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION = 'sub2api_codex_session';
+const PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION = 'cpa_codex_session';
 const NORMAL_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
   plusModeEnabled: false,
@@ -84,6 +120,18 @@ const PLUS_PAYPAL_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   plusModeEnabled: true,
   plusPaymentMethod: 'paypal',
 }) || NORMAL_STEP_DEFINITIONS;
+const PLUS_PAYPAL_SUB2API_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION,
+}) || PLUS_PAYPAL_STEP_DEFINITIONS;
+const PLUS_PAYPAL_CPA_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION,
+}) || PLUS_PAYPAL_STEP_DEFINITIONS;
 const PLUS_PAYPAL_PHONE_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
   plusModeEnabled: true,
@@ -97,11 +145,53 @@ const PLUS_PAYPAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS = self.MultiPageSte
   signupMethod: 'phone',
   phoneSignupReloginAfterBindEmailEnabled: true,
 }) || PLUS_PAYPAL_PHONE_STEP_DEFINITIONS;
+const PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal-hosted',
+}) || PLUS_PAYPAL_STEP_DEFINITIONS;
+const PLUS_PAYPAL_HOSTED_CHECKOUT_SUB2API_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal-hosted',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION,
+}) || PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS;
+const PLUS_PAYPAL_HOSTED_CHECKOUT_CPA_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal-hosted',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION,
+}) || PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS;
+const PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal-hosted',
+  signupMethod: 'phone',
+}) || PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS;
+const PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'paypal-hosted',
+  signupMethod: 'phone',
+  phoneSignupReloginAfterBindEmailEnabled: true,
+}) || PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_STEP_DEFINITIONS;
 const PLUS_GOPAY_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
   plusModeEnabled: true,
   plusPaymentMethod: 'gopay',
 }) || PLUS_PAYPAL_STEP_DEFINITIONS;
+const PLUS_GOPAY_SUB2API_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'gopay',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION,
+}) || PLUS_GOPAY_STEP_DEFINITIONS;
+const PLUS_GOPAY_CPA_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'gopay',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION,
+}) || PLUS_GOPAY_STEP_DEFINITIONS;
 const PLUS_GOPAY_PHONE_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
   plusModeEnabled: true,
@@ -120,6 +210,18 @@ const PLUS_GPC_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   plusModeEnabled: true,
   plusPaymentMethod: 'gpc-helper',
 }) || PLUS_GOPAY_STEP_DEFINITIONS;
+const PLUS_GPC_SUB2API_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'gpc-helper',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION,
+}) || PLUS_GPC_STEP_DEFINITIONS;
+const PLUS_GPC_CPA_SESSION_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  plusModeEnabled: true,
+  plusPaymentMethod: 'gpc-helper',
+  plusAccountAccessStrategy: PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION,
+}) || PLUS_GPC_STEP_DEFINITIONS;
 const PLUS_GPC_PHONE_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getSteps?.({
   activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
   plusModeEnabled: true,
@@ -134,22 +236,48 @@ const PLUS_GPC_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS = self.MultiPageStepDe
   phoneSignupReloginAfterBindEmailEnabled: true,
 }) || PLUS_GPC_PHONE_STEP_DEFINITIONS;
 const PLUS_STEP_DEFINITIONS = PLUS_PAYPAL_STEP_DEFINITIONS;
-const ALL_STEP_DEFINITIONS = self.MultiPageStepDefinitions?.getAllSteps?.({
-  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
-}) || [
-  ...NORMAL_STEP_DEFINITIONS,
-  ...NORMAL_PHONE_STEP_DEFINITIONS,
-  ...NORMAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
-  ...PLUS_PAYPAL_STEP_DEFINITIONS,
-  ...PLUS_PAYPAL_PHONE_STEP_DEFINITIONS,
-  ...PLUS_PAYPAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
-  ...PLUS_GOPAY_STEP_DEFINITIONS,
-  ...PLUS_GOPAY_PHONE_STEP_DEFINITIONS,
-  ...PLUS_GOPAY_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
-  ...PLUS_GPC_STEP_DEFINITIONS,
-  ...PLUS_GPC_PHONE_STEP_DEFINITIONS,
-  ...PLUS_GPC_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
-];
+const REGISTERED_STEP_FLOW_IDS = self.MultiPageStepDefinitions?.getRegisteredFlowIds?.() || [DEFAULT_ACTIVE_FLOW_ID];
+const ALL_STEP_DEFINITIONS = (() => {
+  if (self.MultiPageStepDefinitions?.getAllSteps) {
+    const keyedDefinitions = new Map();
+    for (const flowId of REGISTERED_STEP_FLOW_IDS) {
+      const definitions = self.MultiPageStepDefinitions.getAllSteps({ activeFlowId: flowId });
+      for (const definition of Array.isArray(definitions) ? definitions : []) {
+        const key = `${flowId}:${Number(definition?.id) || 0}:${String(definition?.key || '').trim()}`;
+        keyedDefinitions.set(key, definition);
+      }
+    }
+    const allDefinitions = Array.from(keyedDefinitions.values());
+    if (allDefinitions.length) {
+      return allDefinitions;
+    }
+  }
+  return [
+    ...NORMAL_STEP_DEFINITIONS,
+    ...NORMAL_PHONE_STEP_DEFINITIONS,
+    ...NORMAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_SUB2API_SESSION_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_CPA_SESSION_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_PHONE_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_HOSTED_CHECKOUT_SUB2API_SESSION_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_HOSTED_CHECKOUT_CPA_SESSION_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_STEP_DEFINITIONS,
+    ...PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
+    ...PLUS_GOPAY_STEP_DEFINITIONS,
+    ...PLUS_GOPAY_SUB2API_SESSION_STEP_DEFINITIONS,
+    ...PLUS_GOPAY_CPA_SESSION_STEP_DEFINITIONS,
+    ...PLUS_GOPAY_PHONE_STEP_DEFINITIONS,
+    ...PLUS_GOPAY_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
+    ...PLUS_GPC_STEP_DEFINITIONS,
+    ...PLUS_GPC_SUB2API_SESSION_STEP_DEFINITIONS,
+    ...PLUS_GPC_CPA_SESSION_STEP_DEFINITIONS,
+    ...PLUS_GPC_PHONE_STEP_DEFINITIONS,
+    ...PLUS_GPC_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS,
+  ];
+})();
 const STEP_IDS = Array.from(new Set(ALL_STEP_DEFINITIONS
   .map((definition) => Number(definition?.id))
   .filter(Number.isFinite)))
@@ -167,6 +295,10 @@ const PLUS_PAYPAL_STEP_IDS = PLUS_PAYPAL_STEP_DEFINITIONS
   .map((definition) => Number(definition?.id))
   .filter(Number.isFinite)
   .sort((left, right) => left - right);
+const PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_IDS = PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS
+  .map((definition) => Number(definition?.id))
+  .filter(Number.isFinite)
+  .sort((left, right) => left - right);
 const PLUS_GOPAY_STEP_IDS = PLUS_GOPAY_STEP_DEFINITIONS
   .map((definition) => Number(definition?.id))
   .filter(Number.isFinite)
@@ -179,6 +311,7 @@ const PLUS_STEP_IDS = PLUS_PAYPAL_STEP_IDS;
 const LAST_STEP_ID = Math.max(
   NORMAL_STEP_IDS[NORMAL_STEP_IDS.length - 1] || 10,
   PLUS_PAYPAL_STEP_IDS[PLUS_PAYPAL_STEP_IDS.length - 1] || 10,
+  PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_IDS[PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_IDS.length - 1] || 10,
   PLUS_GOPAY_STEP_IDS[PLUS_GOPAY_STEP_IDS.length - 1] || 10,
   PLUS_GPC_STEP_IDS[PLUS_GPC_STEP_IDS.length - 1] || 10
 );
@@ -241,6 +374,7 @@ const {
 } = self.LuckMailUtils;
 const {
   DEFAULT_MAIL_PAGE_SIZE: CLOUDFLARE_TEMP_EMAIL_DEFAULT_PAGE_SIZE,
+  buildCloudflareTempEmailEffectiveDomain,
   buildCloudflareTempEmailHeaders,
   getCloudflareTempEmailAddressFromResponse,
   joinCloudflareTempEmailUrl,
@@ -249,6 +383,7 @@ const {
   normalizeCloudflareTempEmailDomain,
   normalizeCloudflareTempEmailDomains,
   normalizeCloudflareTempEmailMailApiMessages,
+  normalizeCloudflareTempEmailSubdomainPrefix,
 } = self.CloudflareTempEmailUtils;
 const {
   DEFAULT_MAIL_PAGE_SIZE: CLOUD_MAIL_DEFAULT_PAGE_SIZE,
@@ -261,6 +396,19 @@ const {
   normalizeCloudMailDomains,
   normalizeCloudMailMailApiMessages,
 } = self.CloudMailUtils;
+const {
+  DEFAULT_YYDS_MAIL_BASE_URL,
+  YYDS_MAIL_PROVIDER,
+  buildYydsMailHeaders,
+  joinYydsMailUrl,
+  normalizeYydsMailAddress,
+  normalizeYydsMailApiKey,
+  normalizeYydsMailBaseUrl,
+  normalizeYydsMailCurrentInbox,
+  normalizeYydsMailInbox,
+  normalizeYydsMailMessageDetail,
+  normalizeYydsMailMessages,
+} = self.YydsMailUtils;
 const {
   findIcloudAliasByEmail,
   getConfiguredIcloudHostPreference,
@@ -288,6 +436,8 @@ const runtimeStateHelpers = self.MultiPageBackgroundRuntimeState?.createRuntimeS
   DEFAULT_ACTIVE_FLOW_ID,
   defaultNodeStatuses: DEFAULT_NODE_STATUSES,
 }) || null;
+const kiroStateHelpers = self.MultiPageBackgroundKiroState || null;
+const grokStateHelpers = self.MultiPageBackgroundGrokState || null;
 const DEFAULT_REGISTRATION_EMAIL_STATE = registrationEmailStateHelpers?.DEFAULT_REGISTRATION_EMAIL_STATE || {
   current: '',
   previous: '',
@@ -353,17 +503,25 @@ function getPreservedPhoneIdentity(state = {}) {
 }
 
 function buildStateViewWithRuntimeState(state = {}) {
+  let nextState = state;
   if (runtimeStateHelpers?.buildStateView) {
-    return runtimeStateHelpers.buildStateView(state);
+    nextState = runtimeStateHelpers.buildStateView(nextState);
   }
-  return state;
+  if (kiroStateHelpers?.buildStateView) {
+    nextState = kiroStateHelpers.buildStateView(nextState);
+  }
+  if (grokStateHelpers?.buildStateView) {
+    nextState = grokStateHelpers.buildStateView(nextState);
+  }
+  return nextState;
 }
 
 function buildStatePatchWithRuntimeState(currentState = {}, updates = {}) {
+  let nextPatch = updates;
   if (runtimeStateHelpers?.buildSessionStatePatch) {
-    return runtimeStateHelpers.buildSessionStatePatch(currentState, updates);
+    nextPatch = runtimeStateHelpers.buildSessionStatePatch(currentState, nextPatch);
   }
-  return updates;
+  return nextPatch;
 }
 
 function statePatchHasChanges(state = {}, patch = {}) {
@@ -405,6 +563,7 @@ const CLOUDFLARE_TEMP_EMAIL_PROVIDER = 'cloudflare-temp-email';
 const CLOUDFLARE_TEMP_EMAIL_GENERATOR = 'cloudflare-temp-email';
 const CLOUD_MAIL_PROVIDER = 'cloudmail';
 const CLOUD_MAIL_GENERATOR = 'cloudmail';
+const YYDS_MAIL_GENERATOR = YYDS_MAIL_PROVIDER;
 const CUSTOM_EMAIL_POOL_GENERATOR = 'custom-pool';
 const HOTMAIL_MAILBOXES = ['INBOX', 'Junk'];
 const STOP_ERROR_MESSAGE = '流程已被用户停止。';
@@ -420,7 +579,7 @@ const SUB2API_STEP1_RESPONSE_TIMEOUT_MS = 90000;
 const SUB2API_STEP9_RESPONSE_TIMEOUT_MS = 120000;
 const DEFAULT_SUB2API_URL = '';
 const DEFAULT_CODEX2API_URL = 'http://localhost:8080/admin/accounts';
-const DEFAULT_GPC_HELPER_API_URL = 'https://gpc.qlhazycoder.top';
+const DEFAULT_GPC_BASE_URL = 'https://gpc.qlhazycoder.top';
 const DEFAULT_SUB2API_GROUP_NAME = 'codex';
 const DEFAULT_SUB2API_PROXY_NAME = '';
 const DEFAULT_SUB2API_ACCOUNT_PRIORITY = 1;
@@ -484,14 +643,11 @@ const IP_PROXY_TARGET_HOST_PATTERNS = [
 ];
 const AUTO_RUN_TIMER_ALARM_NAME = 'auto-run-timer';
 const IP_PROXY_AUTO_SYNC_ALARM_NAME = 'ip-proxy-auto-sync';
-const AUTO_RUN_TIMER_KIND_SCHEDULED_START = 'scheduled_start';
 const AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS = 'between_rounds';
 const AUTO_RUN_TIMER_KIND_BEFORE_RETRY = 'before_retry';
 const IP_PROXY_AUTO_SYNC_INTERVAL_MIN_MINUTES = 1;
 const IP_PROXY_AUTO_SYNC_INTERVAL_MAX_MINUTES = 1440;
 const IP_PROXY_AUTO_SYNC_DEFAULT_INTERVAL_MINUTES = 15;
-const AUTO_RUN_DELAY_MIN_MINUTES = 1;
-const AUTO_RUN_DELAY_MAX_MINUTES = 1440;
 const AUTO_RUN_RETRY_DELAY_MS = 3000;
 const AUTO_RUN_MAX_RETRIES_PER_ROUND = 3;
 const AUTO_STEP_DELAY_MIN_ALLOWED_SECONDS = 0;
@@ -528,23 +684,31 @@ const HOTMAIL_SERVICE_MODE_LOCAL = 'local';
 const DEFAULT_HOTMAIL_REMOTE_BASE_URL = '';
 const DEFAULT_HOTMAIL_LOCAL_BASE_URL = 'http://127.0.0.1:17373';
 const DEFAULT_ACCOUNT_RUN_HISTORY_HELPER_BASE_URL = DEFAULT_HOTMAIL_LOCAL_BASE_URL;
+const CUSTOM_MAIL_RECEIVE_MODE_MANUAL = 'manual';
+const CUSTOM_MAIL_RECEIVE_MODE_HELPER = 'helper';
+const DEFAULT_CUSTOM_MAIL_RECEIVE_MODE = CUSTOM_MAIL_RECEIVE_MODE_MANUAL;
+const DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL = 'http://127.0.0.1:17374';
 const HOTMAIL_LOCAL_HELPER_TIMEOUT_MS = 45000;
 const DEFAULT_LUCKMAIL_PROJECT_CODE = 'openai';
+const DEFAULT_GROK_LUCKMAIL_PROJECT_CODE = 'grok';
 const DEFAULT_HERO_SMS_BASE_URL = 'https://hero-sms.com/stubs/handler_api.php';
 const HERO_SMS_SERVICE_CODE = 'dr';
 const HERO_SMS_SERVICE_LABEL = 'OpenAI';
 const HERO_SMS_COUNTRY_ID = 52;
 const HERO_SMS_COUNTRY_LABEL = 'Thailand';
+const DEFAULT_HERO_SMS_OPERATOR = 'any';
 const PHONE_SMS_PROVIDER_HERO = 'hero-sms';
 const PHONE_SMS_PROVIDER_5SIM = '5sim';
 const PHONE_SMS_PROVIDER_HERO_SMS = PHONE_SMS_PROVIDER_HERO;
 const PHONE_SMS_PROVIDER_FIVE_SIM = PHONE_SMS_PROVIDER_5SIM;
 const PHONE_SMS_PROVIDER_NEXSMS = 'nexsms';
+const PHONE_SMS_PROVIDER_MADAO = 'madao';
 const DEFAULT_PHONE_SMS_PROVIDER = PHONE_SMS_PROVIDER_HERO;
 const DEFAULT_PHONE_SMS_PROVIDER_ORDER = Object.freeze([
   PHONE_SMS_PROVIDER_HERO,
   PHONE_SMS_PROVIDER_5SIM,
   PHONE_SMS_PROVIDER_NEXSMS,
+  PHONE_SMS_PROVIDER_MADAO,
 ]);
 const DEFAULT_FIVE_SIM_BASE_URL = 'https://5sim.net/v1';
 const DEFAULT_FIVE_SIM_PRODUCT = 'openai';
@@ -553,6 +717,8 @@ const DEFAULT_FIVE_SIM_COUNTRY_ORDER = Object.freeze(['thailand']);
 const DEFAULT_NEX_SMS_BASE_URL = 'https://api.nexsms.net';
 const DEFAULT_NEX_SMS_SERVICE_CODE = 'ot';
 const DEFAULT_NEX_SMS_COUNTRY_ORDER = Object.freeze([1]);
+const DEFAULT_MADAO_BASE_URL = 'http://127.0.0.1:7822';
+const DEFAULT_MADAO_MODE = 'routing_plan';
 const DEFAULT_HERO_SMS_REUSE_ENABLED = true;
 const HERO_SMS_ACQUIRE_PRIORITY_COUNTRY = 'country';
 const HERO_SMS_ACQUIRE_PRIORITY_PRICE = 'price';
@@ -576,9 +742,12 @@ const HERO_SMS_COUNTRY_BY_PHONE_PREFIX = Object.freeze([
 ]);
 const FIVE_SIM_OPERATOR = DEFAULT_FIVE_SIM_OPERATOR;
 const PLUS_PAYMENT_METHOD_PAYPAL = 'paypal';
+const PLUS_PAYMENT_METHOD_PAYPAL_HOSTED = 'paypal-hosted';
+const PLUS_PAYMENT_METHOD_NONE = 'none';
 const PLUS_PAYMENT_METHOD_GOPAY = 'gopay';
 const PLUS_PAYMENT_METHOD_GPC_HELPER = 'gpc-helper';
-const DEFAULT_PLUS_PAYMENT_METHOD = PLUS_PAYMENT_METHOD_PAYPAL;
+const DEFAULT_PLUS_PAYMENT_METHOD = PLUS_PAYMENT_METHOD_PAYPAL_HOSTED;
+const DEFAULT_PLUS_HOSTED_CHECKOUT_OAUTH_DELAY_SECONDS = 3;
 const DISPLAY_TIMEZONE = 'Asia/Shanghai';
 const MICROSOFT_TOKEN_DNR_RULE_ID = 1001;
 const PERSISTENT_ALIAS_STATE_KEYS = [
@@ -592,8 +761,10 @@ const SIGNUP_METHOD_EMAIL = 'email';
 const SIGNUP_METHOD_PHONE = 'phone';
 const DEFAULT_SIGNUP_METHOD = SIGNUP_METHOD_EMAIL;
 const CONTRIBUTION_RUNTIME_DEFAULTS = self.MultiPageBackgroundContributionOAuth?.RUNTIME_DEFAULTS || {
-  contributionMode: false,
-  contributionModeExpected: false,
+  accountContributionEnabled: false,
+  accountContributionExpected: false,
+  contributionAdapterId: '',
+  flowContributionRuntime: {},
   contributionSource: CONTRIBUTION_SOURCE_SUB2API,
   contributionTargetGroupName: CONTRIBUTION_SUB2API_DEFAULT_GROUP_NAME,
   contributionNickname: '',
@@ -613,33 +784,95 @@ const CONTRIBUTION_RUNTIME_DEFAULTS = self.MultiPageBackgroundContributionOAuth?
 const CONTRIBUTION_RUNTIME_KEYS = self.MultiPageBackgroundContributionOAuth?.RUNTIME_KEYS
   || Object.keys(CONTRIBUTION_RUNTIME_DEFAULTS);
 
+function normalizeAccountContributionFlowId(value = '', fallback = DEFAULT_ACTIVE_FLOW_ID) {
+  return self.MultiPageFlowRegistry?.normalizeFlowId
+    ? self.MultiPageFlowRegistry.normalizeFlowId(value, fallback)
+    : (String(value || fallback || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID);
+}
+
+function normalizeAccountContributionAdapterId(flowId = DEFAULT_ACTIVE_FLOW_ID, adapterId = '') {
+  const normalizedFlowId = normalizeAccountContributionFlowId(flowId);
+  const contributionRegistry = self.MultiPageContributionRegistry || {};
+  if (typeof contributionRegistry.normalizeAdapterId === 'function') {
+    const normalizedAdapterId = contributionRegistry.normalizeAdapterId(adapterId);
+    if (normalizedAdapterId && contributionRegistry.hasContributionAdapter?.(normalizedFlowId, normalizedAdapterId)) {
+      return normalizedAdapterId;
+    }
+  }
+  if (typeof contributionRegistry.getDefaultContributionAdapterId === 'function') {
+    return contributionRegistry.getDefaultContributionAdapterId(normalizedFlowId) || '';
+  }
+  return normalizedFlowId === DEFAULT_ACTIVE_FLOW_ID ? 'openai-oauth' : '';
+}
+
+function assertAccountContributionAdapterAvailable(flowId = DEFAULT_ACTIVE_FLOW_ID, adapterId = '') {
+  const normalizedFlowId = normalizeAccountContributionFlowId(flowId);
+  const normalizedAdapterId = normalizeAccountContributionAdapterId(normalizedFlowId, adapterId);
+  const contributionRegistry = self.MultiPageContributionRegistry || {};
+  const hasAdapter = typeof contributionRegistry.hasContributionAdapter === 'function'
+    ? contributionRegistry.hasContributionAdapter(normalizedFlowId, normalizedAdapterId)
+    : (normalizedFlowId === DEFAULT_ACTIVE_FLOW_ID && normalizedAdapterId === 'openai-oauth');
+  if (!normalizedAdapterId || !hasAdapter) {
+    throw new Error('当前 flow 尚未接入账号贡献适配器。');
+  }
+  return normalizedAdapterId;
+}
+
+function buildFlowContributionRuntimePatch(currentRuntime = {}, flowId = DEFAULT_ACTIVE_FLOW_ID, adapterId = '', enabled = false) {
+  const normalizedFlowId = normalizeAccountContributionFlowId(flowId);
+  const normalizedAdapterId = normalizeAccountContributionAdapterId(normalizedFlowId, adapterId);
+  const current = currentRuntime && typeof currentRuntime === 'object' && !Array.isArray(currentRuntime)
+    ? currentRuntime
+    : {};
+  if (!enabled) {
+    return {};
+  }
+  return {
+    ...current,
+    [normalizedFlowId]: {
+      ...(current[normalizedFlowId] && typeof current[normalizedFlowId] === 'object' && !Array.isArray(current[normalizedFlowId])
+        ? current[normalizedFlowId]
+        : {}),
+      enabled: true,
+      adapterId: normalizedAdapterId,
+    },
+  };
+}
+
 function isPlusModeState(state = {}) {
   return Boolean(state?.plusModeEnabled);
 }
 
 function normalizePlusPaymentMethod(value = '') {
   const normalized = String(value || '').trim().toLowerCase();
+  const paypalHostedValue = typeof PLUS_PAYMENT_METHOD_PAYPAL_HOSTED !== 'undefined'
+    ? PLUS_PAYMENT_METHOD_PAYPAL_HOSTED
+    : 'paypal-hosted';
+  const noneValue = typeof PLUS_PAYMENT_METHOD_NONE !== 'undefined'
+    ? PLUS_PAYMENT_METHOD_NONE
+    : 'none';
+  if (normalized === noneValue || normalized === 'no-payment' || normalized === 'skip-payment') {
+    return noneValue;
+  }
+  if (normalized === paypalHostedValue || normalized === 'paypal_direct' || normalized === 'paypal-direct') {
+    return paypalHostedValue;
+  }
   if (normalized === PLUS_PAYMENT_METHOD_GPC_HELPER) {
     return PLUS_PAYMENT_METHOD_GPC_HELPER;
   }
   return normalized === PLUS_PAYMENT_METHOD_GOPAY ? PLUS_PAYMENT_METHOD_GOPAY : PLUS_PAYMENT_METHOD_PAYPAL;
 }
 
-function normalizeGpcHelperPhoneMode(value = '') {
-  const normalized = String(value || '').trim().toLowerCase();
-  return normalized === 'auto' || normalized === 'builtin' ? 'auto' : 'manual';
-}
-
-function normalizeContributionModeSource(value = '') {
+function normalizeOpenAiContributionSource(value = '') {
   const normalized = String(value || '').trim().toLowerCase();
   return normalized === CONTRIBUTION_SOURCE_SUB2API
     ? CONTRIBUTION_SOURCE_SUB2API
     : CONTRIBUTION_SOURCE_CPA;
 }
 
-function resolveContributionModeRoutingState(state = {}) {
+function resolveOpenAiContributionRoutingState(state = {}) {
   const currentStatus = String(state?.contributionStatus || '').trim().toLowerCase();
-  const currentSource = normalizeContributionModeSource(state?.contributionSource);
+  const currentSource = normalizeOpenAiContributionSource(state?.contributionSource);
   const hasActiveSession = Boolean(
     String(state?.contributionSessionId || '').trim()
     && currentStatus
@@ -668,34 +901,161 @@ function getSignupMethodForStepDefinitions(state = {}) {
   return normalizeSignupMethod(state?.resolvedSignupMethod || state?.signupMethod);
 }
 
+function buildResolvedStepDefinitionState(state = {}) {
+  const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
+  const requestedActiveFlowId = String(state?.activeFlowId || state?.flowId || '').trim().toLowerCase() || defaultFlowId;
+  const requestedSignupMethod = getSignupMethodForStepDefinitions(state);
+  const plusModeEnabled = isPlusModeState(state);
+  const plusPaymentMethod = normalizePlusPaymentMethod(state?.plusPaymentMethod);
+  const capabilityState = typeof resolveCurrentFlowCapabilities === 'function'
+    ? resolveCurrentFlowCapabilities({
+      ...state,
+      activeFlowId: requestedActiveFlowId,
+      flowId: requestedActiveFlowId,
+      plusModeEnabled,
+      plusPaymentMethod,
+      signupMethod: requestedSignupMethod,
+    }, {
+      activeFlowId: requestedActiveFlowId,
+      targetId: state?.targetId,
+      signupMethod: requestedSignupMethod,
+    })
+    : null;
+  const stepDefinitionOptions = capabilityState?.stepDefinitionOptions || {};
+  const resolvedActiveFlowId = String(stepDefinitionOptions.activeFlowId || requestedActiveFlowId).trim().toLowerCase() || defaultFlowId;
+  const resolvedSignupMethod = normalizeSignupMethod(
+    stepDefinitionOptions.signupMethod
+    || capabilityState?.effectiveSignupMethod
+    || requestedSignupMethod
+  );
+
+  return {
+    ...state,
+    activeFlowId: resolvedActiveFlowId,
+    flowId: resolvedActiveFlowId,
+    targetId: stepDefinitionOptions.targetId || capabilityState?.effectiveTargetId || state?.targetId,
+    plusModeEnabled: stepDefinitionOptions.plusModeEnabled === undefined
+      ? plusModeEnabled
+      : Boolean(stepDefinitionOptions.plusModeEnabled),
+    plusPaymentMethod,
+    plusAccountAccessStrategy: normalizePlusAccountAccessStrategy(
+      stepDefinitionOptions.plusAccountAccessStrategy
+      ?? capabilityState?.effectivePlusAccountAccessStrategy
+      ?? state?.plusAccountAccessStrategy
+    ),
+    signupMethod: resolvedSignupMethod,
+    resolvedSignupMethod: resolvedSignupMethod,
+    phoneSignupReloginAfterBindEmailEnabled: Boolean(state?.phoneSignupReloginAfterBindEmailEnabled),
+    phoneVerificationEnabled: Boolean(
+      stepDefinitionOptions.phoneVerificationEnabled
+      ?? capabilityState?.runtimeLocks?.phoneVerificationEnabled
+      ?? state?.phoneVerificationEnabled
+    ),
+  };
+}
+
 function getStepDefinitionsForState(state = {}) {
+  const resolvedState = buildResolvedStepDefinitionState(state);
   const rootScope = typeof self !== 'undefined' ? self : globalThis;
+  const applyPhoneVerificationStepVisibility = (definitions = []) => {
+    if (Boolean(resolvedState?.phoneVerificationEnabled)) {
+      return definitions;
+    }
+    const hiddenStepKeys = new Set([
+      'post-login-phone-verification',
+      'post-bound-email-phone-verification',
+    ]);
+    return (Array.isArray(definitions) ? definitions : [])
+      .filter((definition) => !hiddenStepKeys.has(String(definition?.key || '').trim()))
+      .map((definition, index) => ({
+        ...definition,
+        id: index + 1,
+        order: (index + 1) * 10,
+      }));
+  };
   if (rootScope.MultiPageStepDefinitions?.getSteps) {
     const defaultFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
-    const activeFlowId = String(state?.activeFlowId || '').trim().toLowerCase() || defaultFlowId;
+    const activeFlowId = String(resolvedState?.activeFlowId || '').trim().toLowerCase() || defaultFlowId;
     const definitions = rootScope.MultiPageStepDefinitions.getSteps({
       activeFlowId,
-      plusModeEnabled: isPlusModeState(state),
-      plusPaymentMethod: normalizePlusPaymentMethod(state?.plusPaymentMethod),
-      signupMethod: getSignupMethodForStepDefinitions(state),
-      phoneSignupReloginAfterBindEmailEnabled: Boolean(state?.phoneSignupReloginAfterBindEmailEnabled),
+      plusModeEnabled: Boolean(resolvedState?.plusModeEnabled),
+      plusPaymentMethod: normalizePlusPaymentMethod(resolvedState?.plusPaymentMethod),
+      plusAccountAccessStrategy: normalizePlusAccountAccessStrategy(resolvedState?.plusAccountAccessStrategy),
+      signupMethod: getSignupMethodForStepDefinitions(resolvedState),
+      phoneVerificationEnabled: Boolean(resolvedState?.phoneVerificationEnabled),
+      phoneSignupReloginAfterBindEmailEnabled: Boolean(resolvedState?.phoneSignupReloginAfterBindEmailEnabled),
     });
     if (Array.isArray(definitions)) {
       return definitions;
     }
   }
-  const activeFlowId = String(state?.activeFlowId || '').trim().toLowerCase();
+  const activeFlowId = String(resolvedState?.activeFlowId || '').trim().toLowerCase();
   if (activeFlowId && activeFlowId !== DEFAULT_ACTIVE_FLOW_ID) {
     return [];
   }
-  if (!isPlusModeState(state)) {
-    return NORMAL_STEP_DEFINITIONS;
+  if (!Boolean(resolvedState?.plusModeEnabled)) {
+    return applyPhoneVerificationStepVisibility(NORMAL_STEP_DEFINITIONS);
   }
-  const paymentMethod = normalizePlusPaymentMethod(state?.plusPaymentMethod);
+  const paymentMethod = normalizePlusPaymentMethod(resolvedState?.plusPaymentMethod);
+  const signupMethod = getSignupMethodForStepDefinitions(resolvedState);
+  const plusAccountAccessStrategy = normalizePlusAccountAccessStrategy(resolvedState?.plusAccountAccessStrategy);
   if (paymentMethod === PLUS_PAYMENT_METHOD_GPC_HELPER) {
-    return PLUS_GPC_STEP_DEFINITIONS;
+    if (
+      signupMethod === SIGNUP_METHOD_EMAIL
+      && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+    ) {
+      return applyPhoneVerificationStepVisibility(PLUS_GPC_SUB2API_SESSION_STEP_DEFINITIONS);
+    }
+    if (
+      signupMethod === SIGNUP_METHOD_EMAIL
+      && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+    ) {
+      return applyPhoneVerificationStepVisibility(PLUS_GPC_CPA_SESSION_STEP_DEFINITIONS);
+    }
+    return applyPhoneVerificationStepVisibility(PLUS_GPC_STEP_DEFINITIONS);
   }
-  return paymentMethod === PLUS_PAYMENT_METHOD_GOPAY ? PLUS_GOPAY_STEP_DEFINITIONS : PLUS_PAYPAL_STEP_DEFINITIONS;
+  if (paymentMethod === PLUS_PAYMENT_METHOD_GOPAY) {
+    if (
+      signupMethod === SIGNUP_METHOD_EMAIL
+      && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+    ) {
+      return applyPhoneVerificationStepVisibility(PLUS_GOPAY_SUB2API_SESSION_STEP_DEFINITIONS);
+    }
+    if (
+      signupMethod === SIGNUP_METHOD_EMAIL
+      && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+    ) {
+      return applyPhoneVerificationStepVisibility(PLUS_GOPAY_CPA_SESSION_STEP_DEFINITIONS);
+    }
+    return applyPhoneVerificationStepVisibility(PLUS_GOPAY_STEP_DEFINITIONS);
+  }
+  if (paymentMethod === PLUS_PAYMENT_METHOD_PAYPAL_HOSTED) {
+    if (signupMethod === SIGNUP_METHOD_PHONE) {
+      return applyPhoneVerificationStepVisibility(Boolean(resolvedState?.phoneSignupReloginAfterBindEmailEnabled)
+        ? PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS
+        : PLUS_PAYPAL_HOSTED_CHECKOUT_PHONE_STEP_DEFINITIONS);
+    }
+    if (plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION) {
+      return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_HOSTED_CHECKOUT_SUB2API_SESSION_STEP_DEFINITIONS);
+    }
+    if (plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION) {
+      return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_HOSTED_CHECKOUT_CPA_SESSION_STEP_DEFINITIONS);
+    }
+    return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_DEFINITIONS);
+  }
+  if (
+    signupMethod === SIGNUP_METHOD_EMAIL
+    && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION
+  ) {
+    return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_SUB2API_SESSION_STEP_DEFINITIONS);
+  }
+  if (
+    signupMethod === SIGNUP_METHOD_EMAIL
+    && plusAccountAccessStrategy === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION
+  ) {
+    return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_CPA_SESSION_STEP_DEFINITIONS);
+  }
+  return applyPhoneVerificationStepVisibility(PLUS_PAYPAL_STEP_DEFINITIONS);
 }
 
 function getStepIdsForState(state = {}) {
@@ -712,6 +1072,9 @@ function getStepIdsForState(state = {}) {
   const paymentMethod = normalizePlusPaymentMethod(state?.plusPaymentMethod);
   if (paymentMethod === PLUS_PAYMENT_METHOD_GPC_HELPER) {
     return PLUS_GPC_STEP_IDS;
+  }
+  if (paymentMethod === PLUS_PAYMENT_METHOD_PAYPAL_HOSTED) {
+    return PLUS_PAYPAL_HOSTED_CHECKOUT_STEP_IDS;
   }
   return paymentMethod === PLUS_PAYMENT_METHOD_GOPAY ? PLUS_GOPAY_STEP_IDS : PLUS_PAYPAL_STEP_IDS;
 }
@@ -734,6 +1097,74 @@ function getAuthChainStartStepId(state = {}) {
   return isPlusModeState(state) ? 10 : FINAL_OAUTH_CHAIN_START_STEP;
 }
 
+function normalizeAuthRecoveryIdentifierType(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  return normalized === 'phone' || normalized === 'email' ? normalized : '';
+}
+
+function isPhoneSignupAuthRecoveryState(state = {}) {
+  const signupMethod = String(state?.resolvedSignupMethod || state?.signupMethod || '').trim().toLowerCase();
+  return signupMethod === SIGNUP_METHOD_PHONE || signupMethod === 'phone';
+}
+
+function getPhoneSignupAuthRecoveryIdentity(state = {}) {
+  const accountIdentifierType = normalizeAuthRecoveryIdentifierType(state?.accountIdentifierType);
+  const phoneNumber = String(
+    state?.signupPhoneNumber
+    || state?.signupPhoneCompletedActivation?.phoneNumber
+    || state?.signupPhoneActivation?.phoneNumber
+    || (accountIdentifierType === 'phone' ? state?.accountIdentifier : '')
+    || ''
+  ).trim();
+  if (!phoneNumber) {
+    return null;
+  }
+  return {
+    accountIdentifierType: 'phone',
+    accountIdentifier: phoneNumber,
+    signupPhoneNumber: phoneNumber,
+    signupPhoneCompletedActivation: state?.signupPhoneCompletedActivation || null,
+    signupPhoneActivation: state?.signupPhoneActivation || null,
+  };
+}
+
+function isBoundEmailReloginAuthRecoveryNode(nodeId = '') {
+  return [
+    'relogin-bound-email',
+    'fetch-bound-email-login-code',
+    'post-bound-email-phone-verification',
+  ].includes(String(nodeId || '').trim());
+}
+
+function buildAuthLoginRecoveryState(initialState = {}, authLoginNodeId = 'oauth-login') {
+  const nodeId = String(authLoginNodeId || '').trim() || 'oauth-login';
+  const isBoundEmailRelogin = isBoundEmailReloginAuthRecoveryNode(nodeId);
+  if (isBoundEmailRelogin) {
+    return {
+      ...initialState,
+      authLoginPhase: 'bound-email-relogin',
+    };
+  }
+
+  const phoneIdentity = isPhoneSignupAuthRecoveryState(initialState)
+    ? getPhoneSignupAuthRecoveryIdentity(initialState)
+    : null;
+  if (!phoneIdentity) {
+    return {
+      ...initialState,
+      authLoginPhase: 'primary-login',
+    };
+  }
+
+  return {
+    ...initialState,
+    ...phoneIdentity,
+    authLoginPhase: 'primary-login',
+    forceLoginIdentifierType: 'phone',
+    forceEmailLogin: false,
+  };
+}
+
 function getStepDefinitionForState(step, state = {}) {
   const numericStep = Number(step);
   return getStepDefinitionsForState(state).find((definition) => Number(definition.id) === numericStep) || null;
@@ -752,21 +1183,21 @@ function getStepIdByKeyForState(stepKey, state = {}) {
 }
 
 function getNodeDefinitionsForState(state = {}) {
+  const resolvedState = buildResolvedStepDefinitionState(state);
   if (workflowEngine?.getNodesForState) {
-    return workflowEngine.getNodesForState(state);
+    return workflowEngine.getNodesForState(resolvedState);
   }
   if (self.MultiPageStepDefinitions?.getNodes) {
     return self.MultiPageStepDefinitions.getNodes({
-      ...state,
-      activeFlowId: state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID,
-      flowId: state?.flowId || state?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID,
+      ...resolvedState,
+      activeFlowId: resolvedState?.activeFlowId || resolvedState?.flowId || DEFAULT_ACTIVE_FLOW_ID,
+      flowId: resolvedState?.flowId || resolvedState?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID,
     });
   }
-  return getStepDefinitionsForState(state)
+  return getStepDefinitionsForState(resolvedState)
     .map((definition) => ({
-      legacyStepId: Number(definition?.id),
       nodeId: String(definition?.key || '').trim(),
-      displayOrder: Number.isFinite(Number(definition?.order)) ? Number(definition.order) : Number(definition?.id),
+      displayOrder: Number.isFinite(Number(definition?.id)) ? Number(definition.id) : Number(definition?.order),
       title: String(definition?.title || '').trim(),
       executeKey: String(definition?.key || '').trim(),
     }))
@@ -774,19 +1205,21 @@ function getNodeDefinitionsForState(state = {}) {
 }
 
 function getNodeIdsForState(state = {}) {
+  const resolvedState = buildResolvedStepDefinitionState(state);
   if (workflowEngine?.getNodeIdsForState) {
-    return workflowEngine.getNodeIdsForState(state);
+    return workflowEngine.getNodeIdsForState(resolvedState);
   }
-  return getNodeDefinitionsForState(state).map((definition) => definition.nodeId).filter(Boolean);
+  return getNodeDefinitionsForState(resolvedState).map((definition) => definition.nodeId).filter(Boolean);
 }
 
 function getNodeDefinitionForState(nodeId, state = {}) {
   const normalizedNodeId = String(nodeId || '').trim();
   if (!normalizedNodeId) return null;
+  const resolvedState = buildResolvedStepDefinitionState(state);
   if (workflowEngine?.getNodeById) {
-    return workflowEngine.getNodeById(normalizedNodeId, state);
+    return workflowEngine.getNodeById(normalizedNodeId, resolvedState);
   }
-  return getNodeDefinitionsForState(state).find((definition) => definition.nodeId === normalizedNodeId) || null;
+  return getNodeDefinitionsForState(resolvedState).find((definition) => definition.nodeId === normalizedNodeId) || null;
 }
 
 function getLastNodeIdForState(state = {}) {
@@ -795,17 +1228,21 @@ function getLastNodeIdForState(state = {}) {
 }
 
 function getNodeIdByStepForState(step, state = {}) {
-  const definition = getStepDefinitionForState(step, state);
-  return String(definition?.key || '').trim();
+  const numericStep = Number(step);
+  if (!Number.isInteger(numericStep) || numericStep <= 0) {
+    return '';
+  }
+  const node = getNodeDefinitionsForState(state).find((definition) => Number(definition?.displayOrder) === numericStep);
+  return String(node?.nodeId || '').trim();
 }
 
 function getStepIdByNodeIdForState(nodeId, state = {}) {
   const normalizedNodeId = String(nodeId || '').trim();
   if (!normalizedNodeId) return null;
   const node = getNodeDefinitionForState(normalizedNodeId, state);
-  const legacyStepId = Number(node?.legacyStepId);
-  if (Number.isInteger(legacyStepId) && legacyStepId > 0) {
-    return legacyStepId;
+  const displayOrder = Number(node?.displayOrder);
+  if (Number.isInteger(displayOrder) && displayOrder > 0) {
+    return displayOrder;
   }
   return getStepIdByKeyForState(normalizedNodeId, state);
 }
@@ -853,7 +1290,13 @@ function setupDeclarativeNetRequestRules() {
 // ============================================================
 
 const PERSISTED_SETTING_DEFAULTS = {
-  panelMode: 'cpa',
+  targetId: 'cpa',
+  activeFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  kiroRsUrl: String(self.MultiPageFlowRegistry?.DEFAULT_KIRO_RS_URL || '').trim(),
+  kiroRsKey: '',
+  grokWebchat2ApiUrl: '',
+  grokWebchat2ApiAdminKey: '',
+  grokWebchat2ApiPool: 'auto',
   vpsUrl: '',
   vpsPassword: '',
   localCpaStep9Mode: DEFAULT_LOCAL_CPA_STEP9_MODE,
@@ -886,6 +1329,10 @@ const PERSISTED_SETTING_DEFAULTS = {
   customPassword: '',
   plusModeEnabled: false,
   plusPaymentMethod: DEFAULT_PLUS_PAYMENT_METHOD,
+  plusAccountAccessStrategy: 'oauth',
+  hostedCheckoutVerificationUrl: '',
+  hostedCheckoutPhoneNumber: '',
+  plusHostedCheckoutOauthDelaySeconds: DEFAULT_PLUS_HOSTED_CHECKOUT_OAUTH_DELAY_SECONDS,
   paypalEmail: '',
   paypalPassword: '',
   currentPayPalAccountId: '',
@@ -893,55 +1340,22 @@ const PERSISTED_SETTING_DEFAULTS = {
   gopayPhone: '',
   gopayOtp: '',
   gopayPin: '',
-  gopayHelperApiUrl: DEFAULT_GPC_HELPER_API_URL,
-  gopayHelperApiKey: '',
-  gopayHelperCardKey: '',
-  gopayHelperPhoneMode: 'manual',
-  gopayHelperPhoneNumber: '',
-  gopayHelperCountryCode: '+86',
-  gopayHelperPin: '',
-  gopayHelperOtpChannel: 'whatsapp',
-  gopayHelperLocalSmsHelperEnabled: false,
-  gopayHelperLocalSmsHelperUrl: 'http://127.0.0.1:18767',
-  gopayHelperLocalSmsTimeoutSeconds: 90,
-  gopayHelperLocalSmsPollIntervalSeconds: 2,
-  gopayHelperReferenceId: '',
-  gopayHelperGoPayGuid: '',
-  gopayHelperRedirectUrl: '',
-  gopayHelperNextAction: '',
-  gopayHelperFlowId: '',
-  gopayHelperChallengeId: '',
-  gopayHelperStartPayload: null,
-  gopayHelperTaskId: '',
-  gopayHelperTaskStatus: '',
-  gopayHelperStatusText: '',
-  gopayHelperRemoteStage: '',
-  gopayHelperApiWaitingFor: '',
-  gopayHelperApiInputDeadlineAt: '',
-  gopayHelperApiInputWaitSeconds: 0,
-  gopayHelperLastInputError: '',
-  gopayHelperOtpInvalidCount: 0,
-  gopayHelperFailureStage: '',
-  gopayHelperFailureDetail: '',
-  gopayHelperTaskPayload: null,
-  gopayHelperTaskProgressSignature: '',
-  gopayHelperTaskProgressAt: 0,
-  gopayHelperTaskProgressTaskId: '',
-  gopayHelperBalance: '',
-  gopayHelperBalancePayload: null,
-  gopayHelperBalanceUpdatedAt: 0,
-  gopayHelperBalanceError: '',
-  gopayHelperRemainingUses: 0,
-  gopayHelperAutoModeEnabled: false,
-  gopayHelperApiKeyStatus: '',
+  gpcBaseUrl: DEFAULT_GPC_BASE_URL,
+  gpcCardKey: '',
+  gpcBalance: '',
+  gpcBalancePayload: null,
+  gpcBalanceUpdatedAt: 0,
+  gpcBalanceError: '',
+  gpcRemainingUses: 0,
+  gpcCardStatus: '',
+  gpcPageStatus: '',
+  gpcPageStatusText: '',
   autoRunSkipFailures: false,
   autoRunFallbackThreadIntervalMinutes: 0,
-  oauthFlowTimeoutEnabled: true,
-  autoRunDelayEnabled: false,
   operationDelayEnabled: true,
-  autoRunDelayMinutes: 30,
   autoStepDelaySeconds: null,
   step6CookieCleanupEnabled: false,
+  stepExecutionRangeByFlow: {},
   phoneVerificationEnabled: false,
   phoneSignupReloginAfterBindEmailEnabled: false,
   phoneSmsReuseEnabled: DEFAULT_HERO_SMS_REUSE_ENABLED,
@@ -959,6 +1373,8 @@ const PERSISTED_SETTING_DEFAULTS = {
   mailProvider: '163',
   mail2925Mode: DEFAULT_MAIL_2925_MODE,
   mail2925UseAccountPool: false,
+  customMailReceiveMode: DEFAULT_CUSTOM_MAIL_RECEIVE_MODE,
+  customMailHelperBaseUrl: DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL,
   emailGenerator: 'duck',
   customMailProviderPool: [],
   customEmailPool: [],
@@ -994,6 +1410,8 @@ const PERSISTED_SETTING_DEFAULTS = {
   cloudflareTempEmailLookupMode: DEFAULT_CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE,
   cloudflareTempEmailReceiveMailbox: '',
   cloudflareTempEmailUseRandomSubdomain: false,
+  cloudflareTempEmailUseFixedSubdomain: false,
+  cloudflareTempEmailSubdomainPrefix: '',
   cloudflareTempEmailDomain: '',
   cloudflareTempEmailDomains: [],
   cloudMailBaseUrl: '',
@@ -1003,6 +1421,8 @@ const PERSISTED_SETTING_DEFAULTS = {
   cloudMailReceiveMailbox: '',
   cloudMailDomain: '',
   cloudMailDomains: [],
+  yydsMailApiKey: '',
+  yydsMailBaseUrl: DEFAULT_YYDS_MAIL_BASE_URL,
   hotmailAccounts: [],
   mail2925Accounts: [],
   paypalAccounts: [],
@@ -1010,6 +1430,7 @@ const PERSISTED_SETTING_DEFAULTS = {
   heroSmsApiKey: '',
   heroSmsReuseEnabled: DEFAULT_HERO_SMS_REUSE_ENABLED,
   heroSmsAcquirePriority: DEFAULT_HERO_SMS_ACQUIRE_PRIORITY,
+  heroSmsOperator: DEFAULT_HERO_SMS_OPERATOR,
   heroSmsMinPrice: '',
   heroSmsMaxPrice: '',
   heroSmsPreferredPrice: '',
@@ -1028,10 +1449,61 @@ const PERSISTED_SETTING_DEFAULTS = {
   nexSmsApiKey: '',
   nexSmsCountryOrder: [...DEFAULT_NEX_SMS_COUNTRY_ORDER],
   nexSmsServiceCode: DEFAULT_NEX_SMS_SERVICE_CODE,
+  madaoBaseUrl: DEFAULT_MADAO_BASE_URL,
+  madaoHttpSecret: '',
+  madaoMode: DEFAULT_MADAO_MODE,
+  madaoRoutingPlanId: '',
+  madaoProviderId: '',
+  madaoCountry: '',
+  madaoOperator: '',
+  madaoAutoPickCountry: true,
+  madaoReusePhone: true,
+  madaoMinPrice: '',
+  madaoMaxPrice: '',
   phonePreferredActivation: null,
 };
 
 const PERSISTED_SETTING_KEYS = Object.keys(PERSISTED_SETTING_DEFAULTS);
+const PERSISTED_SETTINGS_SCHEMA_KEYS = ['settingsSchemaVersion', 'settingsState'];
+const SETTINGS_SCHEMA_VIEW_KEYS = Object.freeze([
+  'activeFlowId',
+  'targetId',
+  'vpsUrl',
+  'vpsPassword',
+  'localCpaStep9Mode',
+  'sub2apiUrl',
+  'sub2apiEmail',
+  'sub2apiPassword',
+  'sub2apiGroupName',
+  'sub2apiGroupNames',
+  'sub2apiAccountPriority',
+  'sub2apiDefaultProxyName',
+  'codex2apiUrl',
+  'codex2apiAdminKey',
+  'customPassword',
+  'signupMethod',
+  'phoneVerificationEnabled',
+  'phoneSignupReloginAfterBindEmailEnabled',
+  'plusModeEnabled',
+  'plusPaymentMethod',
+  'plusAccountAccessStrategy',
+  'hostedCheckoutVerificationUrl',
+  'hostedCheckoutPhoneNumber',
+  'plusHostedCheckoutOauthDelaySeconds',
+  'mailProvider',
+  'customMailReceiveMode',
+  'customMailHelperBaseUrl',
+  'ipProxyEnabled',
+  'ipProxyService',
+  'ipProxyMode',
+  'kiroRsUrl',
+  'kiroRsKey',
+  'grokWebchat2ApiUrl',
+  'grokWebchat2ApiAdminKey',
+  'grokWebchat2ApiPool',
+  'stepExecutionRangeByFlow',
+]);
+const SETTINGS_SCHEMA_VIEW_KEY_SET = new Set(SETTINGS_SCHEMA_VIEW_KEYS);
 const SETTINGS_EXPORT_SCHEMA_VERSION = 1;
 const SETTINGS_EXPORT_FILENAME_PREFIX = 'multipage-settings';
 const STEP6_REGISTRATION_SUCCESS_WAIT_MS = 20000;
@@ -1045,91 +1517,14 @@ const DEFAULT_STATE = {
   nodeStatuses: { ...DEFAULT_NODE_STATUSES },
   runtimeState: runtimeStateHelpers?.buildDefaultRuntimeState?.() || null,
   ...CONTRIBUTION_RUNTIME_DEFAULTS,
-  oauthUrl: null, // 运行时抓取到的 OAuth 地址，不要手动预填。
-  resolvedSignupMethod: null, // 当前自动轮次冻结后的实际注册方式。
-  accountIdentifierType: null,
-  accountIdentifier: '',
-  registrationEmailState: { ...DEFAULT_REGISTRATION_EMAIL_STATE },
-  email: null, // 运行时邮箱，由程序自动获取并写入，不能手动预填。
-  password: null, // 运行时实际密码，由 customPassword 或程序自动生成后写入。
   accounts: [], // 已生成账号记录：{ email, password, createdAt }。
   accountRunHistory: [], // 账号运行历史快照，实际持久化在 chrome.storage.local。
   manualAliasUsage: {},
   preservedAliases: {},
   icloudAliasCache: [],
   icloudAliasCacheAt: 0,
-  lastEmailTimestamp: null, // 最近一次获取到邮箱数据的运行时时间戳。
-  lastSignupCode: null, // 注册验证码，运行时由程序自动读取并写入。
-  lastLoginCode: null, // 登录验证码，运行时由程序自动读取并写入。
-  localhostUrl: null, // 运行时捕获到的 localhost 回调地址，不要手动预填。
-  cpaOAuthState: null, // CPA OAuth state。
-  cpaManagementOrigin: null, // CPA 管理接口 origin。
-  sub2apiSessionId: null, // SUB2API OpenAI Auth 会话 ID。
-  sub2apiOAuthState: null, // SUB2API OpenAI Auth state。
-  sub2apiGroupId: null, // SUB2API 目标分组 ID。
-  sub2apiGroupIds: [], // SUB2API 多目标分组 ID。
-  sub2apiDraftName: null, // SUB2API 本轮预生成的账号名称。
-  sub2apiProxyId: null, // SUB2API 本轮使用的代理 ID。
-  codex2apiSessionId: null, // Codex2API OAuth 会话 ID。
-  codex2apiOAuthState: null, // Codex2API OAuth state。
-  plusCheckoutTabId: null, // Plus checkout / PayPal 标签页 ID。
-  automationWindowId: null, // 当前任务锁定的浏览器窗口 ID，避免新标签页跑到其它窗口。
-  plusCheckoutUrl: null, // Plus checkout 运行时短链，不写入持久配置。
-  plusCheckoutCountry: 'DE',
-  plusCheckoutCurrency: 'EUR',
-  plusCheckoutSource: '',
-  plusBillingCountryText: '',
-  plusBillingAddress: null,
-  plusPaypalApprovedAt: null,
-  plusGoPayApprovedAt: null,
-  plusReturnUrl: '',
-  plusManualConfirmationPending: false,
-  plusManualConfirmationRequestId: '',
-  plusManualConfirmationStep: 0,
-  plusManualConfirmationMethod: '',
-  plusManualConfirmationTitle: '',
-  plusManualConfirmationMessage: '',
-  gopayHelperReferenceId: '',
-  gopayHelperGoPayGuid: '',
-  gopayHelperRedirectUrl: '',
-  gopayHelperNextAction: '',
-  gopayHelperFlowId: '',
-  gopayHelperChallengeId: '',
-  gopayHelperStartPayload: null,
-  gopayHelperTaskId: '',
-  gopayHelperTaskStatus: '',
-  gopayHelperStatusText: '',
-  gopayHelperRemoteStage: '',
-  gopayHelperApiWaitingFor: '',
-  gopayHelperApiInputDeadlineAt: '',
-  gopayHelperApiInputWaitSeconds: 0,
-  gopayHelperLastInputError: '',
-  gopayHelperOtpInvalidCount: 0,
-  gopayHelperFailureStage: '',
-  gopayHelperFailureDetail: '',
-  gopayHelperTaskPayload: null,
-  gopayHelperOrderCreatedAt: 0,
-  gopayHelperTaskProgressSignature: '',
-  gopayHelperTaskProgressAt: 0,
-  gopayHelperTaskProgressTaskId: '',
-  gopayHelperPinPayload: null,
-  gopayHelperResolvedOtp: '',
-  gopayHelperOtpRequestId: '',
-  gopayHelperOtpReferenceId: '',
-  flowStartTime: null, // 当前流程开始时间。
-  tabRegistry: {}, // 程序维护的标签页注册表。
-  sourceLastUrls: {}, // 各来源页面最近一次打开的地址记录。
   logs: [], // 侧边栏展示的运行日志。
   ...PERSISTED_SETTING_DEFAULTS, // 合并 chrome.storage.local 中持久化保存的用户配置。
-  ipProxyApiPool: [],
-  ipProxyApiCurrentIndex: 0,
-  ipProxyApiCurrent: null,
-  ipProxyAccountPool: [],
-  ipProxyAccountCurrentIndex: 0,
-  ipProxyAccountCurrent: null,
-  ipProxyPool: [],
-  ipProxyCurrentIndex: 0,
-  ipProxyCurrent: null,
   luckmailApiKey: '',
   luckmailBaseUrl: DEFAULT_LUCKMAIL_BASE_URL,
   luckmailEmailType: DEFAULT_LUCKMAIL_EMAIL_TYPE,
@@ -1137,22 +1532,6 @@ const DEFAULT_STATE = {
   luckmailUsedPurchases: {},
   luckmailPreserveTagId: 0,
   luckmailPreserveTagName: DEFAULT_LUCKMAIL_PRESERVE_TAG_NAME,
-  currentLuckmailPurchase: null,
-  currentLuckmailMailCursor: null,
-  currentPhoneActivation: null,
-  phoneNumber: '',
-  currentPhoneVerificationCode: '',
-  currentPhoneVerificationCountdownEndsAt: 0,
-  currentPhoneVerificationCountdownWindowIndex: 0,
-  currentPhoneVerificationCountdownWindowTotal: 0,
-  reusablePhoneActivation: null,
-  freeReusablePhoneActivation: null,
-  phoneReusableActivationPool: [],
-  signupPhoneNumber: '',
-  signupPhoneActivation: null,
-  signupPhoneCompletedActivation: null,
-  signupPhoneVerificationRequestedAt: null,
-  signupPhoneVerificationPurpose: '',
   heroSmsLastPriceTiers: [],
   heroSmsLastPriceCountryId: 0,
   heroSmsLastPriceCountryLabel: '',
@@ -1166,7 +1545,6 @@ const DEFAULT_STATE = {
   autoRunAttemptRun: 0, // 当前轮次的重试序号。
   autoRunSessionId: 0,
   autoRunRoundSummaries: [], // 自动运行轮次摘要。
-  scheduledAutoRunAt: null, // 自动运行计划启动时间戳。
   autoRunTimerPlan: null, // 自动运行可恢复计时计划快照。
   autoRunCountdownAt: null,
   autoRunCountdownTitle: '',
@@ -1196,17 +1574,6 @@ const DEFAULT_STATE = {
   ipProxyAppliedExitSource: '',
 };
 
-function normalizeAutoRunDelayMinutes(value) {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) {
-    return PERSISTED_SETTING_DEFAULTS.autoRunDelayMinutes;
-  }
-  return Math.min(
-    AUTO_RUN_DELAY_MAX_MINUTES,
-    Math.max(AUTO_RUN_DELAY_MIN_MINUTES, Math.floor(numeric))
-  );
-}
-
 function normalizeAutoRunFallbackThreadIntervalMinutes(value) {
   const rawValue = String(value ?? '').trim();
   if (!rawValue) {
@@ -1219,7 +1586,7 @@ function normalizeAutoRunFallbackThreadIntervalMinutes(value) {
   }
 
   return Math.min(
-    AUTO_RUN_DELAY_MAX_MINUTES,
+    1440,
     Math.max(0, Math.floor(numeric))
   );
 }
@@ -1409,6 +1776,21 @@ function normalizeHeroSmsAcquirePriority(value = '') {
   return HERO_SMS_ACQUIRE_PRIORITY_COUNTRY;
 }
 
+function normalizeHeroSmsOperator(value = '', fallback = DEFAULT_HERO_SMS_OPERATOR) {
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+  if (normalized) {
+    return normalized;
+  }
+  const fallbackNormalized = String(fallback || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+  return fallbackNormalized || DEFAULT_HERO_SMS_OPERATOR;
+}
+
 function normalizeHeroSmsCountryFallback(value = []) {
   const source = Array.isArray(value)
     ? value
@@ -1465,6 +1847,9 @@ function normalizePhoneSmsProvider(value = '') {
   }
   if (normalized === PHONE_SMS_PROVIDER_NEXSMS) {
     return PHONE_SMS_PROVIDER_NEXSMS;
+  }
+  if (normalized === PHONE_SMS_PROVIDER_MADAO) {
+    return PHONE_SMS_PROVIDER_MADAO;
   }
   return PHONE_SMS_PROVIDER_HERO_SMS;
 }
@@ -1538,7 +1923,7 @@ function resolveCurrentFlowCapabilities(state = {}, options = {}) {
   }
   return registry.resolveSidepanelCapabilities({
     activeFlowId: options?.activeFlowId ?? state?.activeFlowId,
-    panelMode: options?.panelMode ?? state?.panelMode,
+    targetId: options?.targetId ?? state?.targetId,
     signupMethod: options?.signupMethod ?? state?.signupMethod,
     state,
   });
@@ -1551,7 +1936,7 @@ function validateAutoRunStartState(state = {}, options = {}) {
   }
   return registry.validateAutoRunStart({
     activeFlowId: options?.activeFlowId ?? state?.activeFlowId,
-    panelMode: options?.panelMode ?? state?.panelMode,
+    targetId: options?.targetId ?? state?.targetId,
     signupMethod: options?.signupMethod ?? state?.signupMethod,
     state,
   });
@@ -1570,7 +1955,7 @@ function validateModeSwitchState(state = {}, options = {}) {
   return registry.validateModeSwitch({
     activeFlowId: options?.activeFlowId ?? state?.activeFlowId,
     changedKeys: options?.changedKeys,
-    panelMode: options?.panelMode ?? state?.panelMode,
+    targetId: options?.targetId ?? state?.targetId,
     signupMethod: options?.signupMethod ?? state?.signupMethod,
     state,
   });
@@ -1587,7 +1972,7 @@ function canUsePhoneSignup(state = {}) {
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
           activeFlowId: state?.activeFlowId,
-          panelMode: state?.panelMode,
+          targetId: state?.targetId,
           signupMethod: state?.signupMethod,
           state,
         })
@@ -1598,7 +1983,7 @@ function canUsePhoneSignup(state = {}) {
   }
   return Boolean(state?.phoneVerificationEnabled)
     && !Boolean(state?.plusModeEnabled)
-    && !Boolean(state?.contributionMode);
+    && !Boolean(state?.accountContributionEnabled);
 }
 
 function resolveSignupMethod(state = {}) {
@@ -1617,7 +2002,7 @@ function resolveSignupMethod(state = {}) {
       return registry?.resolveSidepanelCapabilities
         ? registry.resolveSidepanelCapabilities({
           activeFlowId: state?.activeFlowId,
-          panelMode: state?.panelMode,
+          targetId: state?.targetId,
           signupMethod: method,
           state,
         })
@@ -1645,7 +2030,6 @@ function isPhoneSignupIdentityStateForReuse(state = {}) {
   const runtimeActive = (
     (typeof isAutoRunLockedState === 'function' && isAutoRunLockedState(state))
     || (typeof isAutoRunPausedState === 'function' && isAutoRunPausedState(state))
-    || (typeof isAutoRunScheduledState === 'function' && isAutoRunScheduledState(state))
     || Boolean(state?.autoRunning)
   );
   if (!runtimeActive) {
@@ -1682,10 +2066,33 @@ function normalizePlusPaymentMethod(value = '') {
     return rootScope.GoPayUtils.normalizePlusPaymentMethod(value);
   }
   const normalized = String(value || '').trim().toLowerCase();
+  const paypalHostedValue = typeof PLUS_PAYMENT_METHOD_PAYPAL_HOSTED !== 'undefined'
+    ? PLUS_PAYMENT_METHOD_PAYPAL_HOSTED
+    : 'paypal-hosted';
+  const noneValue = typeof PLUS_PAYMENT_METHOD_NONE !== 'undefined'
+    ? PLUS_PAYMENT_METHOD_NONE
+    : 'none';
+  if (normalized === noneValue || normalized === 'no-payment' || normalized === 'skip-payment') {
+    return noneValue;
+  }
+  if (normalized === paypalHostedValue || normalized === 'paypal_direct' || normalized === 'paypal-direct') {
+    return paypalHostedValue;
+  }
   if (normalized === PLUS_PAYMENT_METHOD_GPC_HELPER) {
     return PLUS_PAYMENT_METHOD_GPC_HELPER;
   }
   return normalized === PLUS_PAYMENT_METHOD_GOPAY ? PLUS_PAYMENT_METHOD_GOPAY : PLUS_PAYMENT_METHOD_PAYPAL;
+}
+
+function normalizePlusAccountAccessStrategy(value = '') {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_SUB2API_CODEX_SESSION;
+  }
+  if (normalized === PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION) {
+    return PLUS_ACCOUNT_ACCESS_STRATEGY_CPA_CODEX_SESSION;
+  }
+  return PLUS_ACCOUNT_ACCESS_STRATEGY_OAUTH;
 }
 
 function normalizeFiveSimCountryId(value, fallback = FIVE_SIM_COUNTRY_ID) {
@@ -1790,6 +2197,63 @@ function normalizeNexSmsServiceCode(value = '', fallback = DEFAULT_NEX_SMS_SERVI
     .toLowerCase()
     .replace(/[^a-z0-9_-]/g, '');
   return fallbackNormalized || DEFAULT_NEX_SMS_SERVICE_CODE;
+}
+
+function normalizeMaDaoBaseUrl(value = '') {
+  const normalized = normalizeLocalHttpBaseUrl(value, DEFAULT_MADAO_BASE_URL);
+  try {
+    const parsed = new URL(normalized);
+    parsed.pathname = parsed.pathname.replace(
+      /\/api\/(?:acquire|poll|release|routing\/replace)$/i,
+      ''
+    );
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString().replace(/\/$/, '');
+  } catch {
+    return DEFAULT_MADAO_BASE_URL;
+  }
+}
+
+function normalizeMaDaoMode(value = '') {
+  return String(value || '').trim().toLowerCase() === 'direct' ? 'direct' : DEFAULT_MADAO_MODE;
+}
+
+function normalizeMaDaoIdentifier(value = '') {
+  return String(value || '').trim();
+}
+
+function normalizeMaDaoProviderId(value = '') {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
+}
+
+function normalizeMaDaoCountry(value = '') {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) {
+    return '';
+  }
+  const lowered = trimmed.toLowerCase();
+  if (lowered === 'any' || lowered === 'local') {
+    return lowered;
+  }
+  if (/^[a-z]{2}$/i.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  return lowered.replace(/[^a-z0-9_-]+/g, '');
+}
+
+function normalizeMaDaoPrice(value = '') {
+  return normalizeHeroSmsMaxPrice(value);
+}
+
+function normalizeMaDaoOperator(value = '') {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '');
 }
 
 function normalizePhonePreferredActivation(value) {
@@ -1924,9 +2388,6 @@ function normalizeRunCount(value) {
 
 function normalizeAutoRunTimerKind(value = '') {
   const normalized = String(value || '').trim().toLowerCase();
-  if (normalized === AUTO_RUN_TIMER_KIND_SCHEDULED_START) {
-    return AUTO_RUN_TIMER_KIND_SCHEDULED_START;
-  }
   if (normalized === AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS) {
     return AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS;
   }
@@ -2006,22 +2467,6 @@ function normalizeAutoRunTimerPlan(plan) {
   const countdownTitle = String(plan.countdownTitle || '').trim();
   const countdownNote = String(plan.countdownNote || '').trim();
 
-  if (kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START) {
-    return {
-      kind,
-      fireAt,
-      totalRuns,
-      autoRunSkipFailures,
-      mode,
-      currentRun: 0,
-      attemptRun: 0,
-      autoRunSessionId,
-      roundSummaries: [],
-      countdownTitle: countdownTitle || '已计划自动运行',
-      countdownNote: countdownNote || `计划于 ${formatAutoRunScheduleTime(fireAt)} 开始`,
-    };
-  }
-
   if (kind === AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS) {
     const normalizedCurrentRun = Math.max(1, Math.min(totalRuns, currentRun));
     const normalizedAttemptRun = Math.max(1, attemptRun);
@@ -2062,28 +2507,11 @@ function normalizeAutoRunTimerPlanFromState(state = {}) {
   if (directPlan) {
     return directPlan;
   }
-
-  if (state.autoRunPhase !== 'scheduled') {
-    return null;
-  }
-
-  const legacyScheduledAt = Number(state.scheduledAutoRunAt);
-  if (!Number.isFinite(legacyScheduledAt)) {
-    return null;
-  }
-
-  return normalizeAutoRunTimerPlan({
-    kind: AUTO_RUN_TIMER_KIND_SCHEDULED_START,
-    fireAt: legacyScheduledAt,
-    totalRuns: state.scheduledAutoRunPlan?.totalRuns ?? state.autoRunTotalRuns,
-    autoRunSkipFailures: state.scheduledAutoRunPlan?.autoRunSkipFailures ?? state.autoRunSkipFailures,
-    autoRunSessionId: state.autoRunSessionId,
-    mode: state.scheduledAutoRunPlan?.mode,
-  });
+  return null;
 }
 
 function getAutoRunTimerPlanPhase(kind = '') {
-  return kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START ? 'scheduled' : 'waiting_interval';
+  return 'waiting_interval';
 }
 
 function getAutoRunTimerStatusPayload(plan) {
@@ -2099,7 +2527,6 @@ function getAutoRunTimerStatusPayload(plan) {
     totalRuns: normalizedPlan.totalRuns,
     attemptRun: normalizedPlan.attemptRun,
     sessionId: normalizedPlan.autoRunSessionId,
-    scheduledAt: phase === 'scheduled' ? normalizedPlan.fireAt : null,
     countdownAt: normalizedPlan.fireAt,
     countdownTitle: normalizedPlan.countdownTitle,
     countdownNote: normalizedPlan.countdownNote,
@@ -2114,6 +2541,9 @@ function normalizeEmailGenerator(value = '') {
   const gmailAliasGenerator = typeof GMAIL_ALIAS_GENERATOR === 'string'
     ? GMAIL_ALIAS_GENERATOR
     : 'gmail-alias';
+  const yydsMailGenerator = typeof YYDS_MAIL_GENERATOR === 'string'
+    ? YYDS_MAIL_GENERATOR
+    : 'yyds-mail';
   if (normalized === 'custom' || normalized === 'manual') {
     return 'custom';
   }
@@ -2129,6 +2559,7 @@ function normalizeEmailGenerator(value = '') {
   if (normalized === 'cloudflare') return 'cloudflare';
   if (normalized === CLOUDFLARE_TEMP_EMAIL_GENERATOR) return CLOUDFLARE_TEMP_EMAIL_GENERATOR;
   if (normalized === 'cloudmail') return 'cloudmail';
+  if (normalized === yydsMailGenerator) return yydsMailGenerator;
   return 'duck';
 }
 
@@ -2303,6 +2734,15 @@ async function markCurrentRegistrationAccountUsed(state = {}, options = {}) {
     }
   }
 
+  if (typeof isYydsMailProvider === 'function' && isYydsMailProvider(latestState)) {
+    const currentInbox = normalizeYydsMailCurrentInbox(latestState.currentYydsMailInbox);
+    if (currentInbox?.address) {
+      await clearYydsMailRuntimeState({ clearEmail: true });
+      await addLog(`${reasonPrefix}：YYDS Mail 邮箱 ${currentInbox.address} 运行态已清空。`, options.level || 'warn');
+      updated = true;
+    }
+  }
+
   if (String(latestState.mailProvider || '').trim().toLowerCase() === '2925' && latestState.currentMail2925AccountId) {
     await patchMail2925Account(latestState.currentMail2925AccountId, {
       lastUsedAt: Date.now(),
@@ -2355,6 +2795,9 @@ function normalizePanelMode(value = '') {
 
 function normalizeMailProvider(value = '') {
   const normalized = String(value || '').trim().toLowerCase();
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
   switch (normalized) {
     case 'custom':
     case ICLOUD_PROVIDER:
@@ -2363,6 +2806,7 @@ function normalizeMailProvider(value = '') {
     case LUCKMAIL_PROVIDER:
     case CLOUDFLARE_TEMP_EMAIL_PROVIDER:
     case CLOUD_MAIL_PROVIDER:
+    case yydsMailProvider:
     case '163':
     case '163-vip':
     case '126':
@@ -2421,6 +2865,35 @@ function normalizeMail2925Mode(value = '') {
   return String(value || '').trim().toLowerCase() === MAIL_2925_MODE_RECEIVE
     ? MAIL_2925_MODE_RECEIVE
     : DEFAULT_MAIL_2925_MODE;
+}
+
+function normalizeCustomMailReceiveMode(value = '') {
+  return String(value || '').trim().toLowerCase() === CUSTOM_MAIL_RECEIVE_MODE_HELPER
+    ? CUSTOM_MAIL_RECEIVE_MODE_HELPER
+    : DEFAULT_CUSTOM_MAIL_RECEIVE_MODE;
+}
+
+function normalizeCustomMailHelperBaseUrl(value = '') {
+  const trimmed = String(value || '').trim();
+  const candidate = trimmed || DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  try {
+    const parsed = new URL(candidate);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      return DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+    }
+    parsed.hash = '';
+    parsed.search = '';
+    parsed.pathname = parsed.pathname.replace(/\/+$/, '');
+    const path = parsed.pathname === '/' ? '' : parsed.pathname;
+    return `${parsed.origin}${path}` || DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  } catch {
+    return DEFAULT_CUSTOM_MAIL_HELPER_BASE_URL;
+  }
+}
+
+function shouldUseCustomMailHelper(state = {}) {
+  return isCustomMailProvider(state)
+    && normalizeCustomMailReceiveMode(state?.customMailReceiveMode) === CUSTOM_MAIL_RECEIVE_MODE_HELPER;
 }
 
 function normalizeCloudflareTempEmailLookupMode(value = '') {
@@ -2529,15 +3002,24 @@ function getHotmailServiceSettings(state = {}) {
 }
 
 function getCloudflareTempEmailConfig(state = {}) {
-  return {
+  const useFixedSubdomain = Boolean(state.cloudflareTempEmailUseFixedSubdomain);
+  const subdomainPrefix = normalizeCloudflareTempEmailSubdomainPrefix(state.cloudflareTempEmailSubdomainPrefix);
+  const domain = normalizeCloudflareTempEmailDomain(state.cloudflareTempEmailDomain);
+  const config = {
     baseUrl: normalizeCloudflareTempEmailBaseUrl(state.cloudflareTempEmailBaseUrl),
     adminAuth: String(state.cloudflareTempEmailAdminAuth || ''),
     customAuth: String(state.cloudflareTempEmailCustomAuth || ''),
     lookupMode: normalizeCloudflareTempEmailLookupMode(state.cloudflareTempEmailLookupMode),
     receiveMailbox: normalizeCloudflareTempEmailReceiveMailbox(state.cloudflareTempEmailReceiveMailbox),
-    useRandomSubdomain: Boolean(state.cloudflareTempEmailUseRandomSubdomain),
-    domain: normalizeCloudflareTempEmailDomain(state.cloudflareTempEmailDomain),
+    useRandomSubdomain: useFixedSubdomain ? false : Boolean(state.cloudflareTempEmailUseRandomSubdomain),
+    useFixedSubdomain,
+    subdomainPrefix,
+    domain,
     domains: normalizeCloudflareTempEmailDomains(state.cloudflareTempEmailDomains),
+  };
+  return {
+    ...config,
+    effectiveDomain: buildCloudflareTempEmailEffectiveDomain(config),
   };
 }
 
@@ -2547,6 +3029,20 @@ function normalizeCloudflareTempEmailReceiveMailbox(value = '') {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : '';
 }
 
+function resolveCloudflareTempEmailEffectiveLookupMode(state = {}, lookupMode = '', originalRecipient = '') {
+  const mailProvider = String(state?.mailProvider || '').trim().toLowerCase();
+  const emailGenerator = String(state?.emailGenerator || '').trim().toLowerCase();
+  const normalizedLookupMode = normalizeCloudflareTempEmailLookupMode(lookupMode);
+  const normalizedOriginalRecipient = normalizeCloudflareTempEmailReceiveMailbox(originalRecipient);
+  const canUseRegistrationLookup = mailProvider === CLOUDFLARE_TEMP_EMAIL_PROVIDER
+    && emailGenerator !== CLOUDFLARE_TEMP_EMAIL_GENERATOR
+    && normalizedLookupMode === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
+    && Boolean(normalizedOriginalRecipient);
+  return canUseRegistrationLookup
+    ? CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
+    : CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_RECEIVE_MAILBOX;
+}
+
 function resolveCloudflareTempEmailPollTargetEmail(state = {}, pollPayload = {}, config = getCloudflareTempEmailConfig(state)) {
   const configuredReceiveMailbox = normalizeCloudflareTempEmailReceiveMailbox(config.receiveMailbox);
   const mailProvider = String(state?.mailProvider || '').trim().toLowerCase();
@@ -2554,11 +3050,14 @@ function resolveCloudflareTempEmailPollTargetEmail(state = {}, pollPayload = {},
   const shouldPreferConfiguredReceiveMailbox = mailProvider === 'cloudflare-temp-email'
     && emailGenerator !== 'cloudflare-temp-email';
   const requestedTarget = normalizeCloudflareTempEmailReceiveMailbox(pollPayload.targetEmail);
-  if (
-    shouldPreferConfiguredReceiveMailbox
-    && normalizeCloudflareTempEmailLookupMode(config.lookupMode) === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
-  ) {
-    return requestedTarget || normalizeCloudflareTempEmailReceiveMailbox(state.email);
+  const registrationEmail = normalizeCloudflareTempEmailReceiveMailbox(state.email);
+  const effectiveLookupMode = resolveCloudflareTempEmailEffectiveLookupMode(
+    state,
+    config.lookupMode,
+    requestedTarget || registrationEmail
+  );
+  if (effectiveLookupMode === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL) {
+    return requestedTarget || registrationEmail;
   }
 
   if (shouldPreferConfiguredReceiveMailbox && configuredReceiveMailbox) {
@@ -2569,7 +3068,7 @@ function resolveCloudflareTempEmailPollTargetEmail(state = {}, pollPayload = {},
     return requestedTarget;
   }
 
-  return normalizeCloudflareTempEmailReceiveMailbox(state.email);
+  return registrationEmail;
 }
 
 const cloudMailProvider = self.MultiPageBackgroundCloudMailProvider.createCloudMailProvider({
@@ -2600,6 +3099,32 @@ const {
   pollCloudMailVerificationCode,
   resolveCloudMailPollTargetEmail,
 } = cloudMailProvider;
+const yydsMailProvider = self.MultiPageBackgroundYydsMailProvider.createYydsMailProvider({
+  addLog,
+  buildYydsMailHeaders,
+  DEFAULT_YYDS_MAIL_BASE_URL,
+  getState,
+  joinYydsMailUrl,
+  normalizeYydsMailAddress,
+  normalizeYydsMailApiKey,
+  normalizeYydsMailBaseUrl,
+  normalizeYydsMailCurrentInbox,
+  normalizeYydsMailInbox,
+  normalizeYydsMailMessageDetail,
+  normalizeYydsMailMessages,
+  persistRegistrationEmailState,
+  pickVerificationMessageWithTimeFallback,
+  setEmailState,
+  setState,
+  sleepWithStop,
+  throwIfStopped,
+  YYDS_MAIL_PROVIDER,
+});
+const {
+  clearYydsMailRuntimeState,
+  fetchYydsMailAddress,
+  pollYydsMailVerificationCode,
+} = yydsMailProvider;
 
 function normalizeSub2ApiGroupNames(value = '') {
   const source = Array.isArray(value)
@@ -2631,10 +3156,100 @@ function normalizeSub2ApiAccountPriority(value, fallback = DEFAULT_SUB2API_ACCOU
   return numeric;
 }
 
+function isPlainObjectValue(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function normalizeStepExecutionRangeFlowId(value = '', fallback = DEFAULT_ACTIVE_FLOW_ID) {
+  const normalized = String(value || '').trim().toLowerCase();
+  if (normalized === 'codex') {
+    return DEFAULT_ACTIVE_FLOW_ID;
+  }
+  const fallbackValue = String(fallback || '').trim().toLowerCase();
+  return normalized || fallbackValue || DEFAULT_ACTIVE_FLOW_ID;
+}
+
+function hasStepExecutionRangeShape(value) {
+  return isPlainObjectValue(value) && (
+    Object.prototype.hasOwnProperty.call(value, 'enabled')
+    || Object.prototype.hasOwnProperty.call(value, 'fromStep')
+    || Object.prototype.hasOwnProperty.call(value, 'toStep')
+    || Object.prototype.hasOwnProperty.call(value, 'from')
+    || Object.prototype.hasOwnProperty.call(value, 'to')
+  );
+}
+
+function normalizePositiveStepNumber(value, fallback = 0) {
+  const numeric = Math.floor(Number(value));
+  if (Number.isInteger(numeric) && numeric > 0) {
+    return numeric;
+  }
+  const fallbackNumber = Math.floor(Number(fallback));
+  return Number.isInteger(fallbackNumber) && fallbackNumber > 0 ? fallbackNumber : 0;
+}
+
+function normalizeStepExecutionRangeEntry(value = {}) {
+  const source = isPlainObjectValue(value) ? value : {};
+  const rawFrom = Object.prototype.hasOwnProperty.call(source, 'fromStep') ? source.fromStep : source.from;
+  const rawTo = Object.prototype.hasOwnProperty.call(source, 'toStep') ? source.toStep : source.to;
+  let fromStep = normalizePositiveStepNumber(rawFrom, 1);
+  let toStep = normalizePositiveStepNumber(rawTo, fromStep || 1);
+  if (fromStep > 0 && toStep > 0 && fromStep > toStep) {
+    [fromStep, toStep] = [toStep, fromStep];
+  }
+  const hasBounds = fromStep > 0 && toStep > 0;
+  const enabled = Object.prototype.hasOwnProperty.call(source, 'enabled')
+    ? Boolean(source.enabled)
+    : hasBounds;
+  return {
+    enabled: Boolean(enabled && hasBounds),
+    fromStep: fromStep || 1,
+    toStep: toStep || fromStep || 1,
+  };
+}
+
+function normalizeStepExecutionRangeByFlow(value = {}) {
+  const source = isPlainObjectValue(value) ? value : {};
+  const next = {};
+
+  if (hasStepExecutionRangeShape(source)) {
+    next[DEFAULT_ACTIVE_FLOW_ID] = normalizeStepExecutionRangeEntry(source);
+    return next;
+  }
+
+  for (const [rawFlowId, rawEntry] of Object.entries(source)) {
+    if (!hasStepExecutionRangeShape(rawEntry)) {
+      continue;
+    }
+    const flowId = normalizeStepExecutionRangeFlowId(rawFlowId, '');
+    if (!flowId) {
+      continue;
+    }
+    next[flowId] = normalizeStepExecutionRangeEntry(rawEntry);
+  }
+
+  return next;
+}
+
 function normalizePersistentSettingValue(key, value) {
   switch (key) {
-    case 'panelMode':
-      return normalizePanelMode(value);
+    case 'targetId':
+      return String(value || '').trim().toLowerCase();
+    case 'activeFlowId':
+      if (typeof self.MultiPageFlowRegistry?.normalizeFlowId === 'function') {
+        return self.MultiPageFlowRegistry.normalizeFlowId(value, DEFAULT_ACTIVE_FLOW_ID);
+      }
+      return String(value || '').trim().toLowerCase() === 'kiro' ? 'kiro' : DEFAULT_ACTIVE_FLOW_ID;
+    case 'kiroRsUrl':
+    case 'grokWebchat2ApiUrl':
+      return String(value || '').trim();
+    case 'kiroRsKey':
+    case 'grokWebchat2ApiAdminKey':
+      return String(value || '').trim();
+    case 'grokWebchat2ApiPool': {
+      const normalized = String(value || '').trim().toLowerCase();
+      return ['auto', 'basic', 'super', 'heavy'].includes(normalized) ? normalized : 'auto';
+    }
     case 'vpsUrl':
       return String(value || '').trim();
     case 'vpsPassword':
@@ -2729,6 +3344,16 @@ function normalizePersistentSettingValue(key, value) {
       return normalizeSignupMethod(value);
     case 'plusPaymentMethod':
       return normalizePlusPaymentMethod(value);
+    case 'plusAccountAccessStrategy':
+      return normalizePlusAccountAccessStrategy(value);
+    case 'hostedCheckoutVerificationUrl':
+      return String(value || '').trim();
+    case 'hostedCheckoutPhoneNumber':
+      return String(value || '').trim();
+    case 'plusHostedCheckoutOauthDelaySeconds': {
+      const numeric = Number(value);
+      return Math.min(120, Math.max(0, Math.floor(Number.isFinite(numeric) ? numeric : DEFAULT_PLUS_HOSTED_CHECKOUT_OAUTH_DELAY_SECONDS)));
+    }
     case 'paypalEmail':
       return String(value || '').trim();
     case 'paypalPassword':
@@ -2751,104 +3376,49 @@ function normalizePersistentSettingValue(key, value) {
       return self.GoPayUtils?.normalizeGoPayPin
         ? self.GoPayUtils.normalizeGoPayPin(value)
         : String(value || '');
-    case 'gopayHelperPhoneMode':
-      return self.GoPayUtils?.normalizeGpcHelperPhoneMode
-        ? self.GoPayUtils.normalizeGpcHelperPhoneMode(value)
-        : (String(value || '').trim().toLowerCase() === 'auto' || String(value || '').trim().toLowerCase() === 'builtin' ? 'auto' : 'manual');
-    case 'gopayHelperPhoneNumber':
-      return self.GoPayUtils?.normalizeGoPayPhone
-        ? self.GoPayUtils.normalizeGoPayPhone(value)
-        : String(value || '').trim();
-    case 'gopayHelperPin':
-      return self.GoPayUtils?.normalizeGoPayPin
-        ? self.GoPayUtils.normalizeGoPayPin(value)
-        : String(value || '');
-    case 'gopayHelperCountryCode':
-      return self.GoPayUtils?.normalizeGoPayCountryCode
-        ? self.GoPayUtils.normalizeGoPayCountryCode(value)
-        : String(value || '+86').trim();
-    case 'gopayHelperOtpChannel':
-      return self.GoPayUtils?.normalizeGpcOtpChannel
-        ? self.GoPayUtils.normalizeGpcOtpChannel(value)
-        : (String(value || '').trim().toLowerCase() === 'sms' ? 'sms' : 'whatsapp');
-    case 'gopayHelperLocalSmsHelperUrl':
-      return normalizeLocalHttpBaseUrl(
-        value,
-        PERSISTED_SETTING_DEFAULTS.gopayHelperLocalSmsHelperUrl || 'http://127.0.0.1:18767'
-      );
-    case 'gopayHelperLocalSmsTimeoutSeconds':
-      return normalizeBoundedIntegerSetting(
-        value,
-        PERSISTED_SETTING_DEFAULTS.gopayHelperLocalSmsTimeoutSeconds,
-        10,
-        300
-      );
-    case 'gopayHelperLocalSmsPollIntervalSeconds':
-      return normalizeBoundedIntegerSetting(
-        value,
-        PERSISTED_SETTING_DEFAULTS.gopayHelperLocalSmsPollIntervalSeconds,
-        1,
-        30
-      );
-    case 'gopayHelperApiUrl':
+    case 'gpcBaseUrl':
       {
-        const defaultGpcHelperApiUrl = PERSISTED_SETTING_DEFAULTS.gopayHelperApiUrl
-          || (typeof DEFAULT_GPC_HELPER_API_URL !== 'undefined' ? DEFAULT_GPC_HELPER_API_URL : 'https://gpc.qlhazycoder.top');
-        const normalizedGpcHelperApiUrl = self.GoPayUtils?.normalizeGpcHelperBaseUrl
-          ? self.GoPayUtils.normalizeGpcHelperBaseUrl(value || defaultGpcHelperApiUrl)
-          : String(value || defaultGpcHelperApiUrl).trim().replace(/\/+$/g, '');
-        if (!self.GoPayUtils?.normalizeGpcHelperBaseUrl) {
+        const defaultGpcBaseUrl = PERSISTED_SETTING_DEFAULTS.gpcBaseUrl
+          || (typeof DEFAULT_GPC_BASE_URL !== 'undefined' ? DEFAULT_GPC_BASE_URL : 'https://gpc.qlhazycoder.top');
+        const normalizedGpcBaseUrl = self.GoPayUtils?.normalizeGpcBaseUrl
+          ? self.GoPayUtils.normalizeGpcBaseUrl(value || defaultGpcBaseUrl)
+          : String(value || defaultGpcBaseUrl).trim().replace(/\/+$/g, '');
+        if (!self.GoPayUtils?.normalizeGpcBaseUrl) {
           try {
-            const parsed = new URL(normalizedGpcHelperApiUrl);
+            const parsed = new URL(normalizedGpcBaseUrl);
             const hostname = parsed.hostname.toLowerCase();
             if (hostname !== 'gpc.qlhazycoder.top' && hostname !== 'localhost' && hostname !== '127.0.0.1') {
-              return defaultGpcHelperApiUrl;
+              return defaultGpcBaseUrl;
             }
           } catch {
-            return defaultGpcHelperApiUrl;
+            return defaultGpcBaseUrl;
           }
         }
-        return normalizedGpcHelperApiUrl;
+        return normalizedGpcBaseUrl;
       }
-    case 'gopayHelperApiKey':
-    case 'gopayHelperCardKey':
-    case 'gopayHelperReferenceId':
-    case 'gopayHelperGoPayGuid':
-    case 'gopayHelperRedirectUrl':
-    case 'gopayHelperNextAction':
-    case 'gopayHelperFlowId':
-    case 'gopayHelperChallengeId':
-    case 'gopayHelperTaskId':
-    case 'gopayHelperTaskStatus':
-    case 'gopayHelperStatusText':
-    case 'gopayHelperRemoteStage':
-    case 'gopayHelperApiWaitingFor':
-    case 'gopayHelperApiInputDeadlineAt':
-    case 'gopayHelperLastInputError':
-    case 'gopayHelperFailureStage':
-    case 'gopayHelperFailureDetail':
-    case 'gopayHelperBalance':
-    case 'gopayHelperBalanceError':
-    case 'gopayHelperApiKeyStatus':
+    case 'gpcCardKey':
+      return self.GoPayUtils?.normalizeGpcCardKey
+        ? self.GoPayUtils.normalizeGpcCardKey(value)
+        : String(value || '').trim().toUpperCase();
+    case 'gpcBalance':
+    case 'gpcBalanceError':
+    case 'gpcCardStatus':
+    case 'gpcPageStatus':
+    case 'gpcPageStatusText':
       return String(value || '').trim();
-    case 'gopayHelperBalancePayload':
-    case 'gopayHelperStartPayload':
-    case 'gopayHelperTaskPayload':
+    case 'gpcBalancePayload':
       return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-    case 'gopayHelperBalanceUpdatedAt':
-    case 'gopayHelperApiInputWaitSeconds':
-    case 'gopayHelperOtpInvalidCount':
-    case 'gopayHelperRemainingUses':
+    case 'gpcBalanceUpdatedAt':
+    case 'gpcRemainingUses':
       return Math.max(0, Number(value) || 0);
     case 'autoRunSkipFailures':
-    case 'oauthFlowTimeoutEnabled':
-    case 'gopayHelperLocalSmsHelperEnabled':
-    case 'gopayHelperAutoModeEnabled':
-    case 'autoRunDelayEnabled':
       return Boolean(value);
     case 'operationDelayEnabled':
-      return typeof value === 'boolean' ? value : true;
+      return true;
     case 'step6CookieCleanupEnabled':
+      return Boolean(value);
+    case 'stepExecutionRangeByFlow':
+      return normalizeStepExecutionRangeByFlow(value);
     case 'phoneVerificationEnabled':
     case 'phoneSignupReloginAfterBindEmailEnabled':
     case 'phoneSmsReuseEnabled':
@@ -2862,8 +3432,6 @@ function normalizePersistentSettingValue(key, value) {
       return normalizePhoneSmsProviderOrder(value);
     case 'autoRunFallbackThreadIntervalMinutes':
       return normalizeAutoRunFallbackThreadIntervalMinutes(value);
-    case 'autoRunDelayMinutes':
-      return normalizeAutoRunDelayMinutes(value);
     case 'autoStepDelaySeconds':
       return normalizeAutoStepDelaySeconds(value, PERSISTED_SETTING_DEFAULTS.autoStepDelaySeconds);
     case 'verificationResendCount':
@@ -2884,6 +3452,10 @@ function normalizePersistentSettingValue(key, value) {
       return normalizeMail2925Mode(value);
     case 'mail2925UseAccountPool':
       return Boolean(value);
+    case 'customMailReceiveMode':
+      return normalizeCustomMailReceiveMode(value);
+    case 'customMailHelperBaseUrl':
+      return normalizeCustomMailHelperBaseUrl(value);
     case 'emailGenerator':
       return normalizeEmailGenerator(value);
     case 'customMailProviderPool':
@@ -2894,6 +3466,7 @@ function normalizePersistentSettingValue(key, value) {
     case 'autoDeleteUsedIcloudAlias':
     case 'accountRunHistoryTextEnabled':
     case 'cloudflareTempEmailUseRandomSubdomain':
+    case 'cloudflareTempEmailUseFixedSubdomain':
       return Boolean(value);
     case 'icloudHostPreference':
       return normalizeIcloudHost(value) || 'auto';
@@ -2947,6 +3520,8 @@ function normalizePersistentSettingValue(key, value) {
       return normalizeCloudflareTempEmailLookupMode(value);
     case 'cloudflareTempEmailReceiveMailbox':
       return normalizeCloudflareTempEmailReceiveMailbox(value);
+    case 'cloudflareTempEmailSubdomainPrefix':
+      return normalizeCloudflareTempEmailSubdomainPrefix(value);
     case 'cloudflareTempEmailDomain':
       return normalizeCloudflareTempEmailDomain(value);
     case 'cloudflareTempEmailDomains':
@@ -2964,6 +3539,10 @@ function normalizePersistentSettingValue(key, value) {
       return normalizeCloudMailDomain(value);
     case 'cloudMailDomains':
       return normalizeCloudMailDomains(value);
+    case 'yydsMailApiKey':
+      return normalizeYydsMailApiKey(value);
+    case 'yydsMailBaseUrl':
+      return normalizeYydsMailBaseUrl(value);
     case 'hotmailAccounts':
       return normalizeHotmailAccounts(value);
     case 'mail2925Accounts':
@@ -2978,6 +3557,8 @@ function normalizePersistentSettingValue(key, value) {
       return Boolean(value);
     case 'heroSmsAcquirePriority':
       return normalizeHeroSmsAcquirePriority(value);
+    case 'heroSmsOperator':
+      return normalizeHeroSmsOperator(value);
     case 'heroSmsMinPrice':
     case 'heroSmsMaxPrice':
       return normalizeHeroSmsMaxPrice(value);
@@ -3017,6 +3598,26 @@ function normalizePersistentSettingValue(key, value) {
       return normalizeNexSmsCountryOrder(value);
     case 'nexSmsServiceCode':
       return normalizeNexSmsServiceCode(value);
+    case 'madaoBaseUrl':
+      return normalizeMaDaoBaseUrl(value);
+    case 'madaoHttpSecret':
+      return String(value || '');
+    case 'madaoMode':
+      return normalizeMaDaoMode(value);
+    case 'madaoRoutingPlanId':
+      return normalizeMaDaoIdentifier(value);
+    case 'madaoProviderId':
+      return normalizeMaDaoProviderId(value);
+    case 'madaoCountry':
+      return normalizeMaDaoCountry(value);
+    case 'madaoOperator':
+      return normalizeMaDaoOperator(value);
+    case 'madaoAutoPickCountry':
+    case 'madaoReusePhone':
+      return Boolean(value);
+    case 'madaoMinPrice':
+    case 'madaoMaxPrice':
+      return normalizeMaDaoPrice(value);
     case 'phonePreferredActivation':
       return normalizePhonePreferredActivation(value);
     default:
@@ -3053,6 +3654,11 @@ function buildPersistentSettingsPayload(input = {}, options = {}) {
     }
   }
 
+  const isPlainObjectForSettingsSchema = typeof isPlainObjectValue === 'function'
+    ? isPlainObjectValue
+    : ((value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value));
+  const hasExplicitSettingsState = isPlainObjectForSettingsSchema(normalizedInput.settingsState);
+
   const payload = {};
   let matchedKeyCount = 0;
   for (const key of persistedSettingKeys) {
@@ -3075,10 +3681,10 @@ function buildPersistentSettingsPayload(input = {}, options = {}) {
         : normalizedInput.fiveSimReuseEnabled);
     const normalizedReuseEnabled = normalizePersistentSettingValue('phoneSmsReuseEnabled', reuseSource);
     payload.phoneSmsReuseEnabled = normalizedReuseEnabled;
-    payload.heroSmsReuseEnabled = normalizedReuseEnabled;
+      payload.heroSmsReuseEnabled = normalizedReuseEnabled;
   }
 
-  if (requireKnownKeys && matchedKeyCount === 0) {
+  if (requireKnownKeys && matchedKeyCount === 0 && !hasExplicitSettingsState) {
     throw new Error('\u914d\u7f6e\u6587\u4ef6\u4e2d\u6ca1\u6709\u53ef\u8bc6\u522b\u7684\u914d\u7f6e\u5185\u5bb9\u3002');
   }
 
@@ -3095,6 +3701,9 @@ function buildPersistentSettingsPayload(input = {}, options = {}) {
       domains.unshift(payload.cloudflareTempEmailDomain);
     }
     payload.cloudflareTempEmailDomains = domains;
+  }
+  if (payload.cloudflareTempEmailUseFixedSubdomain) {
+    payload.cloudflareTempEmailUseRandomSubdomain = false;
   }
   if (payload.cloudMailDomains) {
     const domains = normalizeCloudMailDomains(payload.cloudMailDomains);
@@ -3123,7 +3732,7 @@ function buildPersistentSettingsPayload(input = {}, options = {}) {
   if (Object.prototype.hasOwnProperty.call(payload, 'phoneVerificationEnabled')
     || Object.prototype.hasOwnProperty.call(payload, 'plusModeEnabled')
     || Object.prototype.hasOwnProperty.call(payload, 'signupMethod')
-    || Object.prototype.hasOwnProperty.call(payload, 'panelMode')
+    || Object.prototype.hasOwnProperty.call(payload, 'targetId')
     || Object.prototype.hasOwnProperty.call(payload, 'activeFlowId')) {
     payload.signupMethod = resolveSignupMethod(nextSignupConstraintState);
   }
@@ -3156,16 +3765,358 @@ function buildPersistentSettingsPayload(input = {}, options = {}) {
     payload.ipProxyRegion = String(activeProfile?.region || payload.ipProxyRegion || '').trim();
   }
 
+  const hasExplicitSettingsSchema = hasExplicitSettingsState
+    || Object.prototype.hasOwnProperty.call(normalizedInput, 'settingsSchemaVersion');
+  if (fillDefaults || hasExplicitSettingsSchema) {
+    const settingsSchemaApi = typeof getSettingsSchemaApi === 'function'
+      ? getSettingsSchemaApi()
+      : null;
+    if (settingsSchemaApi?.normalizeSettingsState && settingsSchemaApi?.buildSettingsView) {
+      const settingsSchemaInput = {};
+      for (const key of persistedSettingKeys) {
+        if (normalizedInput[key] !== undefined) {
+          settingsSchemaInput[key] = payload[key];
+        }
+      }
+      Object.assign(payload, projectSettingsSchemaView(settingsSchemaApi, {
+        ...settingsSchemaInput,
+        ...(isPlainObjectForSettingsSchema(normalizedInput.settingsState)
+          ? { settingsState: normalizedInput.settingsState }
+          : {}),
+        ...(Object.prototype.hasOwnProperty.call(normalizedInput, 'settingsSchemaVersion')
+          ? { settingsSchemaVersion: normalizedInput.settingsSchemaVersion }
+          : {}),
+      }, payload));
+    }
+  }
+
   return payload;
+}
+
+function getSettingsSchemaApi() {
+  if (typeof self.MultiPageSettingsSchema?.createSettingsSchema !== 'function') {
+    return null;
+  }
+  return self.MultiPageSettingsSchema.createSettingsSchema({
+    flowRegistry: self.MultiPageFlowRegistry,
+    defaultFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  });
+}
+
+function projectSettingsSchemaView(settingsSchemaApi, normalizedInput = {}, payload = {}) {
+  if (
+    !settingsSchemaApi?.normalizeSettingsState
+    || !settingsSchemaApi?.buildSettingsView
+  ) {
+    return payload;
+  }
+  const normalizedSettingsState = settingsSchemaApi.normalizeSettingsState(normalizedInput, {
+    activeFlowId: normalizedInput?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID,
+  });
+  return settingsSchemaApi.buildSettingsView(normalizedSettingsState, payload);
+}
+
+function setSettingsStatePatchValue(patch, path, value) {
+  let cursor = patch;
+  for (let index = 0; index < path.length - 1; index += 1) {
+    const key = path[index];
+    if (!isPlainObjectValue(cursor[key])) {
+      cursor[key] = {};
+    }
+    cursor = cursor[key];
+  }
+  cursor[path[path.length - 1]] = value;
+}
+
+function mergeSettingsStatePatch(baseValue = {}, patchValue = {}) {
+  if (!isPlainObjectValue(patchValue)) {
+    return isPlainObjectValue(baseValue) ? { ...baseValue } : {};
+  }
+  const next = {
+    ...(isPlainObjectValue(baseValue) ? baseValue : {}),
+  };
+  Object.entries(patchValue).forEach(([key, value]) => {
+    next[key] = isPlainObjectValue(value)
+      ? mergeSettingsStatePatch(next[key], value)
+      : value;
+  });
+  return next;
+}
+
+function buildSettingsStatePatchFromFlatUpdates(updates = {}) {
+  const patch = {};
+  const hasUpdate = (key) => Object.prototype.hasOwnProperty.call(updates, key);
+  const normalizePatchFlowId = (value = '', fallback = DEFAULT_ACTIVE_FLOW_ID) => {
+    if (typeof self.MultiPageFlowRegistry?.normalizeFlowId === 'function') {
+      return self.MultiPageFlowRegistry.normalizeFlowId(value, fallback);
+    }
+    const normalized = String(value || '').trim().toLowerCase();
+    return normalized || String(fallback || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID;
+  };
+  const assignIfUpdated = (key, path) => {
+    if (hasUpdate(key)) {
+      setSettingsStatePatchValue(patch, path, updates[key]);
+    }
+  };
+
+  assignIfUpdated('activeFlowId', ['activeFlowId']);
+  if (hasUpdate('selectedTargetId') || hasUpdate('targetId')) {
+    const flowId = normalizePatchFlowId(
+      updates.activeFlowId ?? updates.flowId,
+      DEFAULT_ACTIVE_FLOW_ID
+    );
+    setSettingsStatePatchValue(
+      patch,
+      ['flows', flowId, 'selectedTargetId'],
+      hasUpdate('selectedTargetId') ? updates.selectedTargetId : updates.targetId
+    );
+  }
+  assignIfUpdated('vpsUrl', ['flows', 'openai', 'targets', 'cpa', 'vpsUrl']);
+  assignIfUpdated('vpsPassword', ['flows', 'openai', 'targets', 'cpa', 'vpsPassword']);
+  assignIfUpdated('localCpaStep9Mode', ['flows', 'openai', 'targets', 'cpa', 'localCpaStep9Mode']);
+  assignIfUpdated('sub2apiUrl', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiUrl']);
+  assignIfUpdated('sub2apiEmail', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiEmail']);
+  assignIfUpdated('sub2apiPassword', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiPassword']);
+  assignIfUpdated('sub2apiGroupName', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiGroupName']);
+  assignIfUpdated('sub2apiGroupNames', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiGroupNames']);
+  assignIfUpdated('sub2apiAccountPriority', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiAccountPriority']);
+  assignIfUpdated('sub2apiDefaultProxyName', ['flows', 'openai', 'targets', 'sub2api', 'sub2apiDefaultProxyName']);
+  assignIfUpdated('codex2apiUrl', ['flows', 'openai', 'targets', 'codex2api', 'codex2apiUrl']);
+  assignIfUpdated('codex2apiAdminKey', ['flows', 'openai', 'targets', 'codex2api', 'codex2apiAdminKey']);
+  assignIfUpdated('customPassword', ['services', 'account', 'customPassword']);
+  assignIfUpdated('signupMethod', ['flows', 'openai', 'signup', 'signupMethod']);
+  assignIfUpdated('phoneVerificationEnabled', ['flows', 'openai', 'signup', 'phoneVerificationEnabled']);
+  assignIfUpdated('phoneSignupReloginAfterBindEmailEnabled', ['flows', 'openai', 'signup', 'phoneSignupReloginAfterBindEmailEnabled']);
+  assignIfUpdated('plusModeEnabled', ['flows', 'openai', 'plus', 'plusModeEnabled']);
+  assignIfUpdated('plusPaymentMethod', ['flows', 'openai', 'plus', 'plusPaymentMethod']);
+  assignIfUpdated('plusAccountAccessStrategy', ['flows', 'openai', 'plus', 'plusAccountAccessStrategy']);
+  assignIfUpdated('mailProvider', ['services', 'email', 'provider']);
+  assignIfUpdated('customMailReceiveMode', ['services', 'email', 'customReceiveMode']);
+  assignIfUpdated('customMailHelperBaseUrl', ['services', 'email', 'customHelperBaseUrl']);
+  assignIfUpdated('ipProxyEnabled', ['services', 'proxy', 'enabled']);
+  assignIfUpdated('ipProxyService', ['services', 'proxy', 'provider']);
+  assignIfUpdated('ipProxyMode', ['services', 'proxy', 'mode']);
+  assignIfUpdated('kiroRsUrl', ['flows', 'kiro', 'targets', 'kiro-rs', 'baseUrl']);
+  assignIfUpdated('kiroRsKey', ['flows', 'kiro', 'targets', 'kiro-rs', 'apiKey']);
+  if (hasUpdate('stepExecutionRangeByFlow') && isPlainObjectValue(updates.stepExecutionRangeByFlow)) {
+    Object.entries(updates.stepExecutionRangeByFlow).forEach(([rawFlowId, range]) => {
+      if (!isPlainObjectValue(range)) {
+        return;
+      }
+      const flowId = normalizePatchFlowId(rawFlowId, '');
+      if (!flowId) {
+        return;
+      }
+      setSettingsStatePatchValue(
+        patch,
+        ['flows', flowId, 'autoRun', 'stepExecutionRange'],
+        range
+      );
+    });
+  }
+
+  return patch;
+}
+
+function buildPersistedSettingsStoragePayload(payload = {}) {
+  const storagePayload = {};
+  Object.entries(payload || {}).forEach(([key, value]) => {
+    if (SETTINGS_SCHEMA_VIEW_KEY_SET.has(key)) {
+      return;
+    }
+    storagePayload[key] = value;
+  });
+  storagePayload.settingsSchemaVersion = Number(payload?.settingsSchemaVersion) || 0;
+  storagePayload.settingsState = payload?.settingsState;
+  return storagePayload;
 }
 
 async function getPersistedSettings() {
   const stored = await chrome.storage.local.get([
     ...PERSISTED_SETTING_KEYS,
+    ...PERSISTED_SETTINGS_SCHEMA_KEYS,
     ...LEGACY_AUTO_STEP_DELAY_KEYS,
     ...LEGACY_VERIFICATION_RESEND_COUNT_KEYS,
   ]);
   return buildPersistentSettingsPayload(stored, { fillDefaults: true });
+}
+
+function cloneAutoRunKeepStateValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((entry) => cloneAutoRunKeepStateValue(entry));
+  }
+  if (isPlainObjectValue(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entryValue]) => [key, cloneAutoRunKeepStateValue(entryValue)])
+    );
+  }
+  return value;
+}
+
+function mergeAutoRunKeepStateValue(baseValue, patchValue) {
+  if (Array.isArray(patchValue)) {
+    return patchValue.map((entry) => cloneAutoRunKeepStateValue(entry));
+  }
+  if (!isPlainObjectValue(patchValue)) {
+    return patchValue === undefined ? cloneAutoRunKeepStateValue(baseValue) : patchValue;
+  }
+
+  const baseObject = isPlainObjectValue(baseValue) ? baseValue : {};
+  const nextObject = {
+    ...cloneAutoRunKeepStateValue(baseObject),
+  };
+  for (const [key, entryValue] of Object.entries(patchValue)) {
+    nextObject[key] = mergeAutoRunKeepStateValue(baseObject[key], entryValue);
+  }
+  return nextObject;
+}
+
+function collectAutoRunFreshResetRuntimeSettingKeys() {
+  const keySet = new Set();
+  const flowFieldGroups = isPlainObjectValue(runtimeStateHelpers?.FLOW_FIELD_GROUPS)
+    ? runtimeStateHelpers.FLOW_FIELD_GROUPS
+    : {};
+
+  for (const groups of Object.values(flowFieldGroups)) {
+    if (!isPlainObjectValue(groups)) {
+      continue;
+    }
+    for (const fields of Object.values(groups)) {
+      if (!Array.isArray(fields)) {
+        continue;
+      }
+      for (const field of fields) {
+        const normalizedField = String(field || '').trim();
+        if (normalizedField) {
+          keySet.add(normalizedField);
+        }
+      }
+    }
+  }
+
+  const sharedRuntimeFieldGroups = [
+    runtimeStateHelpers?.RUNTIME_SHARED_FIELDS,
+    runtimeStateHelpers?.RUNTIME_PROXY_FIELDS,
+    kiroStateHelpers?.FLAT_FIELD_KEYS,
+  ];
+  for (const fields of sharedRuntimeFieldGroups) {
+    if (!Array.isArray(fields)) {
+      continue;
+    }
+    for (const field of fields) {
+      const normalizedField = String(field || '').trim();
+      if (normalizedField) {
+        keySet.add(normalizedField);
+      }
+    }
+  }
+
+  return keySet;
+}
+
+function buildAutoRunFreshResetSettingsState(prevState = {}, activeFlowId = DEFAULT_ACTIVE_FLOW_ID) {
+  const currentSettingsState = isPlainObjectValue(prevState?.settingsState)
+    ? prevState.settingsState
+    : {};
+  const settingsSchemaApi = typeof getSettingsSchemaApi === 'function'
+    ? getSettingsSchemaApi()
+    : null;
+  const normalizedCurrentSettingsState = settingsSchemaApi?.normalizeSettingsState
+    ? settingsSchemaApi.normalizeSettingsState({
+      ...prevState,
+      activeFlowId,
+      settingsState: currentSettingsState,
+    }, {
+      activeFlowId,
+    })
+    : currentSettingsState;
+  const normalizedStepExecutionRangeByFlow = normalizeStepExecutionRangeByFlow(prevState?.stepExecutionRangeByFlow || {});
+  const flowIds = typeof self.MultiPageFlowRegistry?.getRegisteredFlowIds === 'function'
+    ? self.MultiPageFlowRegistry.getRegisteredFlowIds()
+      .map((flowId) => self.MultiPageFlowRegistry.normalizeFlowId?.(flowId, '') || String(flowId || '').trim().toLowerCase())
+      .filter(Boolean)
+    : ['openai', 'kiro'];
+  const flowPatch = {};
+  flowIds.forEach((flowId) => {
+    const selectedTargetId = settingsSchemaApi?.getSelectedTargetId
+      ? settingsSchemaApi.getSelectedTargetId(normalizedCurrentSettingsState, flowId)
+      : undefined;
+    flowPatch[flowId] = {
+      selectedTargetId,
+      autoRun: normalizedStepExecutionRangeByFlow[flowId]
+        ? {
+          stepExecutionRange: normalizedStepExecutionRangeByFlow[flowId],
+        }
+        : undefined,
+    };
+  });
+  const nextSettingsStatePatch = {
+    activeFlowId,
+    services: {
+      account: {
+        customPassword: prevState?.customPassword,
+      },
+      email: {
+        provider: prevState?.mailProvider,
+      },
+      proxy: {
+        enabled: prevState?.ipProxyEnabled,
+        provider: prevState?.ipProxyService,
+        mode: prevState?.ipProxyMode,
+      },
+    },
+    flows: flowPatch,
+  };
+
+  return mergeAutoRunKeepStateValue(currentSettingsState, nextSettingsStatePatch);
+}
+
+function buildFreshAutoRunKeepState(prevState = {}) {
+  const sourceState = isPlainObjectValue(prevState) ? prevState : {};
+  const activeFlowId = self.MultiPageFlowRegistry?.normalizeFlowId
+    ? self.MultiPageFlowRegistry.normalizeFlowId(
+      sourceState.activeFlowId || sourceState.flowId,
+      DEFAULT_ACTIVE_FLOW_ID
+    )
+    : (String(sourceState.activeFlowId || sourceState.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase()
+      || DEFAULT_ACTIVE_FLOW_ID);
+  const settingsState = buildAutoRunFreshResetSettingsState(sourceState, activeFlowId);
+  const persistedSnapshot = buildPersistentSettingsPayload({
+    ...sourceState,
+    activeFlowId,
+    settingsState,
+  }, {
+    fillDefaults: false,
+  });
+  const runtimeOnlyKeys = collectAutoRunFreshResetRuntimeSettingKeys();
+  const keepState = {};
+
+  for (const [key, value] of Object.entries(persistedSnapshot)) {
+    if (runtimeOnlyKeys.has(key)) {
+      continue;
+    }
+    keepState[key] = value;
+  }
+
+  keepState.activeFlowId = activeFlowId;
+  keepState.flowId = activeFlowId;
+  const settingsSchemaApi = typeof getSettingsSchemaApi === 'function'
+    ? getSettingsSchemaApi()
+    : null;
+  if (settingsSchemaApi?.getSelectedTargetId) {
+    keepState.targetId = settingsSchemaApi.getSelectedTargetId(settingsState, activeFlowId);
+  }
+  if (typeof kiroStateHelpers?.buildFreshKeepState === 'function') {
+    Object.assign(keepState, kiroStateHelpers.buildFreshKeepState(sourceState));
+  }
+  if (typeof grokStateHelpers?.buildFreshKeepState === 'function') {
+    Object.assign(keepState, grokStateHelpers.buildFreshKeepState(sourceState));
+  }
+  if (Object.prototype.hasOwnProperty.call(sourceState, 'settingsSchemaVersion')) {
+    keepState.settingsSchemaVersion = Number(sourceState.settingsSchemaVersion) || 0;
+  }
+  keepState.settingsState = settingsState;
+  return keepState;
 }
 
 async function getPersistedAliasState() {
@@ -3222,6 +4173,56 @@ async function initializeSessionStorageAccess() {
   }
 }
 
+async function migrateLegacyAccountContributionState() {
+  const legacyKeys = ['contributionMode', 'contributionModeExpected'];
+  const sessionKeys = [
+    ...legacyKeys,
+    'accountContributionEnabled',
+    'accountContributionExpected',
+    'contributionAdapterId',
+    'flowContributionRuntime',
+    'activeFlowId',
+    'flowId',
+  ];
+  const legacySessionState = await chrome.storage.session.get(sessionKeys).catch(() => ({}));
+  const updates = {};
+  const shouldEnable = legacySessionState.accountContributionEnabled === undefined
+    && legacySessionState.contributionMode === true;
+  if (shouldEnable) {
+    const flowId = normalizeAccountContributionFlowId(legacySessionState.activeFlowId || legacySessionState.flowId);
+    const adapterId = normalizeAccountContributionAdapterId(flowId, legacySessionState.contributionAdapterId);
+    updates.accountContributionEnabled = true;
+    updates.accountContributionExpected = legacySessionState.accountContributionExpected !== undefined
+      ? Boolean(legacySessionState.accountContributionExpected)
+      : Boolean(legacySessionState.contributionModeExpected);
+    updates.contributionAdapterId = adapterId;
+    updates.flowContributionRuntime = buildFlowContributionRuntimePatch(
+      legacySessionState.flowContributionRuntime,
+      flowId,
+      adapterId,
+      true
+    );
+  } else if (
+    legacySessionState.contributionMode !== undefined
+    && legacySessionState.accountContributionEnabled === undefined
+  ) {
+    updates.accountContributionEnabled = false;
+    updates.accountContributionExpected = false;
+  } else if (
+    legacySessionState.contributionModeExpected !== undefined
+    && legacySessionState.accountContributionExpected === undefined
+  ) {
+    updates.accountContributionExpected = Boolean(legacySessionState.contributionModeExpected);
+  }
+  if (Object.keys(updates).length > 0) {
+    await chrome.storage.session.set(updates);
+  }
+  await Promise.all([
+    chrome.storage.session.remove?.(legacyKeys),
+    chrome.storage.local.remove?.(legacyKeys),
+  ].filter(Boolean)).catch(() => {});
+}
+
 async function setState(updates) {
   console.log(LOG_PREFIX, 'storage.set:', JSON.stringify(updates).slice(0, 200));
   if (Object.keys(updates || {}).length > 0) {
@@ -3250,12 +4251,99 @@ async function setState(updates) {
   }
 }
 
-async function setPersistentSettings(updates) {
-  const persistedUpdates = buildPersistentSettingsPayload(updates);
+async function setPersistentSettings(updates, options = {}) {
+  const replaceExisting = Boolean(options?.replaceExisting || options?.replace);
+  const currentSettings = replaceExisting
+    ? buildPersistentSettingsPayload({}, { fillDefaults: true })
+    : await getPersistedSettings();
+  const nextUpdates = updates && typeof updates === 'object' && !Array.isArray(updates)
+    ? updates
+    : {};
+  const settingsSchemaApi = typeof getSettingsSchemaApi === 'function'
+    ? getSettingsSchemaApi()
+    : null;
+  const hasSchemaApi = Boolean(
+    settingsSchemaApi?.normalizeSettingsState
+    && settingsSchemaApi?.buildSettingsView
+  );
+  const explicitFlatUpdates = {
+    ...nextUpdates,
+  };
+  delete explicitFlatUpdates.settingsSchemaVersion;
+  delete explicitFlatUpdates.settingsState;
+
+  let mergedSettingsState = nextUpdates.settingsState ?? currentSettings.settingsState;
+  if (hasSchemaApi) {
+    const currentSettingsState = settingsSchemaApi.normalizeSettingsState(
+      isPlainObjectValue(currentSettings?.settingsState)
+        ? { settingsState: currentSettings.settingsState }
+        : currentSettings,
+      {
+        activeFlowId: currentSettings?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID,
+      }
+    );
+    if (isPlainObjectValue(nextUpdates.settingsState)) {
+      mergedSettingsState = replaceExisting
+        ? settingsSchemaApi.normalizeSettingsState({
+          activeFlowId: nextUpdates.activeFlowId
+            || nextUpdates.settingsState.activeFlowId
+            || currentSettings?.activeFlowId
+            || DEFAULT_ACTIVE_FLOW_ID,
+          settingsState: nextUpdates.settingsState,
+        }, {
+          activeFlowId: nextUpdates.activeFlowId
+            || nextUpdates.settingsState.activeFlowId
+            || currentSettings?.activeFlowId
+            || DEFAULT_ACTIVE_FLOW_ID,
+        })
+        : (typeof settingsSchemaApi.mergeSettingsState === 'function'
+          ? settingsSchemaApi.mergeSettingsState(currentSettingsState, nextUpdates.settingsState)
+          : nextUpdates.settingsState);
+    } else {
+      mergedSettingsState = currentSettingsState;
+    }
+    mergedSettingsState = mergeSettingsStatePatch(
+      mergedSettingsState,
+      buildSettingsStatePatchFromFlatUpdates(explicitFlatUpdates)
+    );
+  }
+
+  const nextPayloadInput = {
+    ...currentSettings,
+    ...explicitFlatUpdates,
+    settingsSchemaVersion: nextUpdates.settingsSchemaVersion ?? currentSettings.settingsSchemaVersion,
+    settingsState: mergedSettingsState,
+  };
+  if (hasSchemaApi && isPlainObjectValue(nextUpdates.settingsState)) {
+    for (const key of SETTINGS_SCHEMA_VIEW_KEYS) {
+      delete nextPayloadInput[key];
+    }
+    Object.assign(nextPayloadInput, explicitFlatUpdates);
+  }
+
+  const persistedUpdates = buildPersistentSettingsPayload(nextPayloadInput, {
+    fillDefaults: true,
+  });
 
   if (Object.keys(persistedUpdates).length > 0) {
-    await chrome.storage.local.set(persistedUpdates);
+    const storagePayload = hasSchemaApi
+      ? buildPersistedSettingsStoragePayload(persistedUpdates)
+      : persistedUpdates;
+    if (hasSchemaApi && chrome.storage?.local?.remove) {
+      const removedKeys = replaceExisting
+        ? Array.from(new Set([
+          ...PERSISTED_SETTING_KEYS,
+          ...PERSISTED_SETTINGS_SCHEMA_KEYS,
+          ...SETTINGS_SCHEMA_VIEW_KEYS,
+          ...LEGACY_AUTO_STEP_DELAY_KEYS,
+          ...LEGACY_VERIFICATION_RESEND_COUNT_KEYS,
+        ]))
+        : SETTINGS_SCHEMA_VIEW_KEYS;
+      await chrome.storage.local.remove(removedKeys);
+    }
+    await chrome.storage.local.set(storagePayload);
   }
+  return persistedUpdates;
 }
 
 function buildSettingsExportFilename(date = new Date()) {
@@ -3295,7 +4383,18 @@ async function importSettingsBundle(configBundle) {
     throw new Error('\u914d\u7f6e\u6587\u4ef6\u7f3a\u5c11 settings \u914d\u7f6e\u6bb5\u3002');
   }
 
-  const importedSettings = buildPersistentSettingsPayload(configBundle.settings, {
+  const settingsImporter = self.MultiPageLegacySettingsImporter?.createSettingsImporter?.({
+    flowRegistry: self.MultiPageFlowRegistry,
+    settingsSchemaApi: typeof getSettingsSchemaApi === 'function' ? getSettingsSchemaApi() : null,
+    defaultFlowId: DEFAULT_ACTIVE_FLOW_ID,
+  }) || null;
+  const importedSettingsSource = typeof settingsImporter?.importSettings === 'function'
+    ? {
+      ...configBundle.settings,
+      ...settingsImporter.importSettings(configBundle.settings),
+    }
+    : configBundle.settings;
+  const importedSettings = buildPersistentSettingsPayload(importedSettingsSource, {
     fillDefaults: true,
     requireKnownKeys: true,
   });
@@ -3313,9 +4412,9 @@ async function importSettingsBundle(configBundle) {
     Object.prototype.hasOwnProperty.call(importedSettings, 'phoneVerificationEnabled')
     || Object.prototype.hasOwnProperty.call(importedSettings, 'plusModeEnabled')
     || Object.prototype.hasOwnProperty.call(importedSettings, 'signupMethod')
-    || Object.prototype.hasOwnProperty.call(importedSettings, 'panelMode')
+    || Object.prototype.hasOwnProperty.call(importedSettings, 'targetId')
     || Object.prototype.hasOwnProperty.call(importedSettings, 'activeFlowId')
-    || Object.prototype.hasOwnProperty.call(importedSettings, 'contributionMode')
+    || Object.prototype.hasOwnProperty.call(importedSettings, 'accountContributionEnabled')
   ) {
     importedSettings.signupMethod = resolveSignupMethod({
       ...state,
@@ -3324,10 +4423,10 @@ async function importSettingsBundle(configBundle) {
     });
   }
 
-  await setPersistentSettings(importedSettings);
+  const persistedSettings = await setPersistentSettings(importedSettings, { replaceExisting: true }) || importedSettings;
 
   const sessionUpdates = {
-    ...importedSettings,
+    ...persistedSettings,
     currentHotmailAccountId: null,
     email: null,
     registrationEmailState: { ...DEFAULT_REGISTRATION_EMAIL_STATE },
@@ -3335,7 +4434,7 @@ async function importSettingsBundle(configBundle) {
 
   await setState(sessionUpdates);
   broadcastDataUpdate({
-    ...importedSettings,
+    ...persistedSettings,
     currentHotmailAccountId: null,
     ...(sessionUpdates.email !== undefined ? { email: sessionUpdates.email } : {}),
     registrationEmailState: sessionUpdates.registrationEmailState,
@@ -3349,6 +4448,38 @@ function broadcastDataUpdate(payload) {
     type: 'DATA_UPDATED',
     payload,
   }).catch(() => { });
+}
+
+async function clearGrokSsoCookies() {
+  const currentState = await getState();
+  const patch = typeof grokStateHelpers?.buildRuntimeStatePatch === 'function'
+    ? grokStateHelpers.buildRuntimeStatePatch(currentState, {
+      sso: {
+        currentCookie: '',
+        cookies: [],
+        extractedAt: 0,
+      },
+      upload: {
+        status: '',
+        uploadedAt: 0,
+        message: '',
+        targetUrl: '',
+      },
+    })
+    : {
+      grokSsoCookie: '',
+      grokSsoCookies: [],
+      grokSsoExtractedAt: 0,
+      grokWebchat2ApiUploadStatus: '',
+      grokWebchat2ApiUploadedAt: 0,
+      grokWebchat2ApiUploadMessage: '',
+      grokWebchat2ApiTargetUrl: '',
+    };
+  await setState(patch);
+  const nextState = await getState();
+  broadcastDataUpdate(patch);
+  await addLog('Grok SSO Cookie 已清空。', 'info', { nodeId: 'grok-extract-sso-cookie' });
+  return { ok: true, state: nextState };
 }
 
 function broadcastIcloudAliasesChanged(payload = {}) {
@@ -3386,6 +4517,91 @@ function isPhoneActivationForNumber(activation, phoneNumber) {
   const activationDigits = normalizePhoneIdentityDigits(activationPhone);
   const targetDigits = normalizePhoneIdentityDigits(targetPhone);
   return Boolean(activationDigits && targetDigits && activationDigits === targetDigits);
+}
+
+function getSignupPhoneIdentityValue(state = {}) {
+  const accountIdentifierType = String(state?.accountIdentifierType || '').trim().toLowerCase();
+  return String(
+    state?.signupPhoneNumber
+    || getPhoneActivationPhoneNumber(state?.signupPhoneCompletedActivation)
+    || getPhoneActivationPhoneNumber(state?.signupPhoneActivation)
+    || (accountIdentifierType === 'phone' ? state?.accountIdentifier : '')
+    || ''
+  ).trim();
+}
+
+function isPhoneSignupCompletionState(state = {}) {
+  const signupMethod = String(state?.resolvedSignupMethod || state?.signupMethod || '').trim().toLowerCase();
+  return signupMethod === 'phone';
+}
+
+function signupPhoneIdentityValuesMatch(left = '', right = '') {
+  const leftRaw = String(left || '').trim();
+  const rightRaw = String(right || '').trim();
+  if (!leftRaw || !rightRaw) {
+    return false;
+  }
+  if (leftRaw === rightRaw) {
+    return true;
+  }
+  const leftDigits = normalizePhoneIdentityDigits(leftRaw);
+  const rightDigits = normalizePhoneIdentityDigits(rightRaw);
+  return Boolean(leftDigits && rightDigits && leftDigits === rightDigits);
+}
+
+async function clearSignupPhoneIdentityBeforeFinalNodeNotify(completionState = {}, options = {}) {
+  if (!isPhoneSignupCompletionState(completionState)) {
+    return { cleared: false, reason: 'not_phone_signup' };
+  }
+
+  const completedPhone = getSignupPhoneIdentityValue(completionState);
+  if (!completedPhone) {
+    return { cleared: false, reason: 'missing_completed_phone' };
+  }
+
+  const latestState = await getState();
+  const currentPhone = getSignupPhoneIdentityValue(latestState);
+  if (!currentPhone) {
+    return { cleared: false, reason: 'missing_current_phone' };
+  }
+
+  const currentPhoneCandidates = [
+    latestState?.signupPhoneNumber,
+    getPhoneActivationPhoneNumber(latestState?.signupPhoneCompletedActivation),
+    getPhoneActivationPhoneNumber(latestState?.signupPhoneActivation),
+    String(latestState?.accountIdentifierType || '').trim().toLowerCase() === 'phone'
+      ? latestState?.accountIdentifier
+      : '',
+  ]
+    .map((value) => String(value || '').trim())
+    .filter(Boolean);
+
+  if (
+    !signupPhoneIdentityValuesMatch(completedPhone, currentPhone)
+    || currentPhoneCandidates.some((candidate) => !signupPhoneIdentityValuesMatch(completedPhone, candidate))
+  ) {
+    return { cleared: false, reason: 'changed' };
+  }
+
+  const updates = {
+    phoneNumber: '',
+    signupPhoneNumber: '',
+    signupPhoneActivation: null,
+    signupPhoneCompletedActivation: null,
+    signupPhoneVerificationRequestedAt: null,
+    signupPhoneVerificationPurpose: '',
+  };
+  if (String(latestState?.accountIdentifierType || '').trim().toLowerCase() === 'phone') {
+    updates.accountIdentifierType = null;
+    updates.accountIdentifier = '';
+  }
+
+  await setState(updates);
+  broadcastDataUpdate(updates);
+  await addLog('手机号注册：最终节点完成前已清空本轮注册手机号，避免下一轮复用。', 'ok', {
+    nodeId: options?.nodeId || '',
+  });
+  return { cleared: true, phoneNumber: currentPhone };
 }
 
 async function setEmailStateSilently(email, options = {}) {
@@ -3525,27 +4741,42 @@ async function setPasswordState(password) {
   broadcastDataUpdate({ password });
 }
 
-function buildContributionModeState(enabled, persistedSettings = {}, currentState = {}) {
+function buildAccountContributionState(enabled, persistedSettings = {}, currentState = {}, options = {}) {
   const currentContributionState = {};
   for (const key of CONTRIBUTION_RUNTIME_KEYS) {
     currentContributionState[key] = currentState[key] !== undefined
       ? currentState[key]
       : CONTRIBUTION_RUNTIME_DEFAULTS[key];
   }
-
   if (enabled) {
-    const routing = resolveContributionModeRoutingState({
+    const activeFlowId = normalizeAccountContributionFlowId(
+      options.flowId
+      || currentState.activeFlowId
+      || currentState.flowId
+      || persistedSettings.activeFlowId
+      || persistedSettings.flowId
+      || DEFAULT_ACTIVE_FLOW_ID
+    );
+    const adapterId = assertAccountContributionAdapterAvailable(
+      activeFlowId,
+      options.adapterId || currentState.contributionAdapterId
+    );
+    const routing = activeFlowId === DEFAULT_ACTIVE_FLOW_ID ? resolveOpenAiContributionRoutingState({
       ...persistedSettings,
       ...currentState,
       ...currentContributionState,
-    });
+    }) : null;
     return {
       ...currentContributionState,
-      contributionMode: true,
-      contributionModeExpected: true,
-      contributionSource: routing.source,
-      contributionTargetGroupName: routing.targetGroupName,
-      panelMode: routing.source,
+      accountContributionEnabled: true,
+      accountContributionExpected: true,
+      contributionAdapterId: adapterId,
+      flowContributionRuntime: buildFlowContributionRuntimePatch(currentContributionState.flowContributionRuntime, activeFlowId, adapterId, true),
+      ...(routing ? {
+        contributionSource: routing.source,
+        contributionTargetGroupName: routing.targetGroupName,
+        targetId: routing.source,
+      } : {}),
       customPassword: '',
       accountRunHistoryTextEnabled: false,
     };
@@ -3553,22 +4784,24 @@ function buildContributionModeState(enabled, persistedSettings = {}, currentStat
 
   return {
     ...CONTRIBUTION_RUNTIME_DEFAULTS,
-    contributionMode: false,
-    contributionModeExpected: false,
-    panelMode: persistedSettings.panelMode || DEFAULT_STATE.panelMode,
+    accountContributionEnabled: false,
+    accountContributionExpected: false,
+    contributionAdapterId: '',
+    flowContributionRuntime: {},
+    targetId: persistedSettings.targetId || DEFAULT_STATE.targetId,
     customPassword: persistedSettings.customPassword || '',
     accountRunHistoryTextEnabled: Boolean(persistedSettings.accountRunHistoryTextEnabled),
   };
 }
 
-async function setContributionMode(enabled) {
+async function setAccountContributionMode(enabled, options = {}) {
   const normalizedEnabled = Boolean(enabled);
   const [persistedSettings, currentState] = await Promise.all([
     getPersistedSettings(),
     getState(),
   ]);
 
-  const updates = buildContributionModeState(normalizedEnabled, persistedSettings, currentState);
+  const updates = buildAccountContributionState(normalizedEnabled, persistedSettings, currentState, options);
 
   await setState(updates);
   const nextState = await getState();
@@ -3578,7 +4811,7 @@ async function setContributionMode(enabled) {
   }
   broadcastDataUpdate({
     ...contributionBroadcast,
-    panelMode: nextState.panelMode,
+    targetId: nextState.targetId,
     customPassword: nextState.customPassword,
     accountRunHistoryTextEnabled: nextState.accountRunHistoryTextEnabled,
     accountRunHistoryHelperBaseUrl: nextState.accountRunHistoryHelperBaseUrl,
@@ -3814,6 +5047,8 @@ async function resetState() {
       'luckmailUsedPurchases',
       'luckmailPreserveTagId',
       'luckmailPreserveTagName',
+      'yydsMailApiKey',
+      'yydsMailBaseUrl',
       'preferredIcloudHost',
       'automationWindowId',
       ...CONTRIBUTION_RUNTIME_KEYS,
@@ -3821,7 +5056,10 @@ async function resetState() {
     getPersistedSettings(),
     getPersistedAliasState(),
   ]);
-  const contributionModeState = buildContributionModeState(Boolean(prev.contributionMode), persistedSettings, prev);
+  const accountContributionState = buildAccountContributionState(Boolean(prev.accountContributionEnabled), persistedSettings, prev, {
+    adapterId: prev.contributionAdapterId,
+    flowId: prev.activeFlowId || prev.flowId,
+  });
   const reusablePhoneActivation = (
     prev.reusablePhoneActivation
     && typeof prev.reusablePhoneActivation === 'object'
@@ -3864,7 +5102,7 @@ async function resetState() {
     ...DEFAULT_STATE,
     ...persistedSettings,
     ...persistedAliasState,
-    ...contributionModeState,
+    ...accountContributionState,
     seenCodes: prev.seenCodes || [],
     seenInbucketMailIds: prev.seenInbucketMailIds || [],
     accounts: prev.accounts || [],
@@ -3879,6 +5117,9 @@ async function resetState() {
     luckmailPreserveTagName: String(prev.luckmailPreserveTagName || '').trim() || DEFAULT_LUCKMAIL_PRESERVE_TAG_NAME,
     currentLuckmailPurchase: null,
     currentLuckmailMailCursor: null,
+    yydsMailApiKey: normalizeYydsMailApiKey(prev.yydsMailApiKey ?? persistedSettings.yydsMailApiKey),
+    yydsMailBaseUrl: normalizeYydsMailBaseUrl(prev.yydsMailBaseUrl ?? persistedSettings.yydsMailBaseUrl),
+    currentYydsMailInbox: null,
     // Keep reusable phone activation across round resets so the same number can be reactivated up to maxUses.
     reusablePhoneActivation,
     // Keep free reuse phone activation until the user clears or the flow retires it.
@@ -3894,29 +5135,32 @@ async function resetState() {
 }
 
 /**
- * Generate a random password: 14 chars, mix of uppercase, lowercase, digits, symbols.
+ * Generate a shared account password that satisfies the common policy:
+ * 8 to 64 chars, including uppercase, lowercase, digits, and symbols.
  */
 function generatePassword() {
+  const minLength = 8;
+  const maxLength = 64;
+  const targetLength = 14;
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const lower = 'abcdefghjkmnpqrstuvwxyz';
   const digits = '23456789';
-  const symbols = '!@#$%&*?';
-  const all = upper + lower + digits + symbols;
+  const symbols = '!@#$%^&*?_-+=';
+  const groups = [upper, lower, digits, symbols];
+  const all = groups.join('');
+  const length = Math.min(maxLength, Math.max(minLength, targetLength));
+  const passwordChars = groups.map((group) => group[Math.floor(Math.random() * group.length)]);
 
-  // Ensure at least one of each type
-  let pw = '';
-  pw += upper[Math.floor(Math.random() * upper.length)];
-  pw += lower[Math.floor(Math.random() * lower.length)];
-  pw += digits[Math.floor(Math.random() * digits.length)];
-  pw += symbols[Math.floor(Math.random() * symbols.length)];
-
-  // Fill remaining 10 chars
-  for (let i = 0; i < 10; i++) {
-    pw += all[Math.floor(Math.random() * all.length)];
+  while (passwordChars.length < length) {
+    passwordChars.push(all[Math.floor(Math.random() * all.length)]);
   }
 
-  // Shuffle
-  return pw.split('').sort(() => Math.random() - 0.5).join('');
+  for (let i = passwordChars.length - 1; i > 0; i -= 1) {
+    const swapIndex = Math.floor(Math.random() * (i + 1));
+    [passwordChars[i], passwordChars[swapIndex]] = [passwordChars[swapIndex], passwordChars[i]];
+  }
+
+  return passwordChars.join('');
 }
 
 function normalizePayPalAccount(account = {}) {
@@ -4012,6 +5256,16 @@ function isLuckmailProvider(stateOrProvider) {
     ? stateOrProvider
     : stateOrProvider?.mailProvider;
   return provider === LUCKMAIL_PROVIDER;
+}
+
+function isYydsMailProvider(stateOrProvider) {
+  const provider = typeof stateOrProvider === 'string'
+    ? stateOrProvider
+    : stateOrProvider?.mailProvider;
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
+  return provider === yydsMailProvider;
 }
 
 function isCustomMailProvider(stateOrProvider) {
@@ -4236,6 +5490,115 @@ async function ensureHotmailAccountForFlow(options = {}) {
 function buildHotmailLocalEndpoint(baseUrl, path) {
   const normalizedBaseUrl = normalizeHotmailLocalBaseUrl(baseUrl);
   return new URL(path, `${normalizedBaseUrl}/`).toString();
+}
+
+function buildCustomMailLocalEndpoint(baseUrl, path) {
+  const normalizedBaseUrl = normalizeCustomMailHelperBaseUrl(baseUrl);
+  return new URL(path, `${normalizedBaseUrl}/`).toString();
+}
+
+function getCustomMailHelperBaseUrlForState(state = {}) {
+  return normalizeCustomMailHelperBaseUrl(state?.customMailHelperBaseUrl);
+}
+
+async function requestCustomMailLocalCode(state = {}, pollPayload = {}) {
+  const requestTimeoutMs = HOTMAIL_LOCAL_HELPER_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(new Error('timeout')), requestTimeoutMs);
+
+  let response;
+  try {
+    response = await fetch(buildCustomMailLocalEndpoint(getCustomMailHelperBaseUrlForState(state), '/code'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        top: pollPayload.top || 20,
+        targetEmail: pollPayload.targetEmail || '',
+        senderFilters: pollPayload.senderFilters || [],
+        subjectFilters: pollPayload.subjectFilters || [],
+        requiredKeywords: pollPayload.requiredKeywords || [],
+        codePatterns: pollPayload.codePatterns || [],
+        excludeCodes: pollPayload.excludeCodes || [],
+        filterAfterTimestamp: Number(pollPayload.filterAfterTimestamp || 0) || 0,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new Error(`自定义邮箱本地助手请求超时（>${Math.round(requestTimeoutMs / 1000)} 秒）`);
+    }
+    throw new Error(`自定义邮箱本地助手请求失败：${err.message}`);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  const text = await response.text();
+  let payload = {};
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    payload = { raw: text };
+  }
+
+  if (!response.ok || payload?.ok === false) {
+    const errorText = payload?.error || payload?.message || text || `HTTP ${response.status}`;
+    throw new Error(`自定义邮箱本地助手返回失败：${errorText}`);
+  }
+
+  return {
+    code: String(payload?.code || '').trim(),
+    message: payload?.message || null,
+    usedTimeFallback: Boolean(payload?.usedTimeFallback),
+  };
+}
+
+async function pollCustomMailVerificationCode(step, state, pollPayload = {}) {
+  if (!shouldUseCustomMailHelper(state)) {
+    throw new Error(`步骤 ${step}：自定义邮箱当前为手动确认模式，未启用本地助手自动收码。`);
+  }
+
+  const maxAttempts = Math.max(1, Math.floor(Number(pollPayload.maxAttempts) || 5));
+  const intervalMs = Math.max(1000, Number(pollPayload.intervalMs) || 3000);
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    throwIfStopped();
+    try {
+      await addLog(`步骤 ${step}：正在通过自定义邮箱本地助手轮询验证码（${attempt}/${maxAttempts}）...`, 'info');
+      const fetchResult = await requestCustomMailLocalCode(state, {
+        ...pollPayload,
+        targetEmail: pollPayload.targetEmail || state?.email || '',
+      });
+
+      if (fetchResult.code) {
+        if (fetchResult.usedTimeFallback) {
+          await addLog(`步骤 ${step}：自定义邮箱本地助手使用时间回退后命中验证码。`, 'warn');
+        }
+        await addLog(`步骤 ${step}：已通过自定义邮箱本地助手找到验证码：${fetchResult.code}`, 'ok');
+        return {
+          ok: true,
+          code: fetchResult.code,
+          emailTimestamp: Number(fetchResult.message?.receivedTimestamp) || Date.now(),
+          mailId: fetchResult.message?.id || '',
+        };
+      }
+
+      lastError = new Error(`步骤 ${step}：自定义邮箱本地助手暂未返回匹配验证码（${attempt}/${maxAttempts}）。`);
+      await addLog(lastError.message, attempt === maxAttempts ? 'warn' : 'info');
+    } catch (err) {
+      lastError = err;
+      await addLog(`步骤 ${step}：自定义邮箱本地助手轮询失败：${err.message}`, 'warn');
+    }
+
+    if (attempt < maxAttempts) {
+      await sleepWithStop(intervalMs);
+    }
+  }
+
+  throw lastError || new Error(`步骤 ${step}：自定义邮箱本地助手未返回新的匹配验证码。`);
 }
 
 async function requestHotmailRemoteMailbox(account, mailbox = 'INBOX') {
@@ -5279,15 +6642,66 @@ function getCurrentLuckmailPurchase(state = {}) {
     : null;
 }
 
-function buildLuckmailPurchaseView(purchase, state = {}) {
+function resolveLuckmailProjectCodeForFlow(state = {}, options = {}) {
+  const explicitProjectCode = normalizeLuckmailProjectName(options.projectCode);
+  if (explicitProjectCode) {
+    return explicitProjectCode;
+  }
+
+  const fallbackFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string'
+    ? DEFAULT_ACTIVE_FLOW_ID
+    : DEFAULT_LUCKMAIL_PROJECT_CODE;
+  const activeFlowId = String(
+    options.activeFlowId
+      || state?.activeFlowId
+      || state?.flowId
+      || fallbackFlowId
+  ).trim().toLowerCase();
+
+  if (activeFlowId === 'grok') {
+    return DEFAULT_GROK_LUCKMAIL_PROJECT_CODE;
+  }
+  if (activeFlowId === 'kiro') {
+    return 'kiro';
+  }
+  return DEFAULT_LUCKMAIL_PROJECT_CODE;
+}
+
+function getLuckmailPurchaseProjectCode(purchase) {
+  const normalizedPurchase = normalizeLuckmailPurchase(purchase);
+  return normalizeLuckmailProjectName(
+    normalizedPurchase.project_code
+      || normalizedPurchase.project_name
+      || purchase?.project_code
+      || purchase?.project_name
+      || purchase?.project
+  );
+}
+
+function isCurrentLuckmailPurchaseReusableForProject(purchase, projectCode = DEFAULT_LUCKMAIL_PROJECT_CODE) {
+  const normalizedPurchase = normalizeLuckmailPurchase(purchase);
+  if (!normalizedPurchase?.email_address || !normalizedPurchase?.token) {
+    return false;
+  }
+
+  const normalizedProjectCode = normalizeLuckmailProjectName(projectCode) || DEFAULT_LUCKMAIL_PROJECT_CODE;
+  const purchaseProjectCode = getLuckmailPurchaseProjectCode(purchase);
+  if (!purchaseProjectCode) {
+    return normalizedProjectCode === DEFAULT_LUCKMAIL_PROJECT_CODE;
+  }
+  return purchaseProjectCode === normalizedProjectCode;
+}
+
+function buildLuckmailPurchaseView(purchase, state = {}, options = {}) {
   const normalizedPurchase = normalizeLuckmailPurchase(purchase);
   const usedPurchases = getLuckmailUsedPurchases(state);
   const preserveTagInfo = getLuckmailPreserveTagInfo(state);
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
 
   return {
     id: normalizedPurchase.id,
     email_address: normalizedPurchase.email_address,
-    project_name: normalizeLuckmailProjectName(normalizedPurchase.project_name) || DEFAULT_LUCKMAIL_PROJECT_CODE,
+    project_name: getLuckmailPurchaseProjectCode(normalizedPurchase) || projectCode,
     price: normalizedPurchase.price,
     status: normalizedPurchase.status,
     tag_id: normalizedPurchase.tag_id,
@@ -5304,7 +6718,7 @@ function buildLuckmailPurchaseView(purchase, state = {}) {
     disabled: normalizedPurchase.user_disabled === 1,
     current: Number(getCurrentLuckmailPurchase(state)?.id) === normalizedPurchase.id,
     reusable: isLuckmailPurchaseReusable(normalizedPurchase, {
-      projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+      projectCode,
       usedPurchases,
       preserveTagId: preserveTagInfo.id,
       preserveTagName: preserveTagInfo.name,
@@ -5346,8 +6760,7 @@ async function getAllLuckmailPurchases(state, options = {}) {
 }
 
 async function listLuckmailPurchasesByProject(state, options = {}) {
-  const projectCode = normalizeLuckmailProjectName(options.projectCode || DEFAULT_LUCKMAIL_PROJECT_CODE)
-    || DEFAULT_LUCKMAIL_PROJECT_CODE;
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
   const purchases = await getAllLuckmailPurchases(state, options);
   return purchases.filter((purchase) => isLuckmailPurchaseForProject(purchase, projectCode));
 }
@@ -5361,17 +6774,19 @@ async function getLuckmailPurchaseById(state, purchaseId, options = {}) {
   const purchases = await listLuckmailPurchasesByProject(state, options);
   const purchase = purchases.find((item) => item.id === normalizedPurchaseId) || null;
   if (!purchase) {
-    throw new Error(`未找到 ID=${normalizedPurchaseId} 的 openai LuckMail 邮箱。`);
+    throw new Error(`未找到 ID=${normalizedPurchaseId} 的 ${resolveLuckmailProjectCodeForFlow(state, options)} LuckMail 邮箱。`);
   }
   return purchase;
 }
 
-async function listLuckmailPurchasesForManagement() {
+async function listLuckmailPurchasesForManagement(options = {}) {
   const state = await getState();
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
   const purchases = await listLuckmailPurchasesByProject(state, {
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    ...options,
+    projectCode,
   });
-  return purchases.map((purchase) => buildLuckmailPurchaseView(purchase, state));
+  return purchases.map((purchase) => buildLuckmailPurchaseView(purchase, state, { projectCode }));
 }
 
 async function ensureLuckmailPreserveTag(client, state = null) {
@@ -5402,7 +6817,14 @@ async function ensureLuckmailPreserveTag(client, state = null) {
 }
 
 async function activateLuckmailPurchaseForFlow(state, client, purchase, options = {}) {
-  const normalizedPurchase = normalizeLuckmailPurchase(purchase);
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
+  const basePurchase = normalizeLuckmailPurchase(purchase);
+  const purchaseProjectCode = getLuckmailPurchaseProjectCode(purchase);
+  const normalizedPurchase = {
+    ...basePurchase,
+    project_name: basePurchase.project_name || purchaseProjectCode || projectCode,
+    project_code: purchaseProjectCode || projectCode,
+  };
   if (!normalizedPurchase?.email_address || !normalizedPurchase?.token) {
     throw new Error('LuckMail 邮箱缺少 email/token，无法用于当前流程。');
   }
@@ -5424,15 +6846,16 @@ async function activateLuckmailPurchaseForFlow(state, client, purchase, options 
   return normalizedPurchase;
 }
 
-async function findReusableLuckmailPurchaseForFlow(state, client) {
+async function findReusableLuckmailPurchaseForFlow(state, client, options = {}) {
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
   const preserveTagInfo = getLuckmailPreserveTagInfo(state);
   const reusablePurchases = filterReusableLuckmailPurchases(
     await listLuckmailPurchasesByProject(state, {
       client,
-      projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+      projectCode,
     }),
     {
-      projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+      projectCode,
       usedPurchases: getLuckmailUsedPurchases(state),
       preserveTagId: preserveTagInfo.id,
       preserveTagName: preserveTagInfo.name,
@@ -5464,7 +6887,7 @@ async function selectLuckmailPurchase(purchaseId) {
   const client = createLuckmailClient(state);
   const purchase = await getLuckmailPurchaseById(state, purchaseId, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode: resolveLuckmailProjectCodeForFlow(state),
   });
 
   if (purchase.user_disabled === 1) {
@@ -5481,7 +6904,7 @@ async function selectLuckmailPurchase(purchaseId) {
     logMessage: `LuckMail：已切换当前邮箱为 ${purchase.email_address}`,
   });
   const nextState = await getState();
-  return buildLuckmailPurchaseView(activatedPurchase, nextState);
+  return buildLuckmailPurchaseView(activatedPurchase, nextState, { projectCode: resolveLuckmailProjectCodeForFlow(nextState) });
 }
 
 async function setLuckmailPurchasePreservedState(purchaseId, preserved) {
@@ -5489,7 +6912,7 @@ async function setLuckmailPurchasePreservedState(purchaseId, preserved) {
   const client = createLuckmailClient(state);
   const purchase = await getLuckmailPurchaseById(state, purchaseId, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode: resolveLuckmailProjectCodeForFlow(state),
   });
 
   if (preserved) {
@@ -5503,9 +6926,9 @@ async function setLuckmailPurchasePreservedState(purchaseId, preserved) {
   const refreshedState = await getState();
   const refreshedPurchase = await getLuckmailPurchaseById(refreshedState, purchase.id, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode: resolveLuckmailProjectCodeForFlow(refreshedState),
   });
-  return buildLuckmailPurchaseView(refreshedPurchase, await getState());
+  return buildLuckmailPurchaseView(refreshedPurchase, await getState(), { projectCode: resolveLuckmailProjectCodeForFlow(refreshedState) });
 }
 
 async function setLuckmailPurchaseDisabledState(purchaseId, disabled) {
@@ -5513,7 +6936,7 @@ async function setLuckmailPurchaseDisabledState(purchaseId, disabled) {
   const client = createLuckmailClient(state);
   const purchase = await getLuckmailPurchaseById(state, purchaseId, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode: resolveLuckmailProjectCodeForFlow(state),
   });
 
   await client.user.setPurchaseDisabled(purchase.id, disabled ? 1 : 0);
@@ -5527,9 +6950,9 @@ async function setLuckmailPurchaseDisabledState(purchaseId, disabled) {
   const refreshedState = await getState();
   const refreshedPurchase = await getLuckmailPurchaseById(refreshedState, purchase.id, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode: resolveLuckmailProjectCodeForFlow(refreshedState),
   });
-  return buildLuckmailPurchaseView(refreshedPurchase, await getState());
+  return buildLuckmailPurchaseView(refreshedPurchase, await getState(), { projectCode: resolveLuckmailProjectCodeForFlow(refreshedState) });
 }
 
 async function batchUpdateLuckmailPurchases(input = {}) {
@@ -5542,16 +6965,17 @@ async function batchUpdateLuckmailPurchases(input = {}) {
   }
 
   const state = await ensureManualInteractionAllowed('批量更新 LuckMail 邮箱');
+  const projectCode = resolveLuckmailProjectCodeForFlow(state);
   const client = createLuckmailClient(state);
   const purchases = await listLuckmailPurchasesByProject(state, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode,
   });
   const purchaseMap = new Map(purchases.map((purchase) => [purchase.id, purchase]));
   const targetPurchases = selectedIds.map((id) => purchaseMap.get(id)).filter(Boolean);
 
   if (!targetPurchases.length) {
-    throw new Error('未找到可批量处理的 openai LuckMail 邮箱。');
+    throw new Error(`未找到可批量处理的 ${projectCode} LuckMail 邮箱。`);
   }
 
   const targetIds = targetPurchases.map((purchase) => purchase.id);
@@ -5597,10 +7021,11 @@ async function disableUsedLuckmailPurchases() {
   const state = await ensureManualInteractionAllowed('禁用已用 LuckMail 邮箱');
   const usedPurchases = getLuckmailUsedPurchases(state);
   const preserveTagInfo = getLuckmailPreserveTagInfo(state);
+  const projectCode = resolveLuckmailProjectCodeForFlow(state);
   const client = createLuckmailClient(state);
   const purchases = await listLuckmailPurchasesByProject(state, {
     client,
-    projectCode: DEFAULT_LUCKMAIL_PROJECT_CODE,
+    projectCode,
   });
   const targets = purchases.filter((purchase) => {
     const purchaseId = normalizeLuckmailPurchaseId(purchase.id);
@@ -5629,8 +7054,9 @@ async function disableUsedLuckmailPurchases() {
 async function ensureLuckmailPurchaseForFlow(options = {}) {
   const { allowReuse = true } = options;
   const state = await getState();
+  const projectCode = resolveLuckmailProjectCodeForFlow(state, options);
   const existingPurchase = getCurrentLuckmailPurchase(state);
-  if (allowReuse && existingPurchase?.email_address && existingPurchase?.token) {
+  if (allowReuse && isCurrentLuckmailPurchaseReusableForProject(existingPurchase, projectCode)) {
     if (state.email !== existingPurchase.email_address) {
       await setEmailState(existingPurchase.email_address);
     }
@@ -5640,16 +7066,17 @@ async function ensureLuckmailPurchaseForFlow(options = {}) {
   const config = getLuckmailSessionConfig(state);
   const client = createLuckmailClient(state);
   if (allowReuse) {
-    const reusablePurchase = await findReusableLuckmailPurchaseForFlow(state, client);
+    const reusablePurchase = await findReusableLuckmailPurchaseForFlow(state, client, { projectCode });
     if (reusablePurchase) {
       return activateLuckmailPurchaseForFlow(state, client, reusablePurchase, {
         initializeCursor: true,
-        logMessage: `LuckMail：已复用 openai 邮箱 ${reusablePurchase.email_address}`,
+        projectCode,
+        logMessage: `LuckMail：已复用 ${projectCode} 邮箱 ${reusablePurchase.email_address}`,
       });
     }
   }
 
-  const result = await client.user.purchaseEmails(DEFAULT_LUCKMAIL_PROJECT_CODE, 1, {
+  const result = await client.user.purchaseEmails(projectCode, 1, {
     emailType: config.emailType,
     domain: config.domain || undefined,
   });
@@ -5661,7 +7088,8 @@ async function ensureLuckmailPurchaseForFlow(options = {}) {
 
   return activateLuckmailPurchaseForFlow(state, client, purchase, {
     initializeCursor: false,
-    logMessage: `LuckMail：已购买邮箱 ${purchase.email_address}（类型：${config.emailType}，项目：${DEFAULT_LUCKMAIL_PROJECT_CODE}）`,
+    projectCode,
+    logMessage: `LuckMail：已购买邮箱 ${purchase.email_address}（类型：${config.emailType}，项目：${projectCode}）`,
   });
 }
 
@@ -5772,9 +7200,10 @@ async function pollLuckmailVerificationCode(step, state, pollPayload = {}) {
   const maxAttempts = Math.max(1, Number(pollPayload.maxAttempts) || 3);
   const intervalMs = Math.max(15000, Number(pollPayload.intervalMs) || 15000);
   const excludedCodes = new Set((pollPayload.excludeCodes || []).filter(Boolean));
+  const filterAfterTimestamp = Number(pollPayload.filterAfterTimestamp || pollPayload.afterTimestamp || 0) || 0;
 
   const initialCursor = normalizeLuckmailMailCursor((await getState()).currentLuckmailMailCursor);
-  if (!initialCursor.messageId && !initialCursor.receivedAt) {
+  if (!filterAfterTimestamp && !initialCursor.messageId && !initialCursor.receivedAt) {
     const mailList = await client.user.getTokenMails(purchase.token);
     const baselineCursor = buildLuckmailBaselineCursor(mailList?.mails || []);
     await setLuckmailMailCursorState(baselineCursor);
@@ -5809,6 +7238,8 @@ async function pollLuckmailVerificationCode(step, state, pollPayload = {}) {
         lastError = new Error(`步骤 ${step}：LuckMail /code 接口暂未返回新的验证码。`);
       } else if (excludedCodes.has(code)) {
         lastError = new Error(`步骤 ${step}：LuckMail 返回的验证码 ${code} 已试过，等待 15 秒后再次轮询。`);
+      } else if (filterAfterTimestamp && normalizeLuckmailTimestamp(tokenMail.received_at) && normalizeLuckmailTimestamp(tokenMail.received_at) < filterAfterTimestamp) {
+        lastError = new Error(`步骤 ${step}：LuckMail /code 返回的最新邮件早于本次请求验证码时间。`);
       } else if (!isLuckmailMailNewerThanCursor(tokenMail, cursor)) {
         lastError = new Error(`步骤 ${step}：LuckMail /code 返回的最新邮件仍是旧验证码。`);
       } else {
@@ -5869,8 +7300,12 @@ async function deleteCloudflareTempEmailMail(config, mailId) {
 async function listCloudflareTempEmailMessages(state, options = {}) {
   const config = ensureCloudflareTempEmailConfig(state, { requireAdminAuth: true });
   const address = normalizeCloudflareTempEmailAddress(options.address);
-  const lookupMode = normalizeCloudflareTempEmailLookupMode(options.lookupMode || config.lookupMode);
   const originalRecipient = normalizeCloudflareTempEmailReceiveMailbox(options.originalRecipient);
+  const lookupMode = resolveCloudflareTempEmailEffectiveLookupMode(
+    state,
+    options.lookupMode || config.lookupMode,
+    originalRecipient
+  );
   const useRegistrationLookup = lookupMode === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL
     && Boolean(originalRecipient);
   const queryAddress = useRegistrationLookup ? '' : address;
@@ -5906,15 +7341,15 @@ async function pollCloudflareTempEmailVerificationCode(step, state, pollPayload 
   const config = ensureCloudflareTempEmailConfig(state, { requireAdminAuth: true });
   const targetEmail = resolveCloudflareTempEmailPollTargetEmail(state, pollPayload, config);
   const registrationEmail = normalizeCloudflareTempEmailReceiveMailbox(state.email);
-  const lookupMode = normalizeCloudflareTempEmailLookupMode(config.lookupMode);
-  const mailProvider = String(state?.mailProvider || '').trim().toLowerCase();
-  const emailGenerator = String(state?.emailGenerator || '').trim().toLowerCase();
-  const useRegistrationLookup = mailProvider === 'cloudflare-temp-email'
-    && emailGenerator !== 'cloudflare-temp-email'
-    && lookupMode === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL;
   const originalRecipient = normalizeCloudflareTempEmailReceiveMailbox(pollPayload.targetEmail)
     || registrationEmail
     || targetEmail;
+  const lookupMode = resolveCloudflareTempEmailEffectiveLookupMode(
+    state,
+    config.lookupMode,
+    originalRecipient
+  );
+  const useRegistrationLookup = lookupMode === CLOUDFLARE_TEMP_EMAIL_LOOKUP_MODE_REGISTRATION_EMAIL;
   if (!targetEmail) {
     throw new Error('Cloudflare Temp Email 轮询前缺少目标邮箱地址，请先填写注册邮箱或“邮件接收”邮箱。');
   }
@@ -7627,10 +9062,10 @@ function getPanelMode(state = {}) {
   if (typeof navigationUtils !== 'undefined' && navigationUtils?.getPanelMode) {
     return navigationUtils.getPanelMode(state);
   }
-  if (state.panelMode === 'sub2api') {
+  if (state.targetId === 'sub2api') {
     return 'sub2api';
   }
-  if (state.panelMode === 'codex2api') {
+  if (state.targetId === 'codex2api') {
     return 'codex2api';
   }
   return 'cpa';
@@ -7668,6 +9103,17 @@ function isLikelyLoggedInChatgptHomeUrl(rawUrl) {
   const parsed = parseUrlSafely(rawUrl);
   if (!parsed) return false;
   if (!isSignupEntryHost(String(parsed.hostname || '').toLowerCase())) {
+    return false;
+  }
+  return !/^\/(?:auth\/|create-account\/|email-verification|log-in|add-phone)(?:[/?#]|$)/i.test(parsed.pathname || '');
+}
+
+function isStep5CompletionChatgptUrl(rawUrl) {
+  const parsed = parseUrlSafely(rawUrl);
+  if (!parsed) return false;
+  const protocol = String(parsed.protocol || '').toLowerCase();
+  const hostname = String(parsed.hostname || '').toLowerCase();
+  if (protocol !== 'https:' || !['chatgpt.com', 'www.chatgpt.com'].includes(hostname)) {
     return false;
   }
   return !/^\/(?:auth\/|create-account\/|email-verification|log-in|add-phone)(?:[/?#]|$)/i.test(parsed.pathname || '');
@@ -7746,7 +9192,6 @@ function matchesSourceUrlFamily(source, candidateUrl, referenceUrl) {
   const reference = parseUrlSafely(referenceUrl);
   switch (source) {
     case 'openai-auth':
-    case 'signup-page':
       return isSignupPageHost(candidate.hostname) || isSignupEntryHost(candidate.hostname);
     case 'duck-mail':
       return candidate.hostname === 'duckduckgo.com' && candidate.pathname.startsWith('/email/');
@@ -8060,7 +9505,6 @@ function getSourceLabel(source) {
     'openai-auth': '认证页',
     'gmail-mail': 'Gmail 邮箱',
     'sidepanel': '侧边栏',
-    'signup-page': '认证页',
     'vps-panel': 'CPA 面板',
     'sub2api-panel': 'SUB2API 后台',
     'codex2api-panel': 'Codex2API 后台',
@@ -8184,7 +9628,7 @@ function getErrorMessage(error) {
     return loggingStatus.getErrorMessage(error);
   }
   return String(typeof error === 'string' ? error : error?.message || '')
-    .replace(/^GPC_TASK_ENDED::/i, '')
+    .replace(/^GPC_PAGE_FLOW_ENDED::/i, '')
     .replace(/^AUTO_RUN_STEP_IDLE_RESTART::/i, '');
 }
 
@@ -8396,6 +9840,14 @@ function isSignupUserAlreadyExistsFailure(error) {
   return /SIGNUP_USER_ALREADY_EXISTS::|user_already_exists/i.test(message);
 }
 
+function isKiroProxyFailure(error) {
+  if (typeof loggingStatus !== 'undefined' && loggingStatus?.isKiroProxyFailure) {
+    return loggingStatus.isKiroProxyFailure(error);
+  }
+  const message = getErrorMessage(error);
+  return /Kiro\s*(?:注册页|桌面授权页).*(?:CloudFront\s*拒绝请求|AWS\s*请求异常)|(?:当前代理\s*IP|出口区域异常).*(?:切换代理|更换代理)|AWS\s*风控.*(?:切换代理|更换代理)/i.test(message);
+}
+
 function isStep4Route405RecoveryLimitFailure(error) {
   const message = getErrorMessage(error);
   return /STEP4_405_RECOVERY_LIMIT::|步骤\s*4：检测到\s*405\s*错误页面，已连续点击“重试”恢复/i.test(message);
@@ -8411,9 +9863,9 @@ function isPlusCheckoutNonFreeTrialFailure(error) {
   return /PLUS_CHECKOUT_NON_FREE_TRIAL::|今日应付金额不是\s*0|没有免费试用资格|该账号已经开通过\s*ChatGPT\s*订阅套餐，不能重复订阅(?:。)?(?:（\s*checkout_order\s*）|\(\s*checkout_order\s*\))?/i.test(message);
 }
 
-function isGpcTaskEndedFailure(error) {
+function isGpcPageFlowEndedFailure(error) {
   const message = String(typeof error === 'string' ? error : error?.message || '');
-  return /GPC_TASK_ENDED::/i.test(message);
+  return /GPC_PAGE_FLOW_ENDED::/i.test(message);
 }
 
 function isGpcCheckoutRestartRequiredFailure(error) {
@@ -8423,21 +9875,17 @@ function isGpcCheckoutRestartRequiredFailure(error) {
   if (/PLUS_CHECKOUT_NON_FREE_TRIAL::|今日应付金额不是\s*0|没有免费试用资格/i.test(combinedMessage)) {
     return false;
   }
-  if (/GPC_TASK_ENDED::/i.test(rawMessage)) {
+  if (/GPC_PAGE_FLOW_ENDED::/i.test(rawMessage)) {
     return true;
   }
-  return /GPC\s*API\s*请求超时|GPC\s*任务状态超过\s*\d+\s*秒无进展|GPC[\s\S]*请重新创建任务|步骤\s*[67][\s\S]*GPC[\s\S]*(?:access\s*token|accessToken|任务轮询超时|请求超时|超时|timeout|timed\s*out|卡死|无响应|失败)|account\s+already\s+linked|GOPAY已经绑了订阅|(?:账号|账户|GoPay|GOPAY)[\s\S]*(?:已绑定|已经绑定|已绑|绑了订阅|绑定了订阅)|创建\s*GPC\s*订单失败[\s\S]*(?:任务已结束|任务结束|failed|expired|discarded|请求超时|timeout|timed\s*out)/i.test(message);
+  return /GPC\s*页面[\s\S]*(?:请重新准备|请求超时|超时|timeout|timed\s*out|卡死|无响应|失败|未检测到订阅完成|已尝试启动)|步骤\s*[67][\s\S]*GPC[\s\S]*(?:页面|请求超时|超时|timeout|timed\s*out|卡死|无响应|失败)|account\s+already\s+linked|GOPAY已经绑了订阅|(?:账号|账户|GoPay|GOPAY)[\s\S]*(?:已绑定|已经绑定|已绑|绑了订阅|绑定了订阅)/i.test(message);
 }
 
 function isPlusCheckoutRestartStep(step, stepExecutionKey = '', state = {}) {
   const normalizedKey = String(stepExecutionKey || '').trim();
-  if (normalizedKey === 'plus-checkout-create'
+  return normalizedKey === 'plus-checkout-create'
     || normalizedKey === 'plus-checkout-billing'
-    || normalizedKey === 'gopay-subscription-confirm') {
-    return true;
-  }
-  const numericStep = Number(step);
-  return Boolean(state?.plusModeEnabled) && (numericStep === 6 || numericStep === 7);
+    || normalizedKey === 'gopay-subscription-confirm';
 }
 
 function isPlusCheckoutRestartRequiredFailure(error) {
@@ -8464,6 +9912,55 @@ function isStepDoneStatus(status) {
   return status === 'completed' || status === 'manual_completed' || status === 'skipped';
 }
 
+function getStepExecutionRangeForState(state = {}, flowId = '') {
+  const config = normalizeStepExecutionRangeByFlow(state?.stepExecutionRangeByFlow || {});
+  const normalizedFlowId = normalizeStepExecutionRangeFlowId(
+    flowId || state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID
+  );
+  return config[normalizedFlowId] || { enabled: false, fromStep: 1, toStep: 1 };
+}
+
+function isStepAllowedByExecutionRangeForState(step, state = {}) {
+  const numericStep = Math.floor(Number(step));
+  if (!Number.isInteger(numericStep) || numericStep <= 0) {
+    return true;
+  }
+  const range = getStepExecutionRangeForState(state);
+  if (!range.enabled) {
+    return true;
+  }
+  return numericStep >= range.fromStep && numericStep <= range.toStep;
+}
+
+function isNodeExecutionAllowedForState(nodeId, state = {}) {
+  const normalizedNodeId = String(nodeId || '').trim();
+  if (!normalizedNodeId) {
+    return false;
+  }
+  const step = getStepIdByNodeIdForState(normalizedNodeId, state);
+  return isStepAllowedByExecutionRangeForState(step, state);
+}
+
+function getExecutionAllowedNodeIdsForState(state = {}) {
+  const nodeIds = getNodeIdsForState(state);
+  const range = getStepExecutionRangeForState(state);
+  if (!range.enabled) {
+    return nodeIds;
+  }
+  return nodeIds.filter((nodeId) => isNodeExecutionAllowedForState(nodeId, state));
+}
+
+function assertNodeExecutionAllowedForState(nodeId, state = {}, actionLabel = '执行节点') {
+  const normalizedNodeId = String(nodeId || '').trim();
+  if (isNodeExecutionAllowedForState(normalizedNodeId, state)) {
+    return;
+  }
+  const range = getStepExecutionRangeForState(state);
+  const step = getStepIdByNodeIdForState(normalizedNodeId, state);
+  const stepLabel = Number.isInteger(Number(step)) && Number(step) > 0 ? `步骤 ${step}` : `节点 ${normalizedNodeId}`;
+  throw new Error(`${actionLabel}已被当前 flow 的执行范围禁用：${stepLabel} 不在 ${range.fromStep}-${range.toStep} 内。`);
+}
+
 function normalizeStatusMapForNodes(statuses = {}, state = {}) {
   const candidate = statuses && typeof statuses === 'object' && !Array.isArray(statuses) ? statuses : {};
   const nodeIds = new Set(getNodeIdsForState(state));
@@ -8486,10 +9983,7 @@ function normalizeStatusMapForNodes(statuses = {}, state = {}) {
 function getFirstUnfinishedNodeId(statuses = {}, stateOverride = null) {
   const state = stateOverride || {};
   const nodeStatuses = normalizeStatusMapForNodes(statuses, state);
-  if (workflowEngine?.getFirstUnfinishedNodeId) {
-    return workflowEngine.getFirstUnfinishedNodeId(nodeStatuses, state);
-  }
-  const nodeIds = getNodeIdsForState(state);
+  const nodeIds = getExecutionAllowedNodeIdsForState(state);
   for (const nodeId of nodeIds) {
     if (!isStepDoneStatus(nodeStatuses[nodeId] || 'pending')) {
       return nodeId;
@@ -8510,11 +10004,8 @@ function getFirstUnfinishedStep(statuses = {}, stateOverride = null) {
 function hasSavedNodeProgress(statuses = {}, stateOverride = null) {
   const state = stateOverride || {};
   const nodeStatuses = normalizeStatusMapForNodes(statuses, state);
-  if (workflowEngine?.hasSavedProgress) {
-    return workflowEngine.hasSavedProgress(nodeStatuses, state);
-  }
   const merged = { ...DEFAULT_STATE.nodeStatuses, ...nodeStatuses };
-  return getNodeIdsForState(state).some((nodeId) => (merged[nodeId] || 'pending') !== 'pending');
+  return getExecutionAllowedNodeIdsForState(state).some((nodeId) => (merged[nodeId] || 'pending') !== 'pending');
 }
 
 function hasSavedProgress(statuses = {}, stateOverride = null) {
@@ -8524,6 +10015,25 @@ function hasSavedProgress(statuses = {}, stateOverride = null) {
 
 function getDownstreamStateResets(step, state = {}) {
   const stepKey = getStepExecutionKeyForState(step, state);
+  if (String(stepKey || '').trim().toLowerCase().startsWith('kiro-')) {
+    const kiroResets = typeof kiroStateHelpers?.buildDownstreamResetPatch === 'function'
+      ? kiroStateHelpers.buildDownstreamResetPatch(stepKey, state)
+      : {};
+    if (Object.keys(kiroResets).length > 0) {
+      return {
+        ...(stepKey === 'kiro-open-register-page' ? { flowStartTime: null } : {}),
+        ...kiroResets,
+      };
+    }
+  }
+  if (String(stepKey || '').trim().toLowerCase().startsWith('grok-')) {
+    const grokResets = typeof grokStateHelpers?.buildDownstreamResetPatch === 'function'
+      ? grokStateHelpers.buildDownstreamResetPatch(stepKey, state)
+      : {};
+    if (Object.keys(grokResets).length > 0) {
+      return grokResets;
+    }
+  }
   const plusRuntimeResets = {
     plusCheckoutTabId: null,
     plusCheckoutUrl: null,
@@ -8541,49 +10051,70 @@ function getDownstreamStateResets(step, state = {}) {
     plusManualConfirmationMethod: '',
     plusManualConfirmationTitle: '',
     plusManualConfirmationMessage: '',
-    gopayHelperReferenceId: '',
-    gopayHelperGoPayGuid: '',
-    gopayHelperRedirectUrl: '',
-    gopayHelperNextAction: '',
-    gopayHelperFlowId: '',
-    gopayHelperChallengeId: '',
-    gopayHelperStartPayload: null,
-    gopayHelperTaskId: '',
-    gopayHelperTaskStatus: '',
-    gopayHelperStatusText: '',
-    gopayHelperRemoteStage: '',
-    gopayHelperApiWaitingFor: '',
-    gopayHelperApiInputDeadlineAt: '',
-    gopayHelperApiInputWaitSeconds: 0,
-    gopayHelperLastInputError: '',
-    gopayHelperOtpInvalidCount: 0,
-    gopayHelperFailureStage: '',
-    gopayHelperFailureDetail: '',
-    gopayHelperTaskPayload: null,
-    gopayHelperOrderCreatedAt: 0,
-    gopayHelperTaskProgressSignature: '',
-    gopayHelperTaskProgressAt: 0,
-    gopayHelperTaskProgressTaskId: '',
-    gopayHelperPinPayload: null,
-    gopayHelperResolvedOtp: '',
-    gopayHelperOtpRequestId: '',
-    gopayHelperOtpReferenceId: '',
+    gpcPageStatus: '',
+    gpcPageStatusText: '',
+  };
+  const oauthRuntimeResets = {
+    oauthUrl: null,
+    cpaOAuthState: null,
+    cpaManagementOrigin: null,
+    sub2apiSessionId: null,
+    sub2apiOAuthState: null,
+    sub2apiGroupId: null,
+    sub2apiGroupIds: [],
+    sub2apiDraftName: null,
+    sub2apiProxyId: null,
+    codex2apiSessionId: null,
+    codex2apiOAuthState: null,
+  };
+  const getNextStepKey = () => {
+    const numericStep = Number(step);
+    const currentNodeId = typeof getNodeIdByStepForState === 'function'
+      ? getNodeIdByStepForState(numericStep, state)
+      : '';
+    if (
+      currentNodeId
+      && typeof getNodeIdsForState === 'function'
+      && typeof getStepIdByNodeIdForState === 'function'
+    ) {
+      const nodeIds = getNodeIdsForState(state);
+      const currentIndex = nodeIds.indexOf(currentNodeId);
+      const nextNodeId = currentIndex >= 0 ? nodeIds[currentIndex + 1] : '';
+      const nextStep = nextNodeId ? getStepIdByNodeIdForState(nextNodeId, state) : null;
+      if (Number.isInteger(nextStep) && nextStep > 0) {
+        return String(getStepExecutionKeyForState(nextStep, state) || '').trim();
+      }
+    }
+    if (typeof getStepIdsForState === 'function') {
+      const stepIds = getStepIdsForState(state);
+      const currentIndex = stepIds.indexOf(numericStep);
+      const nextStep = currentIndex >= 0 ? stepIds[currentIndex + 1] : null;
+      if (Number.isInteger(nextStep) && nextStep > 0) {
+        return String(getStepExecutionKeyForState(nextStep, state) || '').trim();
+      }
+    }
+    return '';
+  };
+  const nextStepKey = getNextStepKey();
+  const isOAuthEntryRestartBoundary = nextStepKey === 'oauth-login' || nextStepKey === 'relogin-bound-email';
+  const oauthEntryRuntimeResets = {
+    ...oauthRuntimeResets,
+    lastLoginCode: null,
+    loginVerificationRequestedAt: null,
+    oauthFlowDeadlineAt: null,
+    oauthFlowDeadlineSourceUrl: null,
+    pendingPhoneActivationConfirmation: null,
+    localhostUrl: null,
+    currentPhoneVerificationCode: '',
+    currentPhoneVerificationCountdownEndsAt: 0,
+    currentPhoneVerificationCountdownWindowIndex: 0,
+    currentPhoneVerificationCountdownWindowTotal: 0,
   };
 
   if (step <= 1) {
     return {
       ...plusRuntimeResets,
-      oauthUrl: null,
-      cpaOAuthState: null,
-      cpaManagementOrigin: null,
-      sub2apiSessionId: null,
-      sub2apiOAuthState: null,
-      sub2apiGroupId: null,
-      sub2apiGroupIds: [],
-      sub2apiDraftName: null,
-      sub2apiProxyId: null,
-      codex2apiSessionId: null,
-      codex2apiOAuthState: null,
+      ...oauthRuntimeResets,
       flowStartTime: null,
       password: null,
       lastEmailTimestamp: null,
@@ -8638,10 +10169,24 @@ function getDownstreamStateResets(step, state = {}) {
       currentPhoneVerificationCountdownWindowTotal: 0,
     };
   }
-  if (step === 5 || step === 6 || step === 7 || step === 8) {
+  const normalizedStepKey = String(stepKey || '').trim();
+  const isEarlyRegistrationNode = [
+    'fill-profile',
+    'wait-registration-success',
+    'plus-checkout-create',
+  ].includes(normalizedStepKey);
+  const isBillingNode = normalizedStepKey === 'plus-checkout-billing';
+  const isApprovalNode = normalizedStepKey === 'paypal-approve'
+    || normalizedStepKey === 'gopay-subscription-confirm'
+    || normalizedStepKey === 'paypal-hosted-email'
+    || normalizedStepKey === 'paypal-hosted-card'
+    || normalizedStepKey === 'paypal-hosted-create-account'
+    || normalizedStepKey === 'paypal-hosted-review';
+  if (isEarlyRegistrationNode || isBillingNode || isApprovalNode) {
     return {
-      ...(step <= 6 ? plusRuntimeResets : {}),
-      ...(step === 7 ? {
+      ...(isEarlyRegistrationNode ? plusRuntimeResets : {}),
+      ...(isOAuthEntryRestartBoundary ? oauthRuntimeResets : {}),
+      ...(isBillingNode ? {
         plusBillingCountryText: '',
         plusBillingAddress: null,
         plusPaypalApprovedAt: null,
@@ -8653,12 +10198,10 @@ function getDownstreamStateResets(step, state = {}) {
         plusManualConfirmationMethod: '',
         plusManualConfirmationTitle: '',
         plusManualConfirmationMessage: '',
-        gopayHelperResolvedOtp: '',
-        gopayHelperLastInputError: '',
-        gopayHelperOtpRequestId: '',
-        gopayHelperOtpReferenceId: '',
+        gpcPageStatus: '',
+        gpcPageStatusText: '',
       } : {}),
-      ...(step === 8 ? {
+      ...(isApprovalNode ? {
         plusPaypalApprovedAt: null,
         plusGoPayApprovedAt: null,
         plusReturnUrl: '',
@@ -8675,8 +10218,9 @@ function getDownstreamStateResets(step, state = {}) {
       currentPhoneVerificationCountdownWindowTotal: 0,
     };
   }
-  if (step === 9) {
+  if (stepKey === 'plus-checkout-return' || stepKey === 'confirm-oauth') {
     return {
+      ...(isOAuthEntryRestartBoundary ? oauthRuntimeResets : {}),
       pendingPhoneActivationConfirmation: null,
       plusReturnUrl: '',
       localhostUrl: null,
@@ -8686,12 +10230,10 @@ function getDownstreamStateResets(step, state = {}) {
       currentPhoneVerificationCountdownWindowTotal: 0,
     };
   }
-  if (
-    stepKey === 'oauth-login'
-    || stepKey === 'fetch-login-code'
-    || stepKey === 'relogin-bound-email'
-    || stepKey === 'fetch-bound-email-login-code'
-  ) {
+  if (stepKey === 'oauth-login' || stepKey === 'relogin-bound-email') {
+    return oauthEntryRuntimeResets;
+  }
+  if (stepKey === 'fetch-login-code' || stepKey === 'fetch-bound-email-login-code') {
     return {
       lastLoginCode: null,
       loginVerificationRequestedAt: null,
@@ -8710,6 +10252,9 @@ function getDownstreamStateResets(step, state = {}) {
       pendingPhoneActivationConfirmation: null,
       localhostUrl: null,
     };
+  }
+  if (isOAuthEntryRestartBoundary) {
+    return oauthEntryRuntimeResets;
   }
   return {};
 }
@@ -8912,8 +10457,7 @@ function getAutoRunStatusPayload(phase, payload = {}) {
     return loggingStatus.getAutoRunStatusPayload(phase, normalizedPayload);
   }
   return {
-    autoRunning: phase === 'scheduled'
-      || phase === 'running'
+    autoRunning: phase === 'running'
       || phase === 'waiting_step'
       || phase === 'waiting_email'
       || phase === 'retrying'
@@ -8923,7 +10467,6 @@ function getAutoRunStatusPayload(phase, payload = {}) {
     autoRunTotalRuns: normalizedPayload.totalRuns ?? 1,
     autoRunAttemptRun: normalizedPayload.attemptRun ?? 0,
     autoRunSessionId: normalizeAutoRunSessionId(normalizedPayload.sessionId),
-    scheduledAutoRunAt: Number.isFinite(Number(normalizedPayload.scheduledAt)) ? Number(normalizedPayload.scheduledAt) : null,
     autoRunCountdownAt: Number.isFinite(Number(normalizedPayload.countdownAt)) ? Number(normalizedPayload.countdownAt) : null,
     autoRunCountdownTitle: normalizedPayload.countdownTitle === undefined ? '' : String(normalizedPayload.countdownTitle || ''),
     autoRunCountdownNote: normalizedPayload.countdownNote === undefined ? '' : String(normalizedPayload.countdownNote || ''),
@@ -8931,9 +10474,6 @@ function getAutoRunStatusPayload(phase, payload = {}) {
 }
 
 async function broadcastAutoRunStatus(phase, payload = {}, extraState = {}) {
-  const rawScheduledAt = phase === 'scheduled'
-    ? (payload.scheduledAt ?? payload.scheduledAutoRunAt ?? null)
-    : null;
   const rawCountdownAt = payload.countdownAt ?? payload.autoRunCountdownAt ?? null;
   const statusPayload = {
     phase,
@@ -8941,7 +10481,6 @@ async function broadcastAutoRunStatus(phase, payload = {}, extraState = {}) {
     totalRuns: payload.totalRuns ?? autoRunTotalRuns,
     attemptRun: payload.attemptRun ?? autoRunAttemptRun,
     sessionId: payload.sessionId ?? payload.autoRunSessionId ?? autoRunSessionId,
-    scheduledAt: rawScheduledAt === null ? null : Number(rawScheduledAt),
     countdownAt: rawCountdownAt === null ? null : Number(rawCountdownAt),
     countdownTitle: payload.countdownTitle === undefined ? '' : String(payload.countdownTitle || ''),
     countdownNote: payload.countdownNote === undefined ? '' : String(payload.countdownNote || ''),
@@ -8971,36 +10510,8 @@ function isAutoRunPausedState(state) {
   return Boolean(state.autoRunning) && state.autoRunPhase === 'waiting_email';
 }
 
-function isAutoRunScheduledState(state) {
-  const plan = normalizeAutoRunTimerPlanFromState(state);
-  const scheduledAt = state.scheduledAutoRunAt === null ? null : Number(state.scheduledAutoRunAt);
-  return Boolean(state.autoRunning)
-    && state.autoRunPhase === 'scheduled'
-    && Number.isFinite(scheduledAt)
-    && plan?.kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START;
-}
-
 function getPendingAutoRunTimerPlan(state = {}) {
   return normalizeAutoRunTimerPlanFromState(state);
-}
-
-function formatAutoRunScheduleTime(timestamp) {
-  return new Date(timestamp).toLocaleString('zh-CN', {
-    hour12: false,
-    timeZone: DISPLAY_TIMEZONE,
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-}
-
-async function setAutoRunDelayEnabledState(enabled) {
-  const normalized = Boolean(enabled);
-  await setPersistentSettings({ autoRunDelayEnabled: normalized });
-  await setState({ autoRunDelayEnabled: normalized });
-  broadcastDataUpdate({ autoRunDelayEnabled: normalized });
 }
 
 async function ensureAutoRunTimerAlarm(fireAt) {
@@ -9034,7 +10545,6 @@ async function persistAutoRunTimerPlan(plan, extraState = {}) {
     {
       ...extraState,
       autoRunTimerPlan: normalizedPlan,
-      scheduledAutoRunPlan: null,
     }
   );
   await ensureAutoRunTimerAlarm(normalizedPlan.fireAt);
@@ -9045,22 +10555,6 @@ function getAutoRunTimerResumeOptions(plan) {
   const normalizedPlan = normalizeAutoRunTimerPlan(plan);
   if (!normalizedPlan) {
     return null;
-  }
-
-  if (normalizedPlan.kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START) {
-    return {
-      loopOptions: {
-        autoRunSessionId: normalizedPlan.autoRunSessionId,
-        autoRunSkipFailures: normalizedPlan.autoRunSkipFailures,
-        mode: normalizedPlan.mode,
-      },
-      statusPayload: {
-        currentRun: 0,
-        totalRuns: normalizedPlan.totalRuns,
-        attemptRun: 0,
-        sessionId: normalizedPlan.autoRunSessionId,
-      },
-    };
   }
 
   if (normalizedPlan.kind === AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS) {
@@ -9136,33 +10630,8 @@ async function launchAutoRunTimerPlan(trigger = 'alarm', options = {}) {
       }, {
         autoRunRoundSummaries: [],
         autoRunTimerPlan: null,
-        scheduledAutoRunPlan: null,
       });
       return false;
-    }
-
-    if (plan.kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START) {
-      const autoRunStartValidation = typeof validateAutoRunStartState === 'function'
-        ? validateAutoRunStartState(state, { state })
-        : { ok: true, errors: [] };
-      if (autoRunStartValidation?.ok === false) {
-        const validationMessage = autoRunStartValidation.errors?.[0]?.message || '当前设置不支持启动自动流程。';
-        await clearAutoRunTimerAlarm();
-        await broadcastAutoRunStatus('idle', {
-          currentRun: 0,
-          totalRuns: 1,
-          attemptRun: 0,
-        }, {
-          autoRunRoundSummaries: [],
-          autoRunTimerPlan: null,
-          scheduledAutoRunPlan: null,
-        });
-        await addLog(`自动运行计划已取消：${validationMessage}`, 'error');
-        if (trigger === 'manual') {
-          throw new Error(validationMessage);
-        }
-        return false;
-      }
     }
 
     await clearAutoRunTimerAlarm();
@@ -9173,9 +10642,6 @@ async function launchAutoRunTimerPlan(trigger = 'alarm', options = {}) {
     autoRunTotalRuns = plan.totalRuns;
     autoRunAttemptRun = resumeOptions.statusPayload.attemptRun;
     autoRunSessionId = normalizeAutoRunSessionId(plan.autoRunSessionId);
-    if (plan.kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START && trigger !== 'manual' && state.autoRunDelayEnabled) {
-      await setAutoRunDelayEnabledState(false);
-    }
     await broadcastAutoRunStatus(
       'running',
       resumeOptions.statusPayload,
@@ -9183,7 +10649,6 @@ async function launchAutoRunTimerPlan(trigger = 'alarm', options = {}) {
         autoRunSkipFailures: plan.autoRunSkipFailures,
         autoRunRoundSummaries: serializeAutoRunRoundSummaries(plan.totalRuns, plan.roundSummaries),
         autoRunTimerPlan: null,
-        scheduledAutoRunPlan: null,
       }
     );
 
@@ -9215,81 +10680,12 @@ async function launchAutoRunTimerPlan(trigger = 'alarm', options = {}) {
   }
 }
 
-async function scheduleAutoRun(totalRuns, options = {}) {
-  const state = await getState();
-  if (isAutoRunLockedState(state) || isAutoRunPausedState(state) || autoRunActive) {
-    throw new Error('自动运行已在进行中，请先停止后再重新计划。');
-  }
-  if (getPendingAutoRunTimerPlan(state)) {
-    throw new Error('已有自动运行倒计时计划，请先取消或立即开始。');
-  }
-
-  const delayMinutes = normalizeAutoRunDelayMinutes(options.delayMinutes);
-  const sessionId = createAutoRunSessionId();
-  const timerPlan = normalizeAutoRunTimerPlan({
-    kind: AUTO_RUN_TIMER_KIND_SCHEDULED_START,
-    fireAt: Date.now() + delayMinutes * 60 * 1000,
-    totalRuns,
-    autoRunSkipFailures: options.autoRunSkipFailures,
-    autoRunSessionId: sessionId,
-    mode: options.mode,
-  });
-
-  autoRunCurrentRun = 0;
-  autoRunTotalRuns = timerPlan.totalRuns;
-  autoRunAttemptRun = 0;
-  autoRunSessionId = sessionId;
-
-  await persistAutoRunTimerPlan(timerPlan, {
-    autoRunSkipFailures: timerPlan.autoRunSkipFailures,
-    autoRunRoundSummaries: serializeAutoRunRoundSummaries(timerPlan.totalRuns, []),
-  });
-  await addLog(
-    `自动运行已计划：${delayMinutes} 分钟后启动（${formatAutoRunScheduleTime(timerPlan.fireAt)}），目标 ${timerPlan.totalRuns} 轮。`,
-    'info'
-  );
-  return { ok: true, scheduledAt: timerPlan.fireAt };
-}
-
-async function cancelScheduledAutoRun(options = {}) {
-  const state = await getState();
-  const plan = getPendingAutoRunTimerPlan(state);
-  if (!plan || plan.kind !== AUTO_RUN_TIMER_KIND_SCHEDULED_START) {
-    return false;
-  }
-
-  autoRunCurrentRun = 0;
-  autoRunTotalRuns = plan.totalRuns;
-  autoRunAttemptRun = 0;
-  clearCurrentAutoRunSessionId(plan.autoRunSessionId);
-  await broadcastAutoRunStatus(
-    'idle',
-    {
-      currentRun: 0,
-      totalRuns: plan.totalRuns,
-      attemptRun: 0,
-      sessionId: 0,
-    },
-    {
-      autoRunSessionId: 0,
-      autoRunRoundSummaries: [],
-      autoRunTimerPlan: null,
-      scheduledAutoRunPlan: null,
-    }
-  );
-  await clearAutoRunTimerAlarm();
-  if (options.logMessage !== false) {
-    await addLog(options.logMessage || '已取消自动运行倒计时计划。', 'warn');
-  }
-  return true;
-}
-
 async function restoreAutoRunTimerIfNeeded() {
   const state = await getState();
   let plan = getPendingAutoRunTimerPlan(state);
   if (!plan) {
     clearCurrentAutoRunSessionId();
-    if (state.autoRunPhase === 'scheduled' || state.autoRunPhase === 'waiting_interval') {
+    if (state.autoRunPhase === 'waiting_interval') {
       await clearAutoRunTimerAlarm();
       await broadcastAutoRunStatus('idle', {
         currentRun: 0,
@@ -9300,7 +10696,6 @@ async function restoreAutoRunTimerIfNeeded() {
         autoRunSessionId: 0,
         autoRunRoundSummaries: [],
         autoRunTimerPlan: null,
-        scheduledAutoRunPlan: null,
       });
     }
     return;
@@ -9333,7 +10728,6 @@ async function restoreAutoRunTimerIfNeeded() {
       autoRunSkipFailures: plan.autoRunSkipFailures,
       autoRunRoundSummaries: serializeAutoRunRoundSummaries(plan.totalRuns, plan.roundSummaries),
       autoRunTimerPlan: plan,
-      scheduledAutoRunPlan: null,
     }
   );
   await ensureAutoRunTimerAlarm(plan.fireAt);
@@ -9347,9 +10741,6 @@ async function ensureManualInteractionAllowed(actionLabel) {
   }
   if (isAutoRunPausedState(state)) {
     throw new Error(`自动流程当前已暂停。请点击“继续”，或先确认接管自动流程后再${actionLabel}。`);
-  }
-  if (isAutoRunScheduledState(state)) {
-    throw new Error(`自动流程已计划启动。请先取消计划，或立即开始后再${actionLabel}。`);
   }
 
   return state;
@@ -9372,10 +10763,16 @@ async function skipNode(nodeId) {
   if (isStepDoneStatus(currentStatus)) {
     throw new Error(`节点 ${normalizedNodeId} 已完成，无需再跳过。`);
   }
+  if (typeof assertNodeExecutionAllowedForState === 'function') {
+    assertNodeExecutionAllowedForState(normalizedNodeId, state, '跳过节点');
+  }
 
-  const currentIndex = activeNodeIds.indexOf(normalizedNodeId);
+  const allowedNodeIds = typeof getExecutionAllowedNodeIdsForState === 'function'
+    ? getExecutionAllowedNodeIdsForState(state)
+    : activeNodeIds;
+  const currentIndex = allowedNodeIds.indexOf(normalizedNodeId);
   if (currentIndex > 0) {
-    const prevNodeId = activeNodeIds[currentIndex - 1];
+    const prevNodeId = allowedNodeIds[currentIndex - 1];
     const prevStatus = statuses[prevNodeId];
     if (!isStepDoneStatus(prevStatus)) {
       throw new Error(`请先完成节点 ${prevNodeId}，再跳过节点 ${normalizedNodeId}。`);
@@ -9385,18 +10782,26 @@ async function skipNode(nodeId) {
   await setNodeStatus(normalizedNodeId, 'skipped');
   await addLog(`节点 ${normalizedNodeId} 已跳过`, 'warn');
 
-  if (normalizedNodeId === 'open-chatgpt') {
+  const linkedSkipNodeIdsByRoot = {
+    'open-chatgpt': ['submit-signup-email', 'fill-password', 'fetch-signup-code', 'fill-profile', 'wait-registration-success'],
+    'kiro-open-register-page': ['kiro-submit-email', 'kiro-submit-name', 'kiro-submit-verification-code', 'kiro-submit-password', 'kiro-complete-register-consent'],
+  };
+  const linkedSkipNodeIds = linkedSkipNodeIdsByRoot[normalizedNodeId] || [];
+  if (linkedSkipNodeIds.length) {
     const latestState = await getState();
     const skippedNodes = [];
-    for (const linkedNodeId of ['submit-signup-email', 'fill-password', 'fetch-signup-code', 'fill-profile']) {
+    for (const linkedNodeId of linkedSkipNodeIds) {
       const linkedStatus = latestState.nodeStatuses?.[linkedNodeId];
-      if (!isStepDoneStatus(linkedStatus) && linkedStatus !== 'running') {
+      const linkedNodeAllowed = typeof isNodeExecutionAllowedForState === 'function'
+        ? isNodeExecutionAllowedForState(linkedNodeId, latestState)
+        : true;
+      if (linkedNodeAllowed && !isStepDoneStatus(linkedStatus) && linkedStatus !== 'running') {
         await setNodeStatus(linkedNodeId, 'skipped');
         skippedNodes.push(linkedNodeId);
       }
     }
     if (skippedNodes.length) {
-      await addLog(`节点 open-chatgpt 已跳过，节点 ${skippedNodes.join('、')} 也已同时跳过。`, 'warn');
+      await addLog(`节点 ${normalizedNodeId} 已跳过，节点 ${skippedNodes.join('、')} 也已同时跳过。`, 'warn');
     }
   }
 
@@ -9680,6 +11085,27 @@ async function handleStepData(step, payload) {
 
 async function handleNodeData(nodeId, payload) {
   const state = await getState();
+  const nodeDefinition = getNodeDefinitionForState(nodeId, state);
+  if (String(nodeDefinition?.flowId || '').trim().toLowerCase() === 'kiro') {
+    const updates = typeof kiroStateHelpers?.applyNodeCompletionPayload === 'function'
+      ? kiroStateHelpers.applyNodeCompletionPayload(state, payload || {})
+      : {};
+    if (Object.keys(updates).length > 0) {
+      await setState(updates);
+      broadcastDataUpdate(updates);
+    }
+    return;
+  }
+  if (String(nodeDefinition?.flowId || '').trim().toLowerCase() === 'grok') {
+    const updates = typeof grokStateHelpers?.applyNodeCompletionPayload === 'function'
+      ? grokStateHelpers.applyNodeCompletionPayload(state, payload || {})
+      : {};
+    if (Object.keys(updates).length > 0) {
+      await setState(updates);
+      broadcastDataUpdate(updates);
+    }
+    return;
+  }
   const step = getStepIdByNodeIdForState(nodeId, state);
   if (!Number.isInteger(step) || step <= 0) {
     return;
@@ -9709,9 +11135,16 @@ const AUTO_RUN_BACKGROUND_COMPLETED_STEP_KEYS = new Set([
   'fetch-signup-code',
   'wait-registration-success',
   'plus-checkout-create',
+  'paypal-hosted-openai-checkout',
+  'paypal-hosted-email',
+  'paypal-hosted-card',
+  'paypal-hosted-create-account',
+  'paypal-hosted-review',
   'plus-checkout-billing',
   'paypal-approve',
   'plus-checkout-return',
+  'sub2api-session-import',
+  'cpa-session-import',
   'oauth-login',
   'fetch-login-code',
   'post-login-phone-verification',
@@ -9721,6 +11154,21 @@ const AUTO_RUN_BACKGROUND_COMPLETED_STEP_KEYS = new Set([
   'fetch-bound-email-login-code',
   'post-bound-email-phone-verification',
   'confirm-oauth',
+  'kiro-open-register-page',
+  'kiro-submit-email',
+  'kiro-submit-name',
+  'kiro-submit-verification-code',
+  'kiro-submit-password',
+  'kiro-complete-register-consent',
+  'kiro-start-desktop-authorize',
+  'kiro-complete-desktop-authorize',
+  'kiro-upload-credential',
+  'grok-open-signup-page',
+  'grok-submit-email',
+  'grok-submit-verification-code',
+  'grok-submit-profile',
+  'grok-extract-sso-cookie',
+  'grok-upload-sso-to-webchat2api',
 ]);
 const STEP_COMPLETION_SIGNAL_STEP_KEYS = new Set([
   'fill-password',
@@ -9923,6 +11371,15 @@ async function completeNodeFromBackground(nodeId, payload = {}) {
   await addLog('已完成', 'ok', { nodeId: normalizedNodeId });
 
   if (normalizedNodeId === lastNodeId) {
+    try {
+      await clearSignupPhoneIdentityBeforeFinalNodeNotify(completionState, {
+        nodeId: normalizedNodeId,
+      });
+    } catch (error) {
+      await addLog(`手机号注册：最终节点完成前清理手机号身份失败：${getErrorMessage(error)}`, 'warn', {
+        nodeId: normalizedNodeId,
+      });
+    }
     notifyNodeComplete(normalizedNodeId, payload);
     void runCompletedNodeSideEffects(normalizedNodeId, payload, completionState, lastNodeId)
       .catch((error) => reportCompletedNodeSideEffectError(normalizedNodeId, error));
@@ -9974,6 +11431,9 @@ async function finalizeDeferredStepExecutionError(step, error) {
 async function executeNodeViaCompletionSignal(nodeId, timeoutMs = 0) {
   const normalizedNodeId = String(nodeId || '').trim();
   const executionState = await getState();
+  if (typeof assertNodeExecutionAllowedForState === 'function') {
+    assertNodeExecutionAllowedForState(normalizedNodeId, executionState, '执行节点');
+  }
   const resolvedTimeoutMs = Number(timeoutMs) > 0
     ? timeoutMs
     : getNodeCompletionSignalTimeoutMs(normalizedNodeId, executionState);
@@ -9982,38 +11442,98 @@ async function executeNodeViaCompletionSignal(nodeId, timeoutMs = 0) {
     error => ({ ok: false, error }),
   );
 
-  let executeError = null;
-  try {
-    await executeNode(normalizedNodeId, { deferRetryableTransportError: true });
-  } catch (err) {
-    executeError = err;
-    if (isStopError(err) || !isRetryableContentScriptTransportError(err)) {
-      notifyNodeError(normalizedNodeId, getErrorMessage(err));
+  const executeResultPromise = executeNode(normalizedNodeId, { deferRetryableTransportError: true }).then(
+    () => ({ ok: true }),
+    error => ({ ok: false, error }),
+  );
+
+  let executeResult = null;
+  let completionResult = null;
+  const firstResult = await Promise.race([
+    executeResultPromise.then(result => ({ type: 'execute', result })),
+    completionResultPromise.then(result => ({ type: 'completion', result })),
+  ]);
+
+  if (firstResult.type === 'completion') {
+    completionResult = firstResult.result;
+    if (completionResult.ok) {
+      executeResultPromise.then((result) => {
+        if (!result.ok) {
+          const error = result.error;
+          if (isStopError(error) || !isRetryableContentScriptTransportError(error)) {
+            console.warn(
+              LOG_PREFIX,
+              `[executeNodeViaCompletionSignal] node ${normalizedNodeId} completed before execute returned, later execute error: ${getErrorMessage(error)}`
+            );
+          }
+        }
+      }).catch(() => {});
+      return completionResult.payload;
     }
+    executeResultPromise.then((result) => {
+      if (!result.ok) {
+        const error = result.error;
+        if (isStopError(error) || !isRetryableContentScriptTransportError(error)) {
+          console.warn(
+            LOG_PREFIX,
+            `[executeNodeViaCompletionSignal] node ${normalizedNodeId} completion waiter failed before execute returned, later execute error: ${getErrorMessage(error)}`
+          );
+        }
+      }
+    }).catch(() => {});
+    if (/等待超时/.test(getErrorMessage(completionResult.error)) && normalizedNodeId === 'fill-profile') {
+      const recoveredPayload = await completeStep5FromTabUrlAfterTransportError(completionResult.error).catch(() => null);
+      if (recoveredPayload) {
+        notifyNodeComplete(normalizedNodeId, recoveredPayload);
+        return recoveredPayload;
+      }
+    }
+    throw completionResult.error;
+  } else {
+    executeResult = firstResult.result;
+    if (!executeResult.ok) {
+      const err = executeResult.error;
+      if (isStopError(err) || !isRetryableContentScriptTransportError(err)) {
+        notifyNodeError(normalizedNodeId, getErrorMessage(err));
+      } else if (normalizedNodeId === 'fill-profile') {
+        const recoveredPayload = await completeStep5FromTabUrlAfterTransportError(err).catch(() => null);
+        if (recoveredPayload) {
+          notifyNodeComplete(normalizedNodeId, recoveredPayload);
+          return recoveredPayload;
+        }
+      }
+    }
+    completionResult = await completionResultPromise;
   }
 
-  const completionResult = await completionResultPromise;
   if (completionResult.ok) {
-    if (executeError) {
+    if (executeResult && !executeResult.ok) {
       console.warn(
         LOG_PREFIX,
-        `[executeNodeViaCompletionSignal] node ${normalizedNodeId} completed after deferred execute error: ${getErrorMessage(executeError)}`
+        `[executeNodeViaCompletionSignal] node ${normalizedNodeId} completed after deferred execute error: ${getErrorMessage(executeResult.error)}`
       );
     }
     return completionResult.payload;
   }
 
-  if (executeError && isRetryableContentScriptTransportError(executeError)) {
+  if (executeResult && !executeResult.ok && isRetryableContentScriptTransportError(executeResult.error)) {
     const completionMessage = getErrorMessage(completionResult.error);
     if (/等待超时/.test(completionMessage)) {
-      await finalizeDeferredNodeExecutionError(normalizedNodeId, executeError);
-      throw executeError;
+      if (normalizedNodeId === 'fill-profile') {
+        const recoveredPayload = await completeStep5FromTabUrlAfterTransportError(executeResult.error).catch(() => null);
+        if (recoveredPayload) {
+          notifyNodeComplete(normalizedNodeId, recoveredPayload);
+          return recoveredPayload;
+        }
+      }
+      await finalizeDeferredNodeExecutionError(normalizedNodeId, executeResult.error);
+      throw executeResult.error;
     }
     throw completionResult.error;
   }
 
-  if (executeError) {
-    throw executeError;
+  if (executeResult && !executeResult.ok) {
+    throw executeResult.error;
   }
 
   throw completionResult.error;
@@ -10026,6 +11546,38 @@ async function executeStepViaCompletionSignal(step, timeoutMs = 0) {
     throw new Error(`执行步骤 ${step} 失败：当前 flow 中未找到对应节点。`);
   }
   return executeNodeViaCompletionSignal(nodeId, timeoutMs);
+}
+
+async function completeStep5FromTabUrlAfterTransportError(sourceError = null) {
+  const signupTabId = await getTabId('openai-auth').catch(() => null);
+  if (!Number.isInteger(signupTabId)) {
+    return null;
+  }
+
+  const tab = await waitForTabStableComplete(signupTabId, {
+    timeoutMs: 30000,
+    retryDelayMs: 300,
+    stableMs: 1000,
+    initialDelayMs: 300,
+  }).catch(() => null);
+  const currentUrl = String(tab?.url || '').trim();
+  if (!currentUrl || !isStep5CompletionChatgptUrl(currentUrl)) {
+    return null;
+  }
+
+  const payload = {
+    profileSubmitted: true,
+    postSubmitChecked: true,
+    outcome: 'logged_in_home',
+    url: currentUrl,
+    recoveredFromTransportError: true,
+  };
+  await addLog(
+    `步骤 5 [调试] 内容脚本通信中断，但后台确认标签页已进入 chatgpt.com，按提交成功收尾。原始错误：${getErrorMessage(sourceError)}`,
+    'warn',
+    { step: 5, stepKey: 'fill-profile' }
+  );
+  return payload;
 }
 
 function getLatestLogTimestamp(logs = [], fallback = 0) {
@@ -10257,15 +11809,6 @@ async function requestStop(options = {}) {
   const inferredStopNode = inferStoppedRecordNode(state);
   const timerPlan = getPendingAutoRunTimerPlan(state);
 
-  if (timerPlan?.kind === AUTO_RUN_TIMER_KIND_SCHEDULED_START && !autoRunActive) {
-    await cancelScheduledAutoRun({
-      logMessage: options.logMessage === false
-        ? false
-        : (options.logMessage || '已取消自动运行倒计时计划。'),
-    });
-    return;
-  }
-
   if (timerPlan && !autoRunActive) {
     autoRunCurrentRun = timerPlan.currentRun;
     autoRunTotalRuns = timerPlan.totalRuns;
@@ -10284,7 +11827,6 @@ async function requestStop(options = {}) {
       autoRunSkipFailures: timerPlan.autoRunSkipFailures,
       autoRunRoundSummaries: serializeAutoRunRoundSummaries(timerPlan.totalRuns, timerPlan.roundSummaries),
       autoRunTimerPlan: null,
-      scheduledAutoRunPlan: null,
     });
     await clearAutoRunTimerAlarm();
     clearStopRequest();
@@ -10344,7 +11886,6 @@ async function requestStop(options = {}) {
   }, {
     autoRunSessionId: 0,
     autoRunTimerPlan: null,
-    scheduledAutoRunPlan: null,
   });
 }
 
@@ -10366,6 +11907,9 @@ async function executeNode(nodeId, options = {}) {
   }
   console.log(LOG_PREFIX, `Executing node ${normalizedNodeId}`);
   let state = await getState();
+  if (typeof assertNodeExecutionAllowedForState === 'function') {
+    assertNodeExecutionAllowedForState(normalizedNodeId, state, '执行节点');
+  }
   const step = getStepIdByNodeIdForState(normalizedNodeId, state);
   const authChainClaim = await acquireTopLevelAuthChainExecutionForNode(normalizedNodeId, state);
   if (authChainClaim.joined) {
@@ -10393,7 +11937,10 @@ async function executeNode(nodeId, options = {}) {
       state = await getState();
 
       // Set flow start time on first step
-      if (normalizedNodeId === 'open-chatgpt' && !state.flowStartTime) {
+      const firstNodeIdForFlow = typeof getNodeIdsForState === 'function'
+        ? String(getNodeIdsForState(state)?.[0] || '').trim()
+        : '';
+      if (normalizedNodeId === firstNodeIdForFlow && !state.flowStartTime) {
         await setState({ flowStartTime: Date.now() });
       }
 
@@ -10477,7 +12024,12 @@ async function executeNodeAndWait(nodeId, delayAfter = 2000) {
   }
   let completionPayload = null;
 
-  const delaySeconds = normalizeAutoStepDelaySeconds((await getState()).autoStepDelaySeconds, null);
+  let executionState = await getState();
+  if (typeof assertNodeExecutionAllowedForState === 'function') {
+    assertNodeExecutionAllowedForState(normalizedNodeId, executionState, '自动执行节点');
+  }
+
+  const delaySeconds = normalizeAutoStepDelaySeconds(executionState.autoStepDelaySeconds, null);
   if (delaySeconds > 0) {
     await addLog(
       `自动运行：节点 ${normalizedNodeId} 执行前额外等待 ${delaySeconds} 秒，避免节奏过快。`,
@@ -10486,7 +12038,6 @@ async function executeNodeAndWait(nodeId, delayAfter = 2000) {
     await sleepWithStop(delaySeconds * 1000);
   }
 
-  let executionState = await getState();
   const step = getStepIdByNodeIdForState(normalizedNodeId, executionState);
   const preExecutionDelayMs = getAutoRunPreExecutionDelayMsForNode(normalizedNodeId, executionState);
   if (preExecutionDelayMs > 0) {
@@ -10507,13 +12058,20 @@ async function executeNodeAndWait(nodeId, delayAfter = 2000) {
     const completionSignalTimeoutMs = getNodeCompletionSignalTimeoutMs(normalizedNodeId, executionState);
     await addLog(`自动运行：节点 ${normalizedNodeId} 已发起，正在等待完成信号（超时 ${Math.round(completionSignalTimeoutMs / 1000)} 秒）。`, 'info');
     completionPayload = await executeNodeViaCompletionSignal(normalizedNodeId, completionSignalTimeoutMs);
+    if (normalizedNodeId === 'fill-profile') {
+      await addLog(
+        `步骤 5 [调试] 已收到资料页完成信号 | outcome=${String(completionPayload?.outcome || 'none')} | navigationStarted=${Boolean(completionPayload?.navigationStarted)} | url=${String(completionPayload?.url || '') || 'unknown'}`,
+        'info',
+        { step: 5, stepKey: 'fill-profile' }
+      );
+    }
     await addLog(`自动运行：节点 ${normalizedNodeId} 已收到完成信号，准备继续后续节点。`, 'info');
   } else {
     await executeNode(normalizedNodeId);
   }
 
   if (normalizedNodeId === 'fill-profile') {
-    const signupTabId = await getTabId('signup-page');
+    const signupTabId = await getTabId('openai-auth');
     if (signupTabId) {
       await addLog('自动运行：填写资料节点已收到完成信号，正在等待当前页面完成加载并稳定...', 'info');
       await waitForTabStableComplete(signupTabId, {
@@ -10524,6 +12082,12 @@ async function executeNodeAndWait(nodeId, delayAfter = 2000) {
       });
       try {
         await validateStep5PostCompletion(signupTabId, completionPayload || {});
+        await setNodeStatus(normalizedNodeId, 'completed');
+        await addLog('已完成', 'ok', { nodeId: normalizedNodeId });
+        await addLog('步骤 5 [调试] 资料页完成信号已通过后台复核。', 'ok', {
+          step: 5,
+          stepKey: 'fill-profile',
+        });
       } catch (step5ValidationError) {
         await setNodeStatus(normalizedNodeId, 'failed');
         await addLog(`失败：${getErrorMessage(step5ValidationError)}`, 'error', { nodeId: normalizedNodeId });
@@ -10545,6 +12109,9 @@ function getEmailGeneratorLabel(generator) {
   const gmailAliasGenerator = typeof GMAIL_ALIAS_GENERATOR === 'string'
     ? GMAIL_ALIAS_GENERATOR
     : 'gmail-alias';
+  const yydsMailGenerator = typeof YYDS_MAIL_GENERATOR === 'string'
+    ? YYDS_MAIL_GENERATOR
+    : 'yyds-mail';
   if (generator === 'custom') {
     return '自定义邮箱';
   }
@@ -10560,6 +12127,7 @@ function getEmailGeneratorLabel(generator) {
   if (generator === 'cloudflare') return 'Cloudflare 邮箱';
   if (generator === CLOUDFLARE_TEMP_EMAIL_GENERATOR) return 'Cloudflare Temp Email';
   if (generator === CLOUD_MAIL_GENERATOR) return 'Cloud Mail';
+  if (generator === yydsMailGenerator) return 'YYDS Mail';
   return 'Duck 邮箱';
 }
 const mail2925SessionManager = self.MultiPageBackgroundMail2925Session?.createMail2925SessionManager({
@@ -10686,6 +12254,7 @@ function getCurrentPayPalAccount(state = null) {
 const generatedEmailHelpers = self.MultiPageGeneratedEmailHelpers?.createGeneratedEmailHelpers({
   addLog,
   buildGeneratedAliasEmail,
+  buildCloudflareTempEmailEffectiveDomain,
   buildCloudflareTempEmailHeaders,
   CLOUDFLARE_TEMP_EMAIL_GENERATOR,
   CUSTOM_EMAIL_POOL_GENERATOR,
@@ -10736,7 +12305,20 @@ async function fetchDuckEmail(options = {}) {
 
 async function fetchGeneratedEmail(state, options = {}) {
   const currentState = state || await getState();
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
+  const yydsMailGenerator = typeof YYDS_MAIL_GENERATOR === 'string'
+    ? YYDS_MAIL_GENERATOR
+    : 'yyds-mail';
+  const requestedMailProvider = normalizeMailProvider(options.mailProvider ?? currentState.mailProvider);
+  if (requestedMailProvider === yydsMailProvider) {
+    return fetchYydsMailAddress(currentState, options);
+  }
   const generator = normalizeEmailGenerator(options.generator ?? currentState.emailGenerator);
+  if (generator === yydsMailGenerator) {
+    return fetchYydsMailAddress(currentState, options);
+  }
   if (generator === CLOUD_MAIL_GENERATOR) {
     return fetchCloudMailAddress(currentState, options);
   }
@@ -10767,10 +12349,17 @@ const AUTO_RUN_NODE_DELAYS = Object.freeze({
   'fill-profile': 0,
   'wait-registration-success': 3000,
   'plus-checkout-create': 3000,
+  'paypal-hosted-openai-checkout': 2000,
+  'paypal-hosted-email': 2000,
+  'paypal-hosted-card': 2000,
+  'paypal-hosted-create-account': 2000,
+  'paypal-hosted-review': 2000,
   'plus-checkout-billing': 2000,
   'gopay-subscription-confirm': 2000,
   'paypal-approve': 2000,
   'plus-checkout-return': 1000,
+  'sub2api-session-import': 0,
+  'cpa-session-import': 0,
   'oauth-login': 2000,
   'fetch-login-code': 2000,
   'confirm-oauth': 1000,
@@ -11005,49 +12594,44 @@ async function maybeSwitchIpProxyAfterAutoRunRoundSuccess(payload = {}) {
   return switchResult;
 }
 
-function resolveGpcHelperBaseUrl(apiUrl = '') {
-  if (self.GoPayUtils?.normalizeGpcHelperBaseUrl) {
-    return self.GoPayUtils.normalizeGpcHelperBaseUrl(apiUrl || DEFAULT_GPC_HELPER_API_URL);
+function resolveGpcBaseUrl(apiUrl = '') {
+  if (self.GoPayUtils?.normalizeGpcBaseUrl) {
+    return self.GoPayUtils.normalizeGpcBaseUrl(apiUrl || DEFAULT_GPC_BASE_URL);
   }
-  let normalized = String(apiUrl || DEFAULT_GPC_HELPER_API_URL).trim().replace(/\/+$/g, '');
+  let normalized = String(apiUrl || DEFAULT_GPC_BASE_URL).trim().replace(/\/+$/g, '');
   normalized = normalized.replace(/\/api\/checkout\/start$/i, '');
-  normalized = normalized.replace(/\/api\/gopay\/(?:otp|pin)$/i, '');
-  normalized = normalized.replace(/\/api\/gp\/tasks(?:\/[^/?#]+)?(?:\/(?:otp|pin|stop))?(?:\?.*)?$/i, '');
-  normalized = normalized.replace(/\/api\/gp\/balance(?:\?.*)?$/i, '');
+  normalized = normalized.replace(/\/api\/web\/card\/balance(?:\?.*)?$/i, '');
   normalized = normalized.replace(/\/api\/card\/balance(?:\?.*)?$/i, '');
-  normalized = normalized.replace(/\/api\/card\/redeem-api-key(?:\?.*)?$/i, '');
-  return normalized || DEFAULT_GPC_HELPER_API_URL;
+  return normalized || DEFAULT_GPC_BASE_URL;
 }
 
-function buildGpcApiKeyBalanceRequestUrl(apiUrl = '') {
-  if (self.GoPayUtils?.buildGpcApiKeyBalanceUrl) {
-    return self.GoPayUtils.buildGpcApiKeyBalanceUrl(apiUrl);
+function normalizeGpcCardKey(value = '') {
+  if (self.GoPayUtils?.normalizeGpcCardKey) {
+    return self.GoPayUtils.normalizeGpcCardKey(value);
   }
+  return String(value || '').trim().toUpperCase();
+}
+
+function isGpcCardKeyFormat(value = '') {
+  if (self.GoPayUtils?.isGpcCardKeyFormat) {
+    return self.GoPayUtils.isGpcCardKeyFormat(value);
+  }
+  return /^GPC-[A-F0-9]{8}-[A-F0-9]{8}-[A-F0-9]{8}$/.test(normalizeGpcCardKey(value));
+}
+
+function buildGpcCardBalanceRequestUrl(apiUrl = '', cardKey = '') {
   if (self.GoPayUtils?.buildGpcCardBalanceUrl) {
-    return self.GoPayUtils.buildGpcCardBalanceUrl(apiUrl);
+    return self.GoPayUtils.buildGpcCardBalanceUrl(apiUrl, cardKey);
   }
-  const baseUrl = resolveGpcHelperBaseUrl(apiUrl);
+  const baseUrl = resolveGpcBaseUrl(apiUrl);
   if (!baseUrl) {
     return '';
   }
-  return `${baseUrl}/api/gp/balance`;
+  const normalizedCardKey = normalizeGpcCardKey(cardKey);
+  return `${baseUrl}/api/web/card/balance${normalizedCardKey ? `?card_key=${encodeURIComponent(normalizedCardKey)}` : ''}`;
 }
 
-function buildGpcApiKeyHeaders(apiKey = '', extraHeaders = {}) {
-  if (self.GoPayUtils?.buildGpcApiKeyHeaders) {
-    return self.GoPayUtils.buildGpcApiKeyHeaders(apiKey, extraHeaders);
-  }
-  const headers = {
-    ...(extraHeaders && typeof extraHeaders === 'object' ? extraHeaders : {}),
-  };
-  const normalizedApiKey = String(apiKey || '').trim();
-  if (normalizedApiKey) {
-    headers['X-API-Key'] = normalizedApiKey;
-  }
-  return headers;
-}
-
-function formatGpcApiKeyBalancePayload(payload = {}) {
+function formatGpcCardBalancePayload(payload = {}) {
   if (self.GoPayUtils?.formatGpcBalancePayload) {
     return self.GoPayUtils.formatGpcBalancePayload(payload);
   }
@@ -11067,28 +12651,26 @@ function formatGpcApiKeyBalancePayload(payload = {}) {
   ].filter(Boolean).join('，');
 }
 
-async function refreshGpcApiKeyBalance(state = {}, options = {}) {
-  const apiUrl = resolveGpcHelperBaseUrl(state?.gopayHelperApiUrl || DEFAULT_GPC_HELPER_API_URL);
-  const apiKey = String(
-    state?.gopayHelperApiKey
-    || state?.gpcApiKey
-    || state?.apiKey
-    || ''
-  ).trim();
+async function refreshGpcCardBalance(state = {}, options = {}) {
+  const apiUrl = resolveGpcBaseUrl(state?.gpcBaseUrl || DEFAULT_GPC_BASE_URL);
+  const cardKey = normalizeGpcCardKey(state?.gpcCardKey || state?.cardKey || '');
   if (!apiUrl) {
-    throw new Error('缺少 GPC API 地址。');
+    throw new Error('缺少 GPC 页面地址。');
   }
-  if (!apiKey) {
-    throw new Error('缺少 GPC API Key。');
+  if (!cardKey) {
+    throw new Error('缺少 GPC 卡密。');
   }
-  const requestUrl = buildGpcApiKeyBalanceRequestUrl(apiUrl);
+  if (!isGpcCardKeyFormat(cardKey)) {
+    throw new Error('GPC 卡密格式不正确，应类似 GPC-6C9F1A32-45734795-914E6F00。');
+  }
+  const requestUrl = buildGpcCardBalanceRequestUrl(apiUrl, cardKey);
   if (!requestUrl) {
-    throw new Error('缺少 GPC API 地址。');
+    throw new Error('缺少 GPC 卡密查询接口。');
   }
 
   const response = await fetch(requestUrl, {
     method: 'GET',
-    headers: buildGpcApiKeyHeaders(apiKey, { Accept: 'application/json' }),
+    headers: { Accept: 'application/json' },
   });
   const rawText = await response.text();
   let payload = {};
@@ -11106,26 +12688,19 @@ async function refreshGpcApiKeyBalance(state = {}, options = {}) {
   const remainingUses = self.GoPayUtils?.getGpcBalanceRemainingUses
     ? self.GoPayUtils.getGpcBalanceRemainingUses(balanceData)
     : Math.max(0, Number(balanceData.remaining_uses ?? balanceData.remainingUses ?? balanceData.balance ?? balanceData.remaining) || 0);
-  const autoModeEnabled = self.GoPayUtils?.isGpcAutoModeEnabled
-    ? self.GoPayUtils.isGpcAutoModeEnabled(balanceData)
-    : Boolean(balanceData.auto_mode_enabled ?? balanceData.autoModeEnabled);
-  const apiKeyStatus = self.GoPayUtils?.getGpcApiKeyStatus
-    ? self.GoPayUtils.getGpcApiKeyStatus(balanceData)
+  const cardStatus = self.GoPayUtils?.getGpcCardStatus
+    ? self.GoPayUtils.getGpcCardStatus(balanceData)
     : String(balanceData.status || balanceData.card_status || balanceData.cardStatus || '').trim();
-  const balanceText = formatGpcApiKeyBalancePayload(payload) || rawText || '未知';
+  const balanceText = formatGpcCardBalancePayload(payload) || rawText || '未知';
   const updates = {
-    gopayHelperBalance: balanceText,
-    gopayHelperBalancePayload: Object.keys(balanceData).length > 0 ? balanceData : { raw: String(balancePayload || '') },
-    gopayHelperBalanceUpdatedAt: Date.now(),
-    gopayHelperBalanceError: '',
-    gopayHelperRemainingUses: Math.max(0, Number(remainingUses) || 0),
-    gopayHelperAutoModeEnabled: Boolean(autoModeEnabled),
-    gopayHelperApiKeyStatus: apiKeyStatus,
+    gpcCardKey: cardKey,
+    gpcBalance: balanceText,
+    gpcBalancePayload: Object.keys(balanceData).length > 0 ? balanceData : { raw: String(balancePayload || '') },
+    gpcBalanceUpdatedAt: Date.now(),
+    gpcBalanceError: '',
+    gpcRemainingUses: Math.max(0, Number(remainingUses) || 0),
+    gpcCardStatus: cardStatus,
   };
-  const flowId = String(balancePayload?.flow_id || balancePayload?.flowId || '').trim();
-  if (flowId) {
-    updates.gopayHelperFlowId = flowId;
-  }
 
   const unifiedOk = self.GoPayUtils?.isGpcUnifiedResponseOk
     ? self.GoPayUtils.isGpcUnifiedResponseOk(payload)
@@ -11134,10 +12709,10 @@ async function refreshGpcApiKeyBalance(state = {}, options = {}) {
     const detail = self.GoPayUtils?.extractGpcResponseErrorDetail
       ? self.GoPayUtils.extractGpcResponseErrorDetail(payload, response.status)
       : (payload?.data?.detail || payload?.error || payload?.message || payload?.detail || `HTTP ${response.status}`);
-    const errorUpdates = { ...updates, gopayHelperBalanceError: String(detail || '余额查询失败') };
+    const errorUpdates = { ...updates, gpcBalanceError: String(detail || 'GPC 卡密查询失败') };
     await setPersistentSettings(errorUpdates);
     broadcastDataUpdate(errorUpdates);
-    throw new Error(String(detail || '余额查询失败'));
+    throw new Error(String(detail || 'GPC 卡密查询失败'));
   }
 
   await setPersistentSettings(updates);
@@ -11145,22 +12720,19 @@ async function refreshGpcApiKeyBalance(state = {}, options = {}) {
   const reason = String(options?.reason || '').trim();
   await addLog(
     reason === 'round_success'
-      ? `GPC 余额已更新：${balanceText}`
-      : `GPC 余额查询成功：${balanceText}`,
+      ? `GPC 卡密剩余次数已更新：${balanceText}`
+      : `GPC 卡密查询成功：${balanceText}`,
     'info'
   );
   return {
     balance: balanceText,
     payload,
-    data: updates.gopayHelperBalancePayload,
-    remainingUses: updates.gopayHelperRemainingUses,
-    autoModeEnabled: updates.gopayHelperAutoModeEnabled,
-    apiKeyStatus: updates.gopayHelperApiKeyStatus,
-    updatedAt: updates.gopayHelperBalanceUpdatedAt,
+    data: updates.gpcBalancePayload,
+    remainingUses: updates.gpcRemainingUses,
+    cardStatus: updates.gpcCardStatus,
+    updatedAt: updates.gpcBalanceUpdatedAt,
   };
 }
-
-const refreshGpcCardBalance = refreshGpcApiKeyBalance;
 
 const autoRunController = self.MultiPageBackgroundAutoRunController?.createAutoRunController({
   addLog,
@@ -11171,6 +12743,7 @@ const autoRunController = self.MultiPageBackgroundAutoRunController?.createAutoR
   AUTO_RUN_TIMER_KIND_BETWEEN_ROUNDS,
   broadcastAutoRunStatus,
   broadcastStopToContentScripts,
+  buildFreshAutoRunKeepState,
   cancelPendingCommands,
   clearStopRequest: () => clearStopRequest(),
   createAutoRunSessionId: () => createAutoRunSessionId(),
@@ -11178,6 +12751,7 @@ const autoRunController = self.MultiPageBackgroundAutoRunController?.createAutoR
   getAutoRunStatusPayload,
   getErrorMessage,
   getFirstUnfinishedNodeId,
+  getNodeIdsForState,
   getPendingAutoRunTimerPlan,
   getRunningNodeIds,
   getState,
@@ -11186,7 +12760,8 @@ const autoRunController = self.MultiPageBackgroundAutoRunController?.createAutoR
   isAddPhoneAuthFailure,
   isPhoneSmsPlatformRateLimitFailure,
   isPlusCheckoutNonFreeTrialFailure,
-  isGpcTaskEndedFailure,
+  isGpcPageFlowEndedFailure,
+  isKiroProxyFailure,
   isRestartCurrentAttemptError,
   isStep4Route405RecoveryLimitFailure,
   isSignupUserAlreadyExistsFailure,
@@ -11292,6 +12867,12 @@ async function ensureAutoEmailReady(targetRun, totalRuns, attemptRuns) {
     const purchase = await ensureLuckmailPurchaseForFlow({ allowReuse: true });
     await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：LuckMail 邮箱已就绪：${purchase.email_address}（第 ${attemptRuns} 次尝试）===`, 'ok');
     return purchase.email_address;
+  }
+
+  if (isYydsMailProvider(currentState)) {
+    const email = await fetchYydsMailAddress(currentState, { generateNew: true });
+    await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：YYDS Mail 邮箱已就绪：${email}（第 ${attemptRuns} 次尝试）===`, 'ok');
+    return email;
   }
 
   if (isGeneratedAliasProvider(currentState)) {
@@ -11423,6 +13004,12 @@ async function ensureAutoEmailReady(targetRun, totalRuns, attemptRuns) {
     const purchase = await ensureLuckmailPurchaseForFlow({ allowReuse: true });
     await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：LuckMail 邮箱已就绪：${purchase.email_address}（第 ${attemptRuns} 次尝试）===`, 'ok');
     return purchase.email_address;
+  }
+
+  if (isYydsMailProvider(currentState)) {
+    const email = await fetchYydsMailAddress(currentState, { generateNew: true });
+    await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：YYDS Mail 邮箱已就绪：${email}（第 ${attemptRuns} 次尝试）===`, 'ok');
+    return email;
   }
 
   if (isGeneratedAliasProvider(currentState)) {
@@ -11565,6 +13152,15 @@ async function runAutoSequenceFromNode(startNodeId, context = {}) {
   if (!normalizedStartNodeId || !getAutoRunWorkflowNodeIds(state).includes(normalizedStartNodeId)) {
     throw new Error(`自动运行无法从未知节点继续：${startNodeId}`);
   }
+  const allowedNodeIds = typeof getExecutionAllowedNodeIdsForState === 'function'
+    ? getExecutionAllowedNodeIdsForState(state)
+    : getAutoRunWorkflowNodeIds(state);
+  if (allowedNodeIds.length === 0) {
+    const range = typeof getStepExecutionRangeForState === 'function'
+      ? getStepExecutionRangeForState(state)
+      : { fromStep: 1, toStep: 1 };
+    throw new Error(`当前执行范围 ${range.fromStep}-${range.toStep} 未包含任何可执行节点。`);
+  }
   return runAutoSequenceFromNodeGraph(normalizedStartNodeId, context);
 }
 
@@ -11627,6 +13223,9 @@ async function runAutoSequenceFromNodeGraph(startNodeId, context = {}) {
   const getNodeIndex = (state, nodeId) => getAutoRunWorkflowNodeIds(state).indexOf(nodeId);
   const shouldRunNamedNode = async (nodeId) => {
     const state = await getState();
+    if (typeof isNodeExecutionAllowedForState === 'function' && !isNodeExecutionAllowedForState(nodeId, state)) {
+      return false;
+    }
     const nodeIds = getAutoRunWorkflowNodeIds(state);
     const targetIndex = nodeIds.indexOf(nodeId);
     if (targetIndex < 0) {
@@ -11714,6 +13313,76 @@ async function runAutoSequenceFromNodeGraph(startNodeId, context = {}) {
     setRestartNode(nodeId);
     return true;
   };
+  const defaultActiveFlowId = typeof DEFAULT_ACTIVE_FLOW_ID === 'string' ? DEFAULT_ACTIVE_FLOW_ID : 'openai';
+  const flowRegistry = typeof self !== 'undefined' ? self.MultiPageFlowRegistry : null;
+  const initialFlowState = await getState();
+  const activeFlowId = String(initialFlowState?.activeFlowId || initialFlowState?.flowId || defaultActiveFlowId).trim().toLowerCase() || defaultActiveFlowId;
+  const activeFlowLabel = String(
+    flowRegistry?.getFlowLabel?.(activeFlowId)
+    || activeFlowId
+  ).trim() || activeFlowId;
+
+  if (activeFlowId !== defaultActiveFlowId) {
+    await broadcastAutoRunStatus('running', {
+      currentRun: targetRun,
+      totalRuns,
+      attemptRun: attemptRuns,
+    });
+
+    while (true) {
+      if (continueCurrentAttempt) {
+        await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：继续当前进度，从节点 ${currentStartNodeId} 开始（第 ${attemptRuns} 次尝试）===`, 'info');
+      } else {
+        await addLog(`=== 目标 ${targetRun}/${totalRuns} 轮：第 ${attemptRuns} 次尝试，开始执行 ${activeFlowLabel} 流程 ===`, 'info');
+      }
+
+      let latestState = await getState();
+      let nodeIds = getAutoRunWorkflowNodeIds(latestState);
+      let nodeIndex = Math.max(0, getNodeIndex(latestState, currentStartNodeId));
+
+      while (nodeIndex < nodeIds.length) {
+        latestState = await getState();
+        nodeIds = getAutoRunWorkflowNodeIds(latestState);
+        const nodeId = nodeIds[nodeIndex];
+        if (!nodeId) {
+          nodeIndex += 1;
+          continue;
+        }
+        if (typeof isNodeExecutionAllowedForState === 'function' && !isNodeExecutionAllowedForState(nodeId, latestState)) {
+          nodeIndex += 1;
+          continue;
+        }
+
+        const currentStatus = getNodeStatusForNode(latestState, nodeId);
+        if (isStepDoneStatus(currentStatus)) {
+          await addLog(`自动运行：节点 ${nodeId} 当前状态为 ${currentStatus}，将直接继续后续流程。`, 'info');
+          nodeIndex += 1;
+          continue;
+        }
+
+        try {
+          await executeNodeAndWaitWithAutoRunIdleLogWatchdog(nodeId, getAutoRunNodeDelayMs(nodeId));
+          nodeIndex += 1;
+        } catch (err) {
+          attachFailedNode(err, nodeId, latestState);
+          if (isStopError(err)) {
+            throw err;
+          }
+          if (await restartCurrentNodeAfterIdle(nodeId, err)) {
+            latestState = await getState();
+            nodeIds = getAutoRunWorkflowNodeIds(latestState);
+            nodeIndex = Math.max(0, getNodeIndex(latestState, currentStartNodeId));
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      break;
+    }
+
+    return;
+  }
 
   while (true) {
 
@@ -11802,7 +13471,7 @@ async function runAutoSequenceFromNodeGraph(startNodeId, context = {}) {
     continue;
   }
 
-  const signupTabId = await getTabId('signup-page');
+  const signupTabId = await getTabId('openai-auth');
   if (signupTabId) {
     await chrome.tabs.update(signupTabId, { active: true });
   }
@@ -11820,6 +13489,10 @@ async function runAutoSequenceFromNodeGraph(startNodeId, context = {}) {
     nodeIds = getAutoRunWorkflowNodeIds(latestState);
     const nodeId = nodeIds[nodeIndex];
     if (!nodeId) {
+      nodeIndex += 1;
+      continue;
+    }
+    if (typeof isNodeExecutionAllowedForState === 'function' && !isNodeExecutionAllowedForState(nodeId, latestState)) {
       nodeIndex += 1;
       continue;
     }
@@ -11861,10 +13534,10 @@ async function runAutoSequenceFromNodeGraph(startNodeId, context = {}) {
           ? gpcCheckoutRestartCount
           : (isGoPayCheckoutStep ? goPayCheckoutRestartCount : plusCheckoutRestartCount);
         const checkoutLabel = isGpcCheckoutStep
-          ? 'GPC 任务'
+          ? 'GPC 页面流程'
           : (isGoPayCheckoutStep ? 'GoPay 订阅' : 'Plus Checkout');
         const recreateLabel = isGpcCheckoutStep
-          ? '重新创建 GPC 任务'
+          ? '重新准备 GPC 页面'
           : (isGoPayCheckoutStep ? '重新创建 GoPay 订阅' : '重新创建 Plus Checkout');
         await addLog(
           `节点 ${getNodeLabel(nodeId, latestState)}：检测到 ${checkoutLabel} 失败/卡住，准备回到节点 plus-checkout-create ${recreateLabel}（第 ${checkoutRestartCount} 次）。原因：${getErrorMessage(err)}`,
@@ -12081,7 +13754,10 @@ async function resumeAutoRun() {
 // ============================================================
 
 const SIGNUP_ENTRY_URL = 'https://chatgpt.com/';
-const SIGNUP_PAGE_INJECT_FILES = ['content/utils.js', 'content/operation-delay.js', 'content/auth-page-recovery.js', 'content/phone-country-utils.js', 'content/phone-auth.js', 'content/signup-page.js'];
+const OPENAI_AUTH_INJECT_FILES = ['content/utils.js', 'content/operation-delay.js', 'flows/openai/content/auth-page-recovery.js', 'flows/openai/content/phone-country-utils.js', 'flows/openai/content/phone-auth.js', 'flows/openai/content/openai-auth.js'];
+const KIRO_REGISTER_INJECT_FILES = ['flows/openai/index.js', 'flows/kiro/index.js', 'flows/grok/index.js', 'flows/index.js', 'core/flow-kernel/flow-registry.js', 'core/flow-kernel/source-registry.js', 'shared/kiro-timeouts.js', 'content/utils.js', 'flows/kiro/content/register-page.js'];
+const KIRO_DESKTOP_AUTHORIZE_INJECT_FILES = ['flows/openai/index.js', 'flows/kiro/index.js', 'flows/grok/index.js', 'flows/index.js', 'core/flow-kernel/flow-registry.js', 'core/flow-kernel/source-registry.js', 'shared/kiro-timeouts.js', 'content/utils.js', 'flows/kiro/content/desktop-authorize-page.js'];
+const GROK_REGISTER_INJECT_FILES = ['flows/openai/index.js', 'flows/kiro/index.js', 'flows/grok/index.js', 'flows/index.js', 'core/flow-kernel/flow-registry.js', 'core/flow-kernel/source-registry.js', 'content/utils.js', 'flows/grok/content/register-page.js'];
 const panelBridge = self.MultiPageBackgroundPanelBridge?.createPanelBridge({
   chrome,
   addLog,
@@ -12130,7 +13806,7 @@ const signupFlowHelpers = self.MultiPageSignupFlowHelpers?.createSignupFlowHelpe
   setEmailState,
   setState,
   SIGNUP_ENTRY_URL,
-  SIGNUP_PAGE_INJECT_FILES,
+  OPENAI_AUTH_INJECT_FILES,
   waitForTabStableComplete,
   waitForTabUrlMatch,
 });
@@ -12139,11 +13815,52 @@ const openAiMailRules = self.MultiPageOpenAiMailRules?.createOpenAiMailRules({
   MAIL_2925_VERIFICATION_INTERVAL_MS,
   MAIL_2925_VERIFICATION_MAX_ATTEMPTS,
 });
+const kiroMailRules = self.MultiPageKiroMailRules?.createKiroMailRules({
+  LUCKMAIL_PROVIDER,
+  MAIL_2925_VERIFICATION_INTERVAL_MS,
+  MAIL_2925_VERIFICATION_MAX_ATTEMPTS,
+});
+const grokMailRules = self.MultiPageGrokMailRules?.createGrokMailRules({
+  LUCKMAIL_PROVIDER,
+  MAIL_2925_VERIFICATION_INTERVAL_MS,
+  MAIL_2925_VERIFICATION_MAX_ATTEMPTS,
+});
 const mailRuleRegistry = self.MultiPageBackgroundMailRuleRegistry?.createMailRuleRegistry({
   defaultFlowId: DEFAULT_ACTIVE_FLOW_ID,
   flowBuilders: {
     openai: openAiMailRules,
+    kiro: kiroMailRules,
+    grok: grokMailRules,
   },
+});
+const flowMailPollingService = self.MultiPageBackgroundFlowMailPolling?.createFlowMailPollingService({
+  addLog,
+  buildVerificationPollPayloadForNode: mailRuleRegistry?.buildVerificationPollPayloadForNode,
+  chrome,
+  CLOUDFLARE_TEMP_EMAIL_PROVIDER,
+  CLOUD_MAIL_PROVIDER,
+  CUSTOM_MAIL_PROVIDER: 'custom',
+  ensureIcloudMailSession: ensureIcloudMailSessionForVerification,
+  ensureMail2925MailboxSession,
+  getMailConfig,
+  getTabId,
+  handleMail2925LimitReachedError,
+  HOTMAIL_PROVIDER,
+  isMail2925LimitReachedError,
+  isStopError,
+  isTabAlive,
+  LUCKMAIL_PROVIDER,
+  pollCloudflareTempEmailVerificationCode,
+  pollCloudMailVerificationCode,
+  pollCustomMailVerificationCode,
+  pollHotmailVerificationCode,
+  pollLuckmailVerificationCode,
+  pollYydsMailVerificationCode,
+  reuseOrCreateTab,
+  sendToMailContentScriptResilient,
+  shouldUseCustomMailHelper,
+  throwIfStopped,
+  YYDS_MAIL_PROVIDER,
 });
 const verificationFlowHelpers = self.MultiPageBackgroundVerificationFlow?.createVerificationFlowHelpers({
   addLog,
@@ -12152,6 +13869,7 @@ const verificationFlowHelpers = self.MultiPageBackgroundVerificationFlow?.create
   closeConflictingTabsForSource,
   CLOUDFLARE_TEMP_EMAIL_PROVIDER,
   CLOUD_MAIL_PROVIDER,
+  CUSTOM_MAIL_PROVIDER: 'custom',
   completeNodeFromBackground,
   confirmCustomVerificationStepBypassRequest: (step) => chrome.runtime.sendMessage({
     type: 'REQUEST_CUSTOM_VERIFICATION_BYPASS_CONFIRMATION',
@@ -12168,12 +13886,15 @@ const verificationFlowHelpers = self.MultiPageBackgroundVerificationFlow?.create
   isRetryableContentScriptTransportError,
   isStopError,
   LUCKMAIL_PROVIDER,
+  YYDS_MAIL_PROVIDER,
   MAIL_2925_VERIFICATION_INTERVAL_MS,
   MAIL_2925_VERIFICATION_MAX_ATTEMPTS,
   pollCloudflareTempEmailVerificationCode,
   pollCloudMailVerificationCode,
+  pollCustomMailVerificationCode,
   pollHotmailVerificationCode,
   pollLuckmailVerificationCode,
+  pollYydsMailVerificationCode,
   sendToContentScript,
   sendToContentScriptResilient,
   sendToMailContentScriptResilient,
@@ -12194,6 +13915,7 @@ const phoneVerificationHelpers = self.MultiPageBackgroundPhoneVerification?.crea
   DEFAULT_NEX_SMS_COUNTRY_ORDER,
   DEFAULT_NEX_SMS_SERVICE_CODE,
   DEFAULT_HERO_SMS_BASE_URL,
+  DEFAULT_HERO_SMS_OPERATOR,
   DEFAULT_HERO_SMS_REUSE_ENABLED,
   DEFAULT_PHONE_CODE_WAIT_SECONDS,
   DEFAULT_PHONE_CODE_TIMEOUT_WINDOWS,
@@ -12237,7 +13959,6 @@ const phoneVerificationHelpers = self.MultiPageBackgroundPhoneVerification?.crea
   setState,
   sleepWithStop,
   throwIfStopped,
-  createFiveSimProvider: self.PhoneSmsFiveSimProvider?.createProvider,
 });
 const step1Executor = self.MultiPageBackgroundStep1?.createStep1Executor({
   addLog,
@@ -12259,7 +13980,7 @@ const step2Executor = self.MultiPageBackgroundStep2?.createStep2Executor({
   resolveSignupMethod,
   resolveSignupEmailForFlow,
   sendToContentScriptResilient,
-  SIGNUP_PAGE_INJECT_FILES,
+  OPENAI_AUTH_INJECT_FILES,
   waitForTabStableComplete,
 });
 const step3Executor = self.MultiPageBackgroundStep3?.createStep3Executor({
@@ -12273,7 +13994,7 @@ const step3Executor = self.MultiPageBackgroundStep3?.createStep3Executor({
   sendToContentScript,
   setPasswordState,
   setState,
-  SIGNUP_PAGE_INJECT_FILES,
+  OPENAI_AUTH_INJECT_FILES,
 });
 
 async function ensureIcloudMailSessionForVerification(options = {}) {
@@ -12308,6 +14029,7 @@ const step4Executor = self.MultiPageBackgroundStep4?.createStep4Executor({
   sendToContentScriptResilient,
   isRetryableContentScriptTransportError,
   shouldUseCustomRegistrationEmail,
+  shouldUseCustomMailHelper,
   STANDARD_MAIL_VERIFICATION_RESEND_INTERVAL_MS,
   throwIfStopped,
   waitForTabStableComplete,
@@ -12371,12 +14093,14 @@ const step8Executor = self.MultiPageBackgroundStep8?.createStep8Executor({
   resolveSignupEmailForFlow,
   persistRegistrationEmailState,
   phoneVerificationHelpers,
+  getStepIdByKeyForState,
   rerunStep7ForStep8Recovery: (...args) => rerunStep7ForStep8Recovery(...args),
   resolveSignupMethod,
   reuseOrCreateTab,
   sendToContentScriptResilient,
   setState,
   shouldUseCustomRegistrationEmail,
+  shouldUseCustomMailHelper,
   sleepWithStop,
   STANDARD_MAIL_VERIFICATION_RESEND_INTERVAL_MS,
   STEP7_MAIL_POLLING_RECOVERY_MAX_ATTEMPTS,
@@ -12389,13 +14113,18 @@ const plusCheckoutCreateExecutor = self.MultiPageBackgroundPlusCheckoutCreate?.c
   createAutomationTab,
   ensureContentScriptReadyOnTabUntilStopped,
   fetch: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  getTabId,
+  getState,
+  isTabAlive,
   markCurrentRegistrationAccountUsed,
+  queryTabsInAutomationWindow,
   registerTab,
   sendTabMessageUntilStopped,
   setState,
   sleepWithStop,
   throwIfStopped,
   waitForTabCompleteUntilStopped,
+  waitForTabUrlMatchUntilStopped,
 });
 const plusCheckoutBillingExecutor = self.MultiPageBackgroundPlusCheckoutBilling?.createPlusCheckoutBillingExecutor({
   addLog,
@@ -12424,6 +14153,7 @@ const goPayManualConfirmExecutor = self.MultiPageBackgroundGoPayManualConfirm?.c
   broadcastDataUpdate,
   chrome,
   getTabId,
+  getNodeIdsForState,
   isTabAlive,
   registerTab,
   createAutomationTab,
@@ -12471,6 +14201,143 @@ const plusReturnConfirmExecutor = self.MultiPageBackgroundPlusReturnConfirm?.cre
   sleepWithStop,
   waitForTabUrlMatchUntilStopped,
 });
+const sub2ApiSessionImportExecutor = self.MultiPageBackgroundSub2ApiSessionImport?.createSub2ApiSessionImportExecutor({
+  addLog,
+  chrome,
+  completeNodeFromBackground,
+  ensureContentScriptReadyOnTabUntilStopped,
+  getTabId,
+  isTabAlive,
+  normalizeSub2ApiUrl,
+  registerTab,
+  sendTabMessageUntilStopped,
+  sleepWithStop,
+  throwIfStopped,
+  waitForTabCompleteUntilStopped,
+  DEFAULT_SUB2API_GROUP_NAME,
+});
+const cpaSessionImportExecutor = self.MultiPageBackgroundCpaSessionImport?.createCpaSessionImportExecutor({
+  addLog,
+  chrome,
+  completeNodeFromBackground,
+  ensureContentScriptReadyOnTabUntilStopped,
+  getTabId,
+  isTabAlive,
+  registerTab,
+  sendTabMessageUntilStopped,
+  sleepWithStop,
+  throwIfStopped,
+  waitForTabCompleteUntilStopped,
+});
+const kiroRegisterRunner = self.MultiPageBackgroundKiroRegisterRunner?.createKiroRegisterRunner({
+  addLog,
+  chrome,
+  ensureContentScriptReadyOnTab,
+  completeNodeFromBackground,
+  fetchImpl: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  generatePassword,
+  generateRandomName,
+  getTabId,
+  getState,
+  isTabAlive,
+  isRetryableContentScriptTransportError,
+  pollFlowVerificationCode: flowMailPollingService?.pollFlowVerificationCode,
+  registerTab,
+  resolveSignupEmailForFlow,
+  reuseOrCreateTab,
+  sendToContentScriptResilient,
+  setPasswordState,
+  setState,
+  sleepWithStop,
+  throwIfStopped,
+  waitForTabStableComplete,
+  KIRO_REGISTER_INJECT_FILES,
+});
+const grokRegisterRunner = self.MultiPageBackgroundGrokRegisterRunner?.createGrokRegisterRunner({
+  addLog,
+  chrome,
+  ensureContentScriptReadyOnTab,
+  completeNodeFromBackground,
+  generatePassword,
+  generateRandomName,
+  getTabId,
+  getState,
+  isTabAlive,
+  pollFlowVerificationCode: flowMailPollingService?.pollFlowVerificationCode,
+  registerTab,
+  resolveSignupEmailForFlow,
+  reuseOrCreateTab,
+  sendToContentScriptResilient,
+  setPasswordState,
+  setState,
+  sleepWithStop,
+  throwIfStopped,
+  waitForTabStableComplete,
+  GROK_REGISTER_INJECT_FILES,
+  markCurrentRegistrationAccountUsed,
+});
+const kiroBuilderIdContributionAdapter = self.MultiPageBackgroundKiroBuilderIdContributionAdapter?.createKiroBuilderIdContributionAdapter?.({
+  addLog,
+  fetchImpl: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  getState,
+  setState,
+});
+async function maybeSubmitFlowContribution(state = {}, options = {}) {
+  const currentState = state && typeof state === 'object' && !Array.isArray(state) && Object.keys(state).length
+    ? state
+    : await getState();
+  const activeFlowId = normalizeAccountContributionFlowId(currentState.activeFlowId || currentState.flowId);
+  const adapterId = normalizeAccountContributionAdapterId(activeFlowId, currentState.contributionAdapterId);
+  if (!currentState.accountContributionEnabled) {
+    return { ok: true, skipped: true, reason: 'account_contribution_disabled' };
+  }
+  if (activeFlowId === 'kiro' && adapterId === 'kiro-builder-id') {
+    if (!kiroBuilderIdContributionAdapter?.maybeSubmitFlowContribution) {
+      return { ok: false, skipped: true, reason: 'kiro_builder_id_adapter_missing' };
+    }
+    return kiroBuilderIdContributionAdapter.maybeSubmitFlowContribution({
+      ...currentState,
+      contributionAdapterId: adapterId,
+    }, options);
+  }
+  return { ok: true, skipped: true, reason: 'adapter_not_handled_by_flow_submission' };
+}
+const kiroDesktopAuthorizeRunner = self.MultiPageBackgroundKiroDesktopAuthorizeRunner?.createKiroDesktopAuthorizeRunner({
+  addLog,
+  chrome,
+  completeNodeFromBackground,
+  ensureContentScriptReadyOnTab,
+  fetchImpl: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  getTabId,
+  getState,
+  isTabAlive,
+  KIRO_REGISTER_INJECT_FILES,
+  maybeSubmitFlowContribution,
+  pollFlowVerificationCode: flowMailPollingService?.pollFlowVerificationCode,
+  registerTab,
+  reuseOrCreateTab,
+  sendToContentScriptResilient,
+  setState,
+  sleepWithStop,
+  throwIfStopped,
+  waitForTabStableComplete,
+  KIRO_DESKTOP_AUTHORIZE_INJECT_FILES,
+});
+const kiroPublisher = self.MultiPageBackgroundKiroPublisherKiroRs?.createKiroRsPublisher({
+  addLog,
+  completeNodeFromBackground,
+  fetchImpl: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  getState,
+  maybeSubmitFlowContribution,
+  setState,
+});
+const grokWebchat2ApiPublisher = self.MultiPageBackgroundGrokPublisherWebchat2Api?.createGrokWebchat2ApiPublisher({
+  addLog,
+  completeNodeFromBackground,
+  fetchImpl: typeof fetch === 'function' ? fetch.bind(globalThis) : null,
+  getState,
+  setState,
+});
 const step10Executor = self.MultiPageBackgroundStep10?.createStep10Executor({
   addLog,
   chrome,
@@ -12479,6 +14346,7 @@ const step10Executor = self.MultiPageBackgroundStep10?.createStep10Executor({
   ensureContentScriptReadyOnTab,
   getPanelMode,
   getTabId,
+  getStepIdByKeyForState,
   isLocalhostOAuthCallbackUrl,
   isTabAlive,
   normalizeCodex2ApiUrl,
@@ -12532,12 +14400,19 @@ const stepExecutorsByKey = {
   'fill-profile': (state) => step5Executor.executeStep5(state),
   'wait-registration-success': (state) => step6Executor.executeStep6(state),
   'plus-checkout-create': (state) => plusCheckoutCreateExecutor.executePlusCheckoutCreate(state),
+  'paypal-hosted-openai-checkout': (state) => plusCheckoutCreateExecutor.executePayPalHostedOpenAiCheckout(state),
+  'paypal-hosted-email': (state) => plusCheckoutCreateExecutor.executePayPalHostedEmail(state),
+  'paypal-hosted-card': (state) => plusCheckoutCreateExecutor.executePayPalHostedCard(state),
+  'paypal-hosted-create-account': (state) => plusCheckoutCreateExecutor.executePayPalHostedCreateAccount(state),
+  'paypal-hosted-review': (state) => plusCheckoutCreateExecutor.executePayPalHostedReview(state),
   'plus-checkout-billing': (state) => plusCheckoutBillingExecutor.executePlusCheckoutBilling(state),
   'gopay-subscription-confirm': (state) => goPayManualConfirmExecutor.executeGoPayManualConfirm(state),
   'paypal-approve': (state) => normalizePlusPaymentMethod(state?.plusPaymentMethod) === PLUS_PAYMENT_METHOD_GOPAY
     ? goPayApproveExecutor.executeGoPayApprove(state)
     : payPalApproveExecutor.executePayPalApprove(state),
   'plus-checkout-return': (state) => plusReturnConfirmExecutor.executePlusReturnConfirm(state),
+  'sub2api-session-import': (state) => sub2ApiSessionImportExecutor.executeSub2ApiSessionImport(state),
+  'cpa-session-import': (state) => cpaSessionImportExecutor.executeCpaSessionImport(state),
   'oauth-login': (state) => step7Executor.executeStep7(state),
   'fetch-login-code': (state) => step8Executor.executeStep8(state),
   'post-login-phone-verification': (state) => step8Executor.executePostLoginPhoneVerification(state),
@@ -12548,6 +14423,21 @@ const stepExecutorsByKey = {
   'post-bound-email-phone-verification': (state) => step8Executor.executeBoundEmailPostLoginPhoneVerification(state),
   'confirm-oauth': (state) => step9Executor.executeStep9(state),
   'platform-verify': (state) => executeStep10(state),
+  'kiro-open-register-page': (state) => kiroRegisterRunner.executeKiroOpenRegisterPage(state),
+  'kiro-submit-email': (state) => kiroRegisterRunner.executeKiroSubmitEmail(state),
+  'kiro-submit-name': (state) => kiroRegisterRunner.executeKiroSubmitName(state),
+  'kiro-submit-verification-code': (state) => kiroRegisterRunner.executeKiroSubmitVerificationCode(state),
+  'kiro-submit-password': (state) => kiroRegisterRunner.executeKiroSubmitPassword(state),
+  'kiro-complete-register-consent': (state) => kiroRegisterRunner.executeKiroCompleteRegisterConsent(state),
+  'kiro-start-desktop-authorize': (state) => kiroDesktopAuthorizeRunner.executeKiroStartDesktopAuthorize(state),
+  'kiro-complete-desktop-authorize': (state) => kiroDesktopAuthorizeRunner.executeKiroCompleteDesktopAuthorize(state),
+  'kiro-upload-credential': (state) => kiroPublisher.executeKiroUploadCredential(state),
+  'grok-open-signup-page': (state) => grokRegisterRunner.executeGrokOpenSignupPage(state),
+  'grok-submit-email': (state) => grokRegisterRunner.executeGrokSubmitEmail(state),
+  'grok-submit-verification-code': (state) => grokRegisterRunner.executeGrokSubmitVerificationCode(state),
+  'grok-submit-profile': (state) => grokRegisterRunner.executeGrokSubmitProfile(state),
+  'grok-extract-sso-cookie': (state) => grokRegisterRunner.executeGrokExtractSsoCookie(state),
+  'grok-upload-sso-to-webchat2api': (state) => grokWebchat2ApiPublisher.executeGrokUploadSsoToWebchat2Api(state),
 };
 const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter({
   addLog,
@@ -12558,13 +14448,14 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   buildPersistentSettingsPayload,
   broadcastDataUpdate,
   applyIpProxySettingsFromState,
-  cancelScheduledAutoRun,
   checkIcloudSession,
   clearAccountRunHistory: (...args) => clearAndBroadcastAccountRunHistory(...args),
   deleteAccountRunHistoryRecords: (...args) => deleteAndBroadcastAccountRunHistoryRecords(...args),
   clearAutoRunTimerAlarm,
   clearFreeReusablePhoneActivation,
+  clearGrokSsoCookies,
   clearLuckmailRuntimeState,
+  clearYydsMailRuntimeState,
   clearStopRequest,
   closeLocalhostCallbackTabs,
   closeTabsByUrlPrefix,
@@ -12578,20 +14469,46 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   doesNodeUseCompletionSignal,
   ensureMail2925MailboxSession,
   ensureManualInteractionAllowed,
+  assertNodeExecutionAllowedForState,
   executeNode,
   executeNodeViaCompletionSignal,
   exportSettingsBundle,
   fetchGeneratedEmail,
   refreshGpcCardBalance,
   finalizePhoneActivationAfterSuccessfulFlow,
+  testKiroRsConnection: async (baseUrl, apiKey) => {
+    if (typeof self.MultiPageBackgroundKiroPublisherKiroRs?.checkKiroRsConnection !== 'function') {
+      throw new Error('kiro.rs 连接测试能力尚未接入。');
+    }
+    return self.MultiPageBackgroundKiroPublisherKiroRs.checkKiroRsConnection(
+      baseUrl,
+      apiKey,
+      typeof fetch === 'function' ? fetch.bind(globalThis) : null
+    );
+  },
   finalizeStep3Completion: async () => {
     const currentState = await getState();
-    const signupTabId = await getTabId('signup-page');
+    const signupTabId = await getTabId('openai-auth');
     return signupFlowHelpers.finalizeSignupPasswordSubmitInTab(
       signupTabId,
       currentState.password || currentState.customPassword || '',
       3
     );
+  },
+  finalizeStep5Completion: async (completionPayload = {}) => {
+    const signupTabId = await getTabId('openai-auth');
+    if (!signupTabId) {
+      throw new Error('步骤 5：缺少认证页标签页，无法确认是否已跳转到 https://chatgpt.com。');
+    }
+    await waitForTabStableComplete(signupTabId, {
+      timeoutMs: 120000,
+      retryDelayMs: 300,
+      stableMs: 1000,
+      initialDelayMs: 800,
+    });
+    await validateStep5PostCompletion(signupTabId, completionPayload || {});
+    await setNodeStatus('fill-profile', 'completed');
+    await addLog('已完成', 'ok', { nodeId: 'fill-profile' });
   },
   finalizeIcloudAliasAfterSuccessfulFlow,
   findHotmailAccount,
@@ -12621,6 +14538,7 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   isHotmailProvider,
   isLocalhostOAuthCallbackUrl,
   isLuckmailProvider,
+  isYydsMailProvider,
   isStopError,
   isTabAlive,
   launchAutoRunTimerPlan,
@@ -12636,7 +14554,6 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   normalizeMail2925Accounts,
   normalizePayPalAccounts,
   normalizeRunCount,
-  AUTO_RUN_TIMER_KIND_SCHEDULED_START,
   notifyNodeComplete,
   notifyNodeError,
   patchHotmailAccount,
@@ -12646,14 +14563,13 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   probeIpProxyExit,
   resetState,
   resumeAutoRun,
-  scheduleAutoRun,
   selectLuckmailPurchase,
   switchIpProxy,
   changeIpProxyExit,
   setCurrentPayPalAccount,
   setCurrentHotmailAccount,
   setCurrentMail2925Account,
-  setContributionMode,
+  setAccountContributionMode,
   setEmailState,
   setEmailStateSilently,
   persistRegistrationEmailState,
@@ -12670,9 +14586,10 @@ const messageRouter = self.MultiPageBackgroundMessageRouter?.createMessageRouter
   setNodeStatus,
   skipAutoRunCountdown,
   skipNode,
-  startContributionFlow: (...args) => contributionOAuthManager?.startContributionFlow?.(...args),
+  startFlowContribution: (...args) => contributionOAuthManager?.startFlowContribution?.(...args),
   startAutoRunLoop,
   pollContributionStatus: (...args) => contributionOAuthManager?.pollContributionStatus?.(...args),
+  submitFlowContribution: (...args) => contributionOAuthManager?.submitContributionCallback?.(...args),
   syncHotmailAccounts,
   syncPayPalAccounts,
   deleteMail2925Account,
@@ -12689,82 +14606,72 @@ function buildNodeRegistry(definitions = []) {
     definitions.map((definition) => ({
       ...definition,
       nodeId: definition.nodeId || definition.key,
-      displayOrder: definition.displayOrder || definition.order,
+      displayOrder: definition.displayOrder || definition.id || definition.order,
       executeKey: definition.executeKey || definition.key,
       execute: stepExecutorsByKey[definition.executeKey || definition.key || definition.nodeId],
     }))
   );
 }
 
+async function acquireTopLevelAuthChainExecution(step, state = {}) {
+  return acquireTopLevelAuthChainExecutionForNode(getNodeIdByStepForState(step, state), state);
+}
+
 function buildStepRegistry(definitions = []) {
-  const nodeRegistry = buildNodeRegistry(definitions);
+  const normalizedDefinitions = (Array.isArray(definitions) ? definitions : [])
+    .map((definition) => ({
+      ...definition,
+      displayOrder: Number(definition?.displayOrder ?? definition?.id ?? definition?.order) || 0,
+      nodeId: String(definition?.nodeId || definition?.key || '').trim(),
+    }))
+    .filter((definition) => definition.nodeId);
+  const nodeRegistry = buildNodeRegistry(normalizedDefinitions);
+  const stepToNodeDefinition = new Map(
+    normalizedDefinitions
+      .filter((definition) => Number.isInteger(definition.displayOrder) && definition.displayOrder > 0)
+      .map((definition) => [definition.displayOrder, definition])
+  );
+
   return {
     executeNode: (nodeId, state) => nodeRegistry.executeNode(nodeId, state),
     getNodeDefinition: (nodeId) => nodeRegistry.getNodeDefinition(nodeId),
     getOrderedNodes: () => nodeRegistry.getOrderedNodes(),
     executeStep: (step, state) => {
-      const nodeId = String(getStepDefinitionForState(step, state)?.key || '').trim();
+      const nodeId = String(stepToNodeDefinition.get(Number(step))?.nodeId || '').trim();
       if (!nodeId) {
-        throw new Error(`未知节点：${step}`);
+        throw new Error(`Unknown step: ${step}`);
       }
       return nodeRegistry.executeNode(nodeId, state);
     },
     getStepDefinition: (step) => {
-      const nodeId = String(getStepDefinitionForState(step, {})?.key || '').trim();
+      const nodeId = String(stepToNodeDefinition.get(Number(step))?.nodeId || '').trim();
       return nodeId ? nodeRegistry.getNodeDefinition(nodeId) : null;
     },
     getOrderedSteps: () => nodeRegistry.getOrderedNodes(),
   };
 }
 
-async function acquireTopLevelAuthChainExecution(step, state = {}) {
-  return acquireTopLevelAuthChainExecutionForNode(getNodeIdByStepForState(step, state), state);
-}
-
-const normalStepRegistry = buildStepRegistry(NORMAL_STEP_DEFINITIONS);
-const normalPhoneStepRegistry = buildStepRegistry(NORMAL_PHONE_STEP_DEFINITIONS);
-const normalPhoneBoundEmailReloginStepRegistry = buildStepRegistry(NORMAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS);
-const plusPayPalStepRegistry = buildStepRegistry(PLUS_PAYPAL_STEP_DEFINITIONS);
-const plusPayPalPhoneStepRegistry = buildStepRegistry(PLUS_PAYPAL_PHONE_STEP_DEFINITIONS);
-const plusPayPalPhoneBoundEmailReloginStepRegistry = buildStepRegistry(PLUS_PAYPAL_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS);
-const plusGoPayStepRegistry = buildStepRegistry(PLUS_GOPAY_STEP_DEFINITIONS);
-const plusGoPayPhoneStepRegistry = buildStepRegistry(PLUS_GOPAY_PHONE_STEP_DEFINITIONS);
-const plusGoPayPhoneBoundEmailReloginStepRegistry = buildStepRegistry(PLUS_GOPAY_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS);
-const plusGpcStepRegistry = buildStepRegistry(PLUS_GPC_STEP_DEFINITIONS);
-const plusGpcPhoneStepRegistry = buildStepRegistry(PLUS_GPC_PHONE_STEP_DEFINITIONS);
-const plusGpcPhoneBoundEmailReloginStepRegistry = buildStepRegistry(PLUS_GPC_PHONE_BOUND_EMAIL_RELOGIN_STEP_DEFINITIONS);
+const stepRegistryCache = new Map();
 
 function getStepRegistryForState(state = {}) {
-  const activeFlowId = String(state?.activeFlowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID;
-  if (activeFlowId !== DEFAULT_ACTIVE_FLOW_ID) {
-    throw new Error(`当前尚未注册 flow=${activeFlowId} 的步骤执行器。`);
+  const definitions = getNodeDefinitionsForState(state);
+  const activeFlowId = String(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase() || DEFAULT_ACTIVE_FLOW_ID;
+  const cacheKey = `${activeFlowId}:${(Array.isArray(definitions) ? definitions : [])
+    .map((definition) => [
+      Number(definition?.displayOrder ?? definition?.id ?? definition?.order) || 0,
+      String(definition?.nodeId || definition?.key || '').trim(),
+      String(definition?.executeKey || definition?.key || '').trim(),
+      Number(definition?.displayOrder ?? definition?.id ?? definition?.order) || 0,
+    ].join(':'))
+    .join('|')}`;
+
+  if (!cacheKey || cacheKey === `${activeFlowId}:`) {
+    return buildStepRegistry([]);
   }
-  const signupMethod = getSignupMethodForStepDefinitions(state);
-  const useBoundEmailRelogin = signupMethod === SIGNUP_METHOD_PHONE
-    && Boolean(state?.phoneSignupReloginAfterBindEmailEnabled);
-  if (!isPlusModeState(state)) {
-    if (signupMethod === SIGNUP_METHOD_PHONE) {
-      return useBoundEmailRelogin ? normalPhoneBoundEmailReloginStepRegistry : normalPhoneStepRegistry;
-    }
-    return normalStepRegistry;
+  if (!stepRegistryCache.has(cacheKey)) {
+    stepRegistryCache.set(cacheKey, buildStepRegistry(definitions));
   }
-  const paymentMethod = normalizePlusPaymentMethod(state?.plusPaymentMethod);
-  if (paymentMethod === PLUS_PAYMENT_METHOD_GPC_HELPER) {
-    if (signupMethod === SIGNUP_METHOD_PHONE) {
-      return useBoundEmailRelogin ? plusGpcPhoneBoundEmailReloginStepRegistry : plusGpcPhoneStepRegistry;
-    }
-    return plusGpcStepRegistry;
-  }
-  if (paymentMethod === PLUS_PAYMENT_METHOD_GOPAY) {
-    if (signupMethod === SIGNUP_METHOD_PHONE) {
-      return useBoundEmailRelogin ? plusGoPayPhoneBoundEmailReloginStepRegistry : plusGoPayPhoneStepRegistry;
-    }
-    return plusGoPayStepRegistry;
-  }
-  if (signupMethod === SIGNUP_METHOD_PHONE) {
-    return useBoundEmailRelogin ? plusPayPalPhoneBoundEmailReloginStepRegistry : plusPayPalPhoneStepRegistry;
-  }
-  return plusPayPalStepRegistry;
+  return stepRegistryCache.get(cacheKey);
 }
 
 async function requestOAuthUrlFromPanel(state, options = {}) {
@@ -12820,7 +14727,7 @@ async function executeStep2(state) {
 }
 
 // ============================================================
-// Step 3: Fill Password (via signup-page.js)
+// Step 3: Fill Password (via openai-auth.js)
 // ============================================================
 
 async function executeStep3(state) {
@@ -12828,11 +14735,14 @@ async function executeStep3(state) {
 }
 
 // ============================================================
-// Step 4: Get Signup Verification Code (qq-mail.js polls, then fills in signup-page.js)
+// Step 4: Get Signup Verification Code (qq-mail.js polls, then fills in openai-auth.js)
 // ============================================================
 
 function getMailConfig(state) {
   const provider = state.mailProvider || 'qq';
+  const yydsMailProvider = typeof YYDS_MAIL_PROVIDER === 'string'
+    ? YYDS_MAIL_PROVIDER
+    : 'yyds-mail';
   if (provider === 'custom') {
     return { provider: 'custom', label: '自定义邮箱' };
   }
@@ -12880,6 +14790,9 @@ function getMailConfig(state) {
   }
   if (provider === 'cloudmail') {
     return { provider: 'cloudmail', label: 'Cloud Mail' };
+  }
+  if (provider === yydsMailProvider) {
+    return { provider: yydsMailProvider, label: 'YYDS Mail' };
   }
   if (provider === '163') {
     return { source: 'mail-163', url: 'https://mail.163.com/js6/main.jsp?df=mail163_letter#module=mbox.ListModule%7C%7B%22fid%22%3A1%2C%22order%22%3A%22date%22%2C%22desc%22%3Atrue%7D', label: '163 邮箱' };
@@ -12976,7 +14889,7 @@ async function executeStep4(state) {
 }
 
 // ============================================================
-// Step 5: Fill Name & Birthday (via signup-page.js)
+// Step 5: Fill Name & Birthday (via openai-auth.js)
 // ============================================================
 
 async function executeStep5(state) {
@@ -12989,15 +14902,15 @@ async function executeStep5(state) {
 
 async function refreshOAuthUrlBeforeStep6(state, options = {}) {
   const visibleStep = Number(options.visibleStep) || Number(state?.visibleStep) || 7;
-  if (state?.contributionModeExpected && !state?.contributionMode) {
-    throw new Error(`步骤 ${visibleStep}：当前自动流程预期使用贡献模式，但运行态 contributionMode 已丢失，已阻止回退到普通 CPA / SUB2API / Codex2API 链路。请重新进入贡献模式后再点击自动。`);
+  if (state?.accountContributionExpected && !state?.accountContributionEnabled) {
+    throw new Error(`步骤 ${visibleStep}：当前自动流程预期使用账号贡献，但运行态 accountContributionEnabled 已丢失，已阻止回退到普通 CPA / SUB2API / Codex2API 链路。请重新进入账号贡献后再点击自动。`);
   }
-  if (state?.contributionMode && contributionOAuthManager?.startContributionFlow) {
-    await addLog('contributionMode=true，走公开贡献接口，正在申请 OAuth 登录地址...', 'info', {
+  if (state?.accountContributionEnabled && contributionOAuthManager?.startFlowContribution) {
+    await addLog('账号贡献已开启，走公开贡献接口，正在申请 OAuth 登录地址...', 'info', {
       step: visibleStep,
       stepKey: 'oauth-login',
     });
-    const contributionState = await contributionOAuthManager.startContributionFlow({
+    const contributionState = await contributionOAuthManager.startFlowContribution({
       nickname: state.contributionNickname || '',
       openAuthTab: false,
       stateOverride: state,
@@ -13009,7 +14922,7 @@ async function refreshOAuthUrlBeforeStep6(state, options = {}) {
     await handleStepData(1, { oauthUrl });
     return oauthUrl;
   }
-  await addLog(`contributionMode=false，走普通 CPA / SUB2API / Codex2API 链路（当前面板：${getPanelModeLabel(state)}），正在刷新 OAuth 登录地址...`, 'info', {
+  await addLog(`账号贡献未开启，走普通 CPA / SUB2API / Codex2API 链路（当前面板：${getPanelModeLabel(state)}），正在刷新 OAuth 登录地址...`, 'info', {
     step: visibleStep,
     stepKey: 'oauth-login',
   });
@@ -13046,15 +14959,46 @@ function normalizeOAuthFlowSourceUrl(value) {
   return normalized || null;
 }
 
+function resolveOAuthTimeoutBudgetScope(state = {}) {
+  const activeFlowId = self.MultiPageFlowRegistry?.normalizeFlowId
+    ? self.MultiPageFlowRegistry.normalizeFlowId(
+      state?.activeFlowId || state?.flowId,
+      DEFAULT_ACTIVE_FLOW_ID
+    )
+    : (String(state?.activeFlowId || state?.flowId || DEFAULT_ACTIVE_FLOW_ID).trim().toLowerCase()
+      || DEFAULT_ACTIVE_FLOW_ID);
+  const capabilityState = typeof resolveCurrentFlowCapabilities === 'function'
+    ? resolveCurrentFlowCapabilities(state, { activeFlowId })
+    : null;
+  const targetId = capabilityState?.effectiveTargetId || (self.MultiPageFlowRegistry?.normalizeTargetId
+    ? self.MultiPageFlowRegistry.normalizeTargetId(
+      activeFlowId,
+      state?.targetId,
+      self.MultiPageFlowRegistry.getDefaultTargetId?.(activeFlowId)
+    )
+    : String(state?.targetId || '').trim().toLowerCase());
+  const targetCapabilities = capabilityState?.targetCapabilities || (self.MultiPageFlowRegistry?.getTargetCapabilities
+    ? self.MultiPageFlowRegistry.getTargetCapabilities(activeFlowId, targetId)
+    : null);
+  return {
+    activeFlowId,
+    targetId,
+    enabled: activeFlowId === DEFAULT_ACTIVE_FLOW_ID && Boolean(targetCapabilities?.usesOauthTimeoutBudget),
+  };
+}
+
+function shouldUseOAuthTimeoutBudget(state = {}) {
+  return resolveOAuthTimeoutBudgetScope(state).enabled;
+}
+
 async function startOAuthFlowTimeoutWindow(options = {}) {
   const step = Number(options.step) || 7;
   const state = options.state || await getState();
-  if (state?.oauthFlowTimeoutEnabled === false) {
+  if (!shouldUseOAuthTimeoutBudget(state)) {
     await setState({
       oauthFlowDeadlineAt: null,
       oauthFlowDeadlineSourceUrl: null,
     });
-    await addLog(`步骤 ${step}：已拿到新的 OAuth 登录地址，授权后链总超时已关闭，仅保留各步骤本地等待超时。`, 'info');
     return null;
   }
 
@@ -13071,7 +15015,7 @@ async function getOAuthFlowRemainingMs(options = {}) {
   const step = Number(options.step) || 7;
   const actionLabel = String(options.actionLabel || '后续授权流程').trim() || '后续授权流程';
   const state = options.state || await getState();
-  if (state?.oauthFlowTimeoutEnabled === false) {
+  if (!shouldUseOAuthTimeoutBudget(state)) {
     return null;
   }
 
@@ -13174,6 +15118,10 @@ async function getPostStep6AutoRestartDecision(step, error) {
     const hasTransientTokenExchangeSignal = /token_exchange_user_error|invalid request\.?\s*please try again later/i.test(normalizedMessage);
     return mentionsTokenExchange && (hasTransientNetworkSignal || hasTransientTokenExchangeSignal);
   };
+  const isPlatformVerifyOAuthSessionExpiredError = (errorMessage = '') => {
+    const normalizedMessage = String(errorMessage || '');
+    return /OPENAI_OAUTH_SESSION_NOT_FOUND|session\s+not\s+found\s+or\s+expired|oauth\s+session\s+(?:not\s+found|expired)|missing\s+SUB2API\s+session_id|缺少\s*SUB2API\s*(?:session_id|会话信息)|SUB2API[\s\S]*(?:会话|session)[\s\S]*(?:过期|失效|不存在|not\s+found|expired)/i.test(normalizedMessage);
+  };
   const isPhoneVerificationLocalFailure = (errorMessage = '') => {
     const normalizedMessage = String(errorMessage || '');
     if (isPhoneSmsPlatformRateLimitFailure(normalizedMessage)) {
@@ -13186,6 +15134,7 @@ async function getPostStep6AutoRestartDecision(step, error) {
   const errorMessage = getErrorMessage(error);
   const shouldForceRestartFromStep7 = /restart step 7 with a new number/i.test(errorMessage);
   const latestState = await getState();
+  const explicitAuthChainStartStep = findStepIdByKeyForState('oauth-login', latestState);
   const authChainStartStep = typeof getAuthChainStartStepId === 'function'
     ? getAuthChainStartStepId(latestState)
     : FINAL_OAUTH_CHAIN_START_STEP;
@@ -13193,6 +15142,20 @@ async function getPostStep6AutoRestartDecision(step, error) {
     ? getLastStepIdForState(latestState)
     : (typeof LAST_STEP_ID === 'number' ? LAST_STEP_ID : 10);
   const currentNodeKey = resolveStepKey(normalizedStep, latestState);
+  const currentNodeIsAuthChain = typeof isAuthChainNode === 'function'
+    ? isAuthChainNode(currentNodeKey)
+    : [
+      'oauth-login',
+      'fetch-login-code',
+      'post-login-phone-verification',
+      'bind-email',
+      'fetch-bind-email-code',
+      'relogin-bound-email',
+      'fetch-bound-email-login-code',
+      'post-bound-email-phone-verification',
+      'confirm-oauth',
+      'platform-verify',
+    ].includes(currentNodeKey);
   const confirmOauthStep = findStepIdByKeyForState('confirm-oauth', latestState);
   const boundEmailReloginStep = findStepIdByKeyForState('relogin-bound-email', latestState);
   const isBoundEmailReloginTailStep = [
@@ -13205,12 +15168,27 @@ async function getPostStep6AutoRestartDecision(step, error) {
     && confirmOauthStep > 0
     && confirmOauthStep < normalizedStep
     && isPlatformVerifyTransientRetryError(errorMessage);
+  const shouldRestartFromOAuthLoginStep = currentNodeKey === 'platform-verify'
+    && isPlatformVerifyOAuthSessionExpiredError(errorMessage);
   const restartAnchorStep = shouldRetryFromConfirmStep
     ? confirmOauthStep
-    : (isBoundEmailReloginTailStep && Number.isFinite(boundEmailReloginStep) && boundEmailReloginStep > 0
+    : (shouldRestartFromOAuthLoginStep
+      ? authChainStartStep
+      : (isBoundEmailReloginTailStep && Number.isFinite(boundEmailReloginStep) && boundEmailReloginStep > 0
       ? boundEmailReloginStep
-      : authChainStartStep);
+      : authChainStartStep));
   if (isPhoneSmsPlatformRateLimitFailure(errorMessage)) {
+    return {
+      shouldRestart: false,
+      blockedByAddPhone: false,
+      forcedByPhoneVerificationTimeout: false,
+      restartStep: authChainStartStep,
+      errorMessage,
+      authState: null,
+    };
+  }
+
+  if (!Number.isFinite(explicitAuthChainStartStep) || explicitAuthChainStartStep <= 0 || !currentNodeIsAuthChain) {
     return {
       shouldRestart: false,
       blockedByAddPhone: false,
@@ -13304,7 +15282,7 @@ async function getLoginAuthStateFromContent(options = {}) {
   const logStep = visibleStep > 0 ? visibleStep : null;
   const { logMessage = '认证页正在切换，等待页面重新就绪后继续确认验证码页状态...' } = options;
   const result = await sendToContentScriptResilient(
-    'signup-page',
+    'openai-auth',
     {
       type: 'GET_LOGIN_AUTH_STATE',
       source: 'background',
@@ -13329,7 +15307,7 @@ async function getLoginAuthStateFromContent(options = {}) {
 
 async function getStep5SubmitStateFromContent(options = {}) {
   const result = await sendToContentScriptResilient(
-    'signup-page',
+    'openai-auth',
     {
       type: 'GET_STEP5_SUBMIT_STATE',
       source: 'background',
@@ -13354,7 +15332,7 @@ async function getStep5SubmitStateFromContent(options = {}) {
 
 async function recoverStep5SubmitRetryPageOnTab(options = {}) {
   const result = await sendToContentScriptResilient(
-    'signup-page',
+    'openai-auth',
     {
       type: 'RECOVER_STEP5_SUBMIT_RETRY_PAGE',
       source: 'background',
@@ -13380,18 +15358,69 @@ async function recoverStep5SubmitRetryPageOnTab(options = {}) {
   return result || {};
 }
 
+async function addStep5PostCompletionDebugLog(message, details = {}) {
+  const pageState = details?.pageState && typeof details.pageState === 'object'
+    ? details.pageState
+    : null;
+  const summary = [
+    `步骤 5 [调试] ${message}`,
+    details?.completionOutcome ? `completionOutcome=${details.completionOutcome}` : null,
+    `navigationStarted=${Boolean(details?.navigationStarted)}`,
+    details?.tabUrl ? `tabUrl=${details.tabUrl}` : null,
+    details?.completionUrl ? `completionUrl=${details.completionUrl}` : null,
+    pageState?.url ? `contentUrl=${pageState.url}` : null,
+    pageState ? `retryPage=${Boolean(pageState.retryPage)}` : null,
+    pageState ? `retryEnabled=${Boolean(pageState.retryEnabled)}` : null,
+    pageState ? `successState=${pageState.successState || 'none'}` : null,
+    pageState ? `profileVisible=${Boolean(pageState.profileVisible)}` : null,
+    pageState ? `unknownAuthPage=${Boolean(pageState.unknownAuthPage)}` : null,
+    pageState ? `maxCheckAttemptsBlocked=${Boolean(pageState.maxCheckAttemptsBlocked)}` : null,
+    pageState ? `userAlreadyExistsBlocked=${Boolean(pageState.userAlreadyExistsBlocked)}` : null,
+    pageState?.errorText ? `errorText=${pageState.errorText}` : null,
+  ]
+    .filter(Boolean)
+    .join(' | ');
+
+  await addLog(summary, details?.level || 'info', {
+    step: 5,
+    stepKey: 'fill-profile',
+  });
+}
+
 async function validateStep5PostCompletion(tabId, completionPayload = {}) {
   if (!Number.isInteger(tabId)) {
     throw new Error('步骤 5：缺少有效的资料页标签页，无法确认提交后的最终状态。');
   }
+  const debugLog = typeof addStep5PostCompletionDebugLog === 'function'
+    ? addStep5PostCompletionDebugLog
+    : async (message, details = {}) => {
+        if (typeof addLog === 'function') {
+          await addLog(`步骤 5 [调试] ${message}`, details?.level || 'info', {
+            step: 5,
+            stepKey: 'fill-profile',
+          });
+        }
+      };
 
   const maxAuthRetryRecoveries = Math.max(1, Number(completionPayload?.maxAuthRetryRecoveries) || 2);
   let authRetryRecoveryCount = 0;
+  await debugLog('后台已收到资料页完成信号，准备开始最终状态复核。', {
+    completionOutcome: String(completionPayload?.outcome || '').trim(),
+    completionUrl: String(completionPayload?.url || '').trim(),
+    navigationStarted: Boolean(completionPayload?.navigationStarted),
+  });
 
   while (true) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     const currentUrl = String(tab?.url || completionPayload?.url || '').trim();
-    if (currentUrl && isLikelyLoggedInChatgptHomeUrl(currentUrl)) {
+    if (currentUrl && isStep5CompletionChatgptUrl(currentUrl)) {
+      await debugLog('后台直接通过标签页 URL 确认已进入 chatgpt.com，步骤 5 完成。', {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        level: 'ok',
+      });
       return {
         successState: 'logged_in_home',
         url: currentUrl,
@@ -13403,6 +15432,13 @@ async function validateStep5PostCompletion(tabId, completionPayload = {}) {
       responseTimeoutMs: 15000,
       retryDelayMs: 500,
       logMessage: '步骤 5：资料提交已触发页面跳转，正在确认最终页面状态...',
+    });
+    await debugLog('后台复核当前页面状态。', {
+      completionOutcome: String(completionPayload?.outcome || '').trim(),
+      completionUrl: String(completionPayload?.url || '').trim(),
+      navigationStarted: Boolean(completionPayload?.navigationStarted),
+      tabUrl: currentUrl,
+      pageState,
     });
 
     if (pageState.userAlreadyExistsBlocked) {
@@ -13417,6 +15453,14 @@ async function validateStep5PostCompletion(tabId, completionPayload = {}) {
         throw new Error(`步骤 5：资料提交后连续进入认证重试页 ${maxAuthRetryRecoveries} 次，页面仍未恢复。URL: ${pageState.url || currentUrl || 'unknown'}`);
       }
       authRetryRecoveryCount += 1;
+      await debugLog(`后台复核检测到认证重试页，准备恢复（${authRetryRecoveryCount}/${maxAuthRetryRecoveries}）。`, {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'warn',
+      });
       await addLog(`步骤 5：提交完成信号后检测到认证重试页，正在自动恢复（${authRetryRecoveryCount}/${maxAuthRetryRecoveries}）...`, 'warn', {
         step: 5,
         stepKey: 'fill-profile',
@@ -13435,22 +15479,74 @@ async function validateStep5PostCompletion(tabId, completionPayload = {}) {
       continue;
     }
 
-    if (pageState.successState === 'logged_in_home' || pageState.successState === 'oauth_consent' || pageState.successState === 'add_phone') {
+    if (pageState.successState === 'logged_in_home' && isStep5CompletionChatgptUrl(pageState.url)) {
+      await debugLog(`后台复核确认成功状态：${pageState.successState}`, {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'ok',
+      });
       return pageState;
     }
 
+    if (pageState.successState) {
+      await debugLog('后台复核发现非 chatgpt.com 的步骤 5 完成候选，按未完成处理。', {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'error',
+      });
+      throw new Error(`步骤 5：资料提交后尚未跳转到 https://chatgpt.com，不能标记完成。当前状态：${pageState.successState}，URL: ${pageState.url || currentUrl || 'unknown'}`);
+    }
+
     if (pageState.errorText) {
+      await debugLog('后台复核发现页面错误文本，准备按失败结束。', {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'error',
+      });
       throw new Error(`步骤 5：资料提交后页面返回错误：${pageState.errorText}。URL: ${pageState.url || currentUrl || 'unknown'}`);
     }
 
     if (pageState.profileVisible) {
+      await debugLog('后台复核发现页面仍停留在资料页，准备按失败结束。', {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'error',
+      });
       throw new Error(`步骤 5：资料提交完成信号已收到，但页面仍停留在资料页，当前流程将直接报错。URL: ${pageState.url || currentUrl || 'unknown'}`);
     }
 
     if (pageState.unknownAuthPage) {
+      await debugLog('后台复核进入未知认证页，无法确认成功。', {
+        completionOutcome: String(completionPayload?.outcome || '').trim(),
+        completionUrl: String(completionPayload?.url || '').trim(),
+        navigationStarted: Boolean(completionPayload?.navigationStarted),
+        tabUrl: currentUrl,
+        pageState,
+        level: 'error',
+      });
       throw new Error(`步骤 5：资料提交后进入未识别的认证页，无法确认成功。URL: ${pageState.url || currentUrl || 'unknown'}`);
     }
 
+    await debugLog('后台复核未识别到成功或明确失败状态，准备按失败结束。', {
+      completionOutcome: String(completionPayload?.outcome || '').trim(),
+      completionUrl: String(completionPayload?.url || '').trim(),
+      navigationStarted: Boolean(completionPayload?.navigationStarted),
+      tabUrl: currentUrl,
+      pageState,
+      level: 'error',
+    });
     throw new Error(`步骤 5：资料提交后未能确认最终状态。URL: ${pageState.url || currentUrl || 'unknown'}`);
   }
 }
@@ -13494,7 +15590,7 @@ async function ensureStep8VerificationPageReady(options = {}) {
       const recoverTimeoutMs = 15000;
       if (typeof sendToContentScriptResilient === 'function') {
         recoverResult = await sendToContentScriptResilient(
-          'signup-page',
+          'openai-auth',
           recoverMessage,
           {
             timeoutMs: recoverTimeoutMs,
@@ -13506,7 +15602,7 @@ async function ensureStep8VerificationPageReady(options = {}) {
           }
         );
       } else if (typeof sendToContentScript === 'function') {
-        recoverResult = await sendToContentScript('signup-page', recoverMessage, {
+        recoverResult = await sendToContentScript('openai-auth', recoverMessage, {
           responseTimeoutMs: recoverTimeoutMs,
         });
       }
@@ -13587,6 +15683,7 @@ async function rerunStep7ForStep8Recovery(options = {}) {
     ? getAuthChainStartStepId(initialState)
     : FINAL_OAUTH_CHAIN_START_STEP;
   const authLoginNodeId = getNodeIdByStepForState(authLoginStep, initialState) || 'oauth-login';
+  const recoveryState = buildAuthLoginRecoveryState(initialState, authLoginNodeId);
   await addLog(logMessage, 'warn', {
     step: logStep,
     stepKey: logStepKey,
@@ -13596,8 +15693,9 @@ async function rerunStep7ForStep8Recovery(options = {}) {
 
   try {
     await step7Executor.executeStep7({
-      ...initialState,
+      ...recoveryState,
       visibleStep: authLoginStep,
+      nodeId: authLoginNodeId,
     });
   } catch (err) {
     const latestState = await getState();
@@ -13743,9 +15841,9 @@ async function shouldDeferStep9CallbackTimeout(details = {}) {
 
 async function ensureStep8SignupPageReady(tabId, options = {}) {
   const visibleStep = Math.floor(Number(options.visibleStep || options.logStep || options.step) || 0);
-  await ensureContentScriptReadyOnTab('signup-page', tabId, {
-    inject: SIGNUP_PAGE_INJECT_FILES,
-    injectSource: 'signup-page',
+  await ensureContentScriptReadyOnTab('openai-auth', tabId, {
+    inject: OPENAI_AUTH_INJECT_FILES,
+    injectSource: 'openai-auth',
     timeoutMs: options.timeoutMs ?? 15000,
     retryDelayMs: options.retryDelayMs ?? 600,
     logMessage: options.logMessage || '',
@@ -13787,7 +15885,7 @@ async function readAuthTabSnapshot(tabId) {
 
 async function getStep8PageState(tabId, responseTimeoutMs = 1500, visibleStep = 9) {
   try {
-    const result = await sendTabMessageWithTimeout(tabId, 'signup-page', {
+    const result = await sendTabMessageWithTimeout(tabId, 'openai-auth', {
       type: 'STEP8_GET_STATE',
       source: 'background',
       payload: { visibleStep },
@@ -13864,10 +15962,10 @@ async function prepareStep8DebuggerClick(tabId, options = {}) {
     logStepKey: 'confirm-oauth',
     logMessage: '认证页内容脚本已失联，正在恢复后继续定位按钮...',
   });
-  const result = await sendToContentScriptResilient('signup-page', {
+  const result = await sendToContentScriptResilient('openai-auth', {
     type: 'STEP8_FIND_AND_CLICK',
     source: 'background',
-    payload: { visibleStep },
+    payload: { visibleStep, nodeId: 'confirm-oauth' },
   }, {
     timeoutMs,
     responseTimeoutMs,
@@ -13894,10 +15992,11 @@ async function triggerStep8ContentStrategy(tabId, strategy, options = {}) {
     logStepKey: 'confirm-oauth',
     logMessage: '认证页内容脚本已失联，正在恢复后继续点击“继续”按钮...',
   });
-  const result = await sendToContentScriptResilient('signup-page', {
+  const result = await sendToContentScriptResilient('openai-auth', {
     type: 'STEP8_TRIGGER_CONTINUE',
     source: 'background',
     payload: {
+      nodeId: 'confirm-oauth',
       visibleStep,
       strategy,
       findTimeoutMs: 4000,
@@ -13931,10 +16030,10 @@ async function recoverAuthRetryPageOnTab(tabId, payload = {}, options = {}) {
     logStepKey: 'confirm-oauth',
     logMessage: options.readyLogMessage || '认证页内容脚本已失联，正在恢复后继续处理重试页...',
   });
-  const result = await sendToContentScriptResilient('signup-page', {
+  const result = await sendToContentScriptResilient('openai-auth', {
     type: 'RECOVER_AUTH_RETRY_PAGE',
     source: 'background',
-    payload,
+    payload: { nodeId: 'confirm-oauth', ...(payload || {}) },
   }, {
     timeoutMs,
     responseTimeoutMs,
@@ -14106,9 +16205,17 @@ async function recoverOAuthLocalhostTimeout(details = {}) {
     return null;
   }
 
-  const authLoginStep = typeof getAuthChainStartStepId === 'function'
+  const defaultAuthLoginStep = typeof getAuthChainStartStepId === 'function'
     ? getAuthChainStartStepId(state || {})
     : FINAL_OAUTH_CHAIN_START_STEP;
+  const reloginBoundEmailStep = typeof getStepIdByKeyForState === 'function'
+    ? Number(getStepIdByKeyForState('relogin-bound-email', state || {}))
+    : 0;
+  const authLoginStep = Number.isFinite(reloginBoundEmailStep)
+    && reloginBoundEmailStep > 0
+    && reloginBoundEmailStep < Number(visibleStep)
+    ? reloginBoundEmailStep
+    : defaultAuthLoginStep;
   const authLoginNodeId = String(getNodeIdByStepForState(authLoginStep, state || {}) || 'oauth-login').trim();
   const confirmNodeId = String(getNodeIdByStepForState(visibleStep, state || {}) || 'confirm-oauth').trim();
 
@@ -14181,6 +16288,12 @@ async function recoverOAuthLocalhostTimeout(details = {}) {
         return step8Executor.executeBindEmail(payload);
       case 'fetch-bind-email-code':
         return step8Executor.executeFetchBindEmailCode(payload);
+      case 'relogin-bound-email':
+        return executeReloginBoundEmail(payload);
+      case 'fetch-bound-email-login-code':
+        return step8Executor.executeBoundEmailLoginCode(payload);
+      case 'post-bound-email-phone-verification':
+        return step8Executor.executeBoundEmailPostLoginPhoneVerification(payload);
       default:
         throw new Error(`OAuth localhost 恢复不支持节点 ${nodeId}。`);
     }
@@ -14227,6 +16340,7 @@ const step9Executor = self.MultiPageBackgroundStep9?.createStep9Executor({
   getStep8CallbackUrlFromNavigation,
   getStep8CallbackUrlFromTabUpdate,
   getStep8EffectLabel,
+  getStepIdByKeyForState,
   getTabId,
   getWebNavCommittedListener,
   getWebNavListener,
@@ -14342,10 +16456,10 @@ async function executeStep10(state) {
   const platformVerifyStep = typeof getStepIdByKeyForState === 'function'
     ? (getStepIdByKeyForState('platform-verify', state || {}) || 10)
     : 10;
-  if (state?.contributionModeExpected && !state?.contributionMode) {
-    throw new Error(`步骤 ${platformVerifyStep}：当前自动流程预期使用贡献模式，但运行态 contributionMode 已丢失，已阻止回退到普通 CPA / SUB2API / Codex2API 提交。请重新进入贡献模式后再点击自动。`);
+  if (state?.accountContributionExpected && !state?.accountContributionEnabled) {
+    throw new Error(`步骤 ${platformVerifyStep}：当前自动流程预期使用账号贡献，但运行态 accountContributionEnabled 已丢失，已阻止回退到普通 CPA / SUB2API / Codex2API 提交。请重新进入账号贡献后再点击自动。`);
   }
-  if (state?.contributionMode) {
+  if (state?.accountContributionEnabled) {
     return executeContributionStep10(state);
   }
   return step10Executor.executeStep10(state);
@@ -14372,6 +16486,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.runtime.onStartup.addListener(() => {
+  migrateLegacyAccountContributionState().catch((err) => {
+    console.error(LOG_PREFIX, 'Failed to migrate legacy account contribution state on startup:', err);
+  });
   restoreAutoRunTimerIfNeeded().catch((err) => {
     console.error(LOG_PREFIX, 'Failed to restore auto run timer on startup:', err);
   });
@@ -14389,6 +16506,9 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.runtime.onInstalled.addListener(() => {
+  migrateLegacyAccountContributionState().catch((err) => {
+    console.error(LOG_PREFIX, 'Failed to migrate legacy account contribution state on install/update:', err);
+  });
   restoreAutoRunTimerIfNeeded().catch((err) => {
     console.error(LOG_PREFIX, 'Failed to restore auto run timer on install/update:', err);
   });
@@ -14405,6 +16525,9 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+migrateLegacyAccountContributionState().catch((err) => {
+  console.error(LOG_PREFIX, 'Failed to migrate legacy account contribution state:', err);
+});
 restoreAutoRunTimerIfNeeded().catch((err) => {
   console.error(LOG_PREFIX, 'Failed to restore auto run timer:', err);
 });

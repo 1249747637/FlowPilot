@@ -100,6 +100,22 @@ test('normalizeLuckmailProjectName and isLuckmailPurchaseForProject match openai
   }, 'openai'), false);
 });
 
+test('isLuckmailPurchaseForProject prefers machine project code over display project name', () => {
+  const purchase = normalizeLuckmailPurchaseListPage({
+    list: [{
+      id: 3,
+      email_address: 'grok@outlook.com',
+      token: 'tok-grok',
+      project_name: 'Grok / xAI',
+      project_code: 'grok',
+    }],
+  }).list[0];
+
+  assert.equal(purchase.project_name, 'Grok / xAI');
+  assert.equal(purchase.project_code, 'grok');
+  assert.equal(isLuckmailPurchaseForProject(purchase, 'grok'), true);
+});
+
 test('normalizeLuckmailPurchaseListPage and normalizeLuckmailTags normalize list payloads', () => {
   const page = normalizeLuckmailPurchaseListPage({
     list: [{

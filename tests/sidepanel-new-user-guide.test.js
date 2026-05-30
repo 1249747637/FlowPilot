@@ -72,7 +72,7 @@ const localStorage = {
   },
 };
 const btnContributionMode = { disabled: false };
-let latestState = { contributionMode: false };
+let latestState = { accountContributionEnabled: false };
 ${bundle}
 return {
   shouldPromptNewUserGuide,
@@ -82,8 +82,8 @@ return {
   setButtonDisabled(value) {
     btnContributionMode.disabled = Boolean(value);
   },
-  setContributionMode(value) {
-    latestState = { contributionMode: Boolean(value) };
+  setAccountContributionMode(value) {
+    latestState = { accountContributionEnabled: Boolean(value) };
   },
 };
 `)();
@@ -98,7 +98,7 @@ return {
   assert.equal(api.shouldPromptNewUserGuide(), false);
 
   api.setButtonDisabled(false);
-  api.setContributionMode(true);
+  api.setAccountContributionMode(true);
   assert.equal(api.shouldPromptNewUserGuide(), false);
 });
 
@@ -129,8 +129,8 @@ const localStorage = {
   },
 };
 const btnContributionMode = { disabled: false };
-const latestState = { contributionMode: false };
-const contributionContentService = { portalUrl: 'https://apikey.qzz.io' };
+const latestState = { accountContributionEnabled: false };
+const contributionContentService = { portalUrl: 'https://flowpilot.qlhazycoder.top' };
 const openedUrls = [];
 let modalOptions = null;
 let nextChoice = 'confirm';
@@ -164,7 +164,7 @@ return {
 
   assert.equal(confirmed, true);
   assert.equal(api.getDismissed(), '1');
-  assert.deepStrictEqual(api.getOpenedUrls(), ['https://apikey.qzz.io']);
+  assert.deepStrictEqual(api.getOpenedUrls(), ['https://flowpilot.qlhazycoder.top']);
   assert.equal(modalOptions.title, '新手引导');
   assert.equal(modalOptions.alert.text, '本提示仅出现一次。');
   assert.deepStrictEqual(
@@ -178,5 +178,5 @@ return {
   api.setNextChoice(null);
   const skipped = await api.maybeShowNewUserGuidePrompt();
   assert.equal(skipped, false);
-  assert.deepStrictEqual(api.getOpenedUrls(), ['https://apikey.qzz.io']);
+  assert.deepStrictEqual(api.getOpenedUrls(), ['https://flowpilot.qlhazycoder.top']);
 });

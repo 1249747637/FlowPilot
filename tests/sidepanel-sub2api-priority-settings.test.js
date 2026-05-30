@@ -1,9 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readFlowRegistryBundle } = require('./helpers/script-bundles.js');
 
 const html = fs.readFileSync('sidepanel/sidepanel.html', 'utf8');
 const source = fs.readFileSync('sidepanel/sidepanel.js', 'utf8');
+const flowRegistrySource = readFlowRegistryBundle();
 
 test('sidepanel exposes SUB2API account priority below group setting', () => {
   assert.match(html, /id="row-sub2api-account-priority"/);
@@ -24,6 +26,10 @@ test('sidepanel exposes SUB2API account priority below group setting', () => {
 });
 
 test('sidepanel persists and locks SUB2API account priority setting', () => {
+  const flowRegistryApi = new Function(
+    'self',
+    `${flowRegistrySource}; return self.MultiPageFlowRegistry;`
+  )({});
   assert.match(
     source,
     /const rowSub2ApiAccountPriority = document\.getElementById\('row-sub2api-account-priority'\);/
@@ -39,7 +45,11 @@ test('sidepanel persists and locks SUB2API account priority setting', () => {
     source,
     /inputSub2ApiAccountPriority\.value = String\(normalizeSub2ApiAccountPriorityValue\(state\?\.sub2apiAccountPriority\)\);/
   );
-  assert.match(source, /rowSub2ApiAccountPriority\.style\.display = useSub2Api \? '' : 'none';/);
+  assert.match(source, /applyFlowSettingsGroupVisibility\(visibleGroupIds\);/);
+  assert.deepStrictEqual(
+    flowRegistryApi.getSettingsGroupDefinition('openai-target-sub2api')?.rowIds?.includes('row-sub2api-account-priority'),
+    true
+  );
   assert.match(source, /inputSub2ApiAccountPriority\.disabled = locked;/);
   assert.match(
     source,
